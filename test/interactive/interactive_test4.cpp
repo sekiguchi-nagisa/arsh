@@ -1517,7 +1517,7 @@ TEST_F(InteractiveTest, tokenEdit3) { // invalid syntax
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
 }
 
-TEST_F(InteractiveTest, tokenEdit4) { // edit with comment
+TEST_F(InteractiveTest, tokenEdit4) { // edit within comment
   this->invoke("--quiet", "--norc");
   ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
   ASSERT_NO_FATAL_FAILURE(this->changePrompt("> "));
@@ -1549,6 +1549,48 @@ TEST_F(InteractiveTest, tokenEdit4) { // edit with comment
 
     this->send(CTRL_C);
     ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr///localuser/bin\n> "));
+  }
+
+  this->send(CTRL_D);
+  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
+}
+
+TEST_F(InteractiveTest, tokenEdit5) {
+  // edit within command/arg
+  this->invoke("--quiet", "--norc");
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->changePrompt("> "));
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.config('lang-extension', $true)"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.bind('^[b', 'backward-token')"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.bind('^[f', 'forward-token')"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.bind('^W', 'backward-kill-token')"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.bind('^[d', 'kill-token')"));
+
+  this->send("ls -la /usr/local-user/bin");
+  ASSERT_NO_FATAL_FAILURE(this->expect("> ls -la /usr/local-user/bin"));
+  {
+    auto cleanup = this->reuseScreen();
+    this->send(ESC_("b") ESC_("b") ESC_("b")); // move left
+    this->send("%");
+    ASSERT_NO_FATAL_FAILURE(this->expect("> ls -la /usr/%local-user/bin"));
+    this->send(CTRL_W); // remove left
+    ASSERT_NO_FATAL_FAILURE(this->expect("> ls -la /usr/local-user/bin"));
+    this->send(ESC_("b")); // move left
+    this->send(ESC_("d")); // remove right
+    ASSERT_NO_FATAL_FAILURE(this->expect("> ls -la /usr/bin"));
+    this->send(ESC_("b") ESC_("b")); // move left
+    this->send("/");
+    ASSERT_NO_FATAL_FAILURE(this->expect("> ls -la //usr/bin"));
+    this->send(ESC_("b") ESC_("b")); // move left
+    this->send(ESC_("f"));           // move right
+    this->send("e");
+    ASSERT_NO_FATAL_FAILURE(this->expect("> ls -lae //usr/bin"));
+    this->send(ESC_("d")); // remove right
+    ASSERT_NO_FATAL_FAILURE(this->expect("> ls -lae//usr/bin"));
+
+    this->send(CTRL_C);
+    ASSERT_NO_FATAL_FAILURE(this->expect("> ls -lae//usr/bin\n> "));
   }
 
   this->send(CTRL_D);
