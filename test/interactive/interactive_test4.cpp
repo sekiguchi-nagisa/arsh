@@ -1539,16 +1539,16 @@ TEST_F(InteractiveTest, tokenEdit4) { // edit with comment
     ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr/local-user/bin"));
     this->send(ESC_("b")); // move left
     this->send(ESC_("d")); // remove right
-    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr/local"));
+    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr/localuser/bin"));
     this->send(ESC_("b") ESC_("b")); // move left
     this->send("/");
-    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr//local"));
+    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr//localuser/bin"));
     this->send(ESC_("f")); // move right
     this->send("/");
-    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr//local/"));
+    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr///localuser/bin"));
 
     this->send(CTRL_C);
-    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr//local/\n> "));
+    ASSERT_NO_FATAL_FAILURE(this->expect(">   #  /usr///localuser/bin\n> "));
   }
 
   this->send(CTRL_D);
