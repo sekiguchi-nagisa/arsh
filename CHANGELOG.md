@@ -14,6 +14,12 @@
 
 - improve assertion error message. show left/right-hand side of ``<``, ``<=``, ``>``, ``>=``
 
+#### Builtin
+
+- improve token-aware line edit op within the following tokens
+    - string literal ``'string'``, ``$'string'``
+    - regex literal
+
 ### Fixed
 
 - fix some regex features

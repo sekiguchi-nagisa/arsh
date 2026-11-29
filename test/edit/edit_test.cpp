@@ -183,7 +183,7 @@ struct LineBufferTest : public ::testing::Test {
     const bool s = pattern.beforePos != pattern.afterPos;
     std::string storage;
     size_t size = std::max(pattern.before.size(), pattern.after.size());
-    size += size >> 1;
+    size += size >> 1u;
     storage.resize(size, '@');
     LineBuffer buffer(storage.data(), storage.size());
     ASSERT_EQ(0, buffer.getUsedSize());
@@ -215,7 +215,7 @@ struct LineBufferTest : public ::testing::Test {
 
     std::string storage;
     size_t size = std::max(pattern.before.size(), pattern.after.size());
-    size += size >> 1;
+    size += size >> 1u;
     storage.resize(size, '@');
     LineBuffer buffer(storage.data(), storage.size());
     ASSERT_EQ(0, buffer.getUsedSize());
@@ -245,7 +245,7 @@ struct LineBufferTest : public ::testing::Test {
   static void invalidEditLeftToken(const std::string &line, unsigned int pos) {
     std::string storage;
     size_t size = line.size();
-    size += size >> 1;
+    size += size >> 1u;
     storage.resize(size, '@');
     LineBuffer buffer(storage.data(), storage.size());
     ASSERT_EQ(0, buffer.getUsedSize());
@@ -269,7 +269,7 @@ struct LineBufferTest : public ::testing::Test {
   static void invalidEditRightToken(const std::string &line, unsigned int pos) {
     std::string storage;
     size_t size = line.size();
-    size += size >> 1;
+    size += size >> 1u;
     storage.resize(size, '@');
     LineBuffer buffer(storage.data(), storage.size());
     ASSERT_EQ(0, buffer.getUsedSize());
@@ -304,7 +304,7 @@ struct LineBufferTest : public ::testing::Test {
 
     std::string storage;
     size_t size = std::max(pattern.before.size(), pattern.after.size()) + maxExpandSize(map);
-    size += size >> 1;
+    size += size >> 1u;
     storage.resize(size, '@');
     LineBuffer buffer(storage.data(), storage.size());
     ASSERT_EQ(0, buffer.getUsedSize());
@@ -935,6 +935,19 @@ TEST_F(LineBufferTest, tokenEditLeftPrev1) {
       {"q /ho/   w", 9, "q /ho/w", 6},
       {"q /ho/w", 6, "q /how", 5},
       {"q /how", 5, "q /w", 3},
+      // within string literal
+      {"'ab 12'", 0, "'ab 12'", 0},
+      {"'ab 12'", 1, "ab 12'", 0},
+      {"'ab 12'", 7, "", 0},
+      {"$'ab 12'", 0, "$'ab 12'", 0},
+      {"$'ab 12'", 1, "'ab 12'", 0},
+      {"$'ab 12'", 2, "ab 12'", 0},
+      {"$'ab 12'", 8, "", 0},
+      // within regex literal
+      {"$/12/i", 0, "$/12/i", 0},
+      {"$/12/i", 1, "/12/i", 0},
+      {"$/12/i", 2, "12/i", 0},
+      {"$/12/i", 6, "", 0},
   };
 
   for (auto &p : patterns) {
@@ -949,6 +962,21 @@ TEST_F(LineBufferTest, tokenEditLeftPrev1) {
   ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("echo # this is\nls", 8));
   ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("echo # this is\nls", 7));
   ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("echo # this is\nls", 6));
+
+  // edit within string literal
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("'ab 12'", 2));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("'ab 12'", 3));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("'ab 12'", 4));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("'ab 12'", 5));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("'ab 12'", 6));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("$'ab 12'", 3));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("$'ab 12'", 4));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("$'ab 12'", 7));
+
+  // edit within regex literal
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("$/12/i", 3));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("$/12/i", 4));
+  ASSERT_NO_FATAL_FAILURE(invalidEditLeftToken("$/12/i", 5));
 }
 
 TEST_F(LineBufferTest, tokenEditRightNext1) {
@@ -983,6 +1011,20 @@ TEST_F(LineBufferTest, tokenEditRightNext1) {
       {"ec /ls", 4, "ec /", 4},
       {"ec   12/ls", 2, "ec/ls", 2},
       {"s /ls/fre", 3, "s //fre", 3},
+      // literal
+      {"1234  ", 0, "  ", 0},
+      {"1234  ", 1, "1  ", 1},
+      {"1234  ", 2, "12  ", 2},
+      {"1234  ", 3, "123  ", 3},
+      {"1234  ", 4, "1234", 4},
+      // string
+      {"'123'", 0, "", 0},
+      {"'123'", 5, "'123'", 5},
+      {"$'123'", 0, "", 0},
+      {"$'123'", 6, "$'123'", 6},
+      // regex
+      {"$/12/m", 0, "", 0},
+      {"$/12/m", 6, "$/12/m", 6},
   };
 
   for (auto &p : patterns) {
@@ -998,6 +1040,24 @@ TEST_F(LineBufferTest, tokenEditRightNext1) {
   ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("ls # this is\nls", 9));
   ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("ls # this is\nls", 10));
   ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("ls # this is\nls", 11));
+
+  // edit within string literal
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("'123'", 1));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("'123'", 2));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("'123'", 3));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("'123'", 4));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$'123'", 1));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$'123'", 2));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$'123'", 3));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$'123'", 4));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$'123'", 5));
+
+  // edit within regex literal
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$/12/m", 1));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$/12/m", 2));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$/12/m", 3));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$/12/m", 4));
+  ASSERT_NO_FATAL_FAILURE(invalidEditRightToken("$/12/m", 5));
 }
 
 TEST_F(LineBufferTest, tokenEditInvalidRecover1) {

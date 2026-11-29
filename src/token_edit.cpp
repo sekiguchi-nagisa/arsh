@@ -30,6 +30,26 @@ struct TokenListComp {
   }
 };
 
+/**
+ * `ls -al \n`
+ *  ^
+ * => tokens: [ls, -la, \n], cursor:0,
+ *    token_index: 0, (token: ls)
+ *
+ * `ls -al \n`
+ *    ^
+ * => tokens: [ls, -la, \n], cursor:2,
+ *    token_index: 1, (token: -la)
+ *
+ * `1234`
+ *    ^
+ * => tokens: [1234], cursor:2,
+ *    token_index: 1, (token: <not-found>)
+ *
+ * @param tokens
+ * @param pos
+ * @return
+ */
 static unsigned int lookupToken(const Tokenizer::TokenList &tokens, unsigned int pos) {
   if (const auto iter = std::lower_bound(tokens.begin(), tokens.end(), pos, TokenListComp());
       iter != tokens.end()) {
@@ -91,6 +111,8 @@ static Optional<unsigned int> resolveEditAfterPos(const LineBuffer &buf,
   }
   const unsigned int cursor = buf.getCursor();
   unsigned int index = lookupToken(tokens, cursor);
+
+  // move to left
   if (param.left) {
     index = index < tokens.size() ? index : index - 1;
     Token token = tokens[index].second;
@@ -116,15 +138,51 @@ static Optional<unsigned int> resolveEditAfterPos(const LineBuffer &buf,
           return ret - ptr + 1;
         }
       }
+      const StringRef tokenRef(buf.get().data() + token.pos, token.size);
+      if (kind == TokenKind::STRING_LITERAL && cursor < token.endPos()) { // 'string' or $'string'
+        if (cursor - token.pos > (tokenRef.startsWith("$") ? 2 : 1)) {
+          return {}; // within string literal
+        }
+      }
+      if (kind == TokenKind::REGEX_LITERAL && cursor < token.endPos()) {
+        if (cursor - token.pos > 2) {
+          return {}; // within regex literal
+        }
+      }
     }
     return token.pos;
   }
+
+  // move to right
   if (index == tokens.size()) {
-    return buf.getUsedSize();
+    /**
+     * `12345   `
+     *    ^
+     * => tokens: [1234], cursor: 2,
+     *    token_index: 1, (token: <not-found>)
+     * --> move to token end
+     *
+     * `12345   `
+     *        ^
+     * => tokens: [1234], cursor: 6,
+     *    token_index: 1, (token: <not-found>)
+     * --> move to buffer end
+     */
+    if (index > 0 && cursor < tokens[index - 1].second.endPos()) {
+      index--;
+    } else {
+      return buf.getUsedSize();
+    }
   }
   Token token = tokens[index].second;
   if (cursor < token.pos) {
     if (index > 0 && cursor < tokens[index - 1].second.endPos()) {
+      /*
+       * `echo aaa 123`
+       *   ^
+       * => tokens: [echo, aaa, 124, \n], cursor: 1,
+       *    token_index: 1, (token: aaa)
+       */
       index--;
       token = tokens[index].second;
     } else if (tokens[index].first == TokenKind::COMMENT) {
@@ -142,13 +200,17 @@ static Optional<unsigned int> resolveEditAfterPos(const LineBuffer &buf,
         return ret - ptr;
       }
     }
+    if ((kind == TokenKind::STRING_LITERAL || kind == TokenKind::REGEX_LITERAL) &&
+        cursor > token.pos) {
+      return {}; // within string or regex literal
+    }
     return token.endPos();
   }
   return buf.getUsedSize(); // if EOS
 }
 
 Optional<bool> tryToMoveCursorOrDeleteToken(LineBuffer &buf, const MoveOrDeleteTokenParam param,
-                                       std::string *capture, TokenizerResult *cache) {
+                                            std::string *capture, TokenizerResult *cache) {
   if (auto ret = resolveEditAfterPos(buf, param, cache); ret.hasValue()) {
     const unsigned int afterPos = ret.unwrap();
     if (param.move) {
