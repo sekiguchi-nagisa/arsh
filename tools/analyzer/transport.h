@@ -27,8 +27,11 @@ class LSPTransport : public rpc::Transport {
 private:
   int inputFd;
   int outputFd;
+  std::mutex outMutex;
 
 public:
+  NON_COPYABLE(LSPTransport);
+
   LSPTransport(LoggerBase &logger, int inFd, int outFd);
 
   ~LSPTransport() override;

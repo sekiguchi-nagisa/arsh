@@ -297,7 +297,7 @@ public:
 using ReplyImpl = Result<RawJSON, Error>;
 
 template <typename T>
-struct Reply : public ReplyImpl {
+struct Reply : ReplyImpl {
   static RawJSON serialize(T &&value) {
     RawJSONSerializer serializer;
     serializer(value);
@@ -314,7 +314,7 @@ struct Reply : public ReplyImpl {
 };
 
 template <>
-struct Reply<void> : public ReplyImpl {
+struct Reply<void> : ReplyImpl {
   Reply(std::nullptr_t) : ReplyImpl(Ok(RawJSON::null())) {} // NOLINT
 
   Reply(ErrHolder<Error> &&err) : ReplyImpl(std::move(err)) {} // NOLINT
@@ -325,7 +325,7 @@ struct Reply<void> : public ReplyImpl {
 };
 
 template <typename... Arg>
-inline ErrHolder<Error> newError(Arg... arg) {
+ErrHolder<Error> newError(Arg... arg) {
   return Err(Error(std::forward<Arg>(arg)...));
 }
 

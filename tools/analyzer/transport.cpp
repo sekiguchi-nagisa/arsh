@@ -69,16 +69,12 @@ ssize_t LSPTransport::send(size_t size, const char *data) {
   header += std::to_string(size);
   header += "\r\n\r\n";
 
+  std::scoped_lock guard(this->outMutex);
   iovec vec[] = {
       {.iov_base = header.data(), .iov_len = header.size()},
       {.iov_base = const_cast<char *>(data), .iov_len = size},
   };
   if (!writevAll(this->outputFd, vec, std::size(vec))) {
-    return -1;
-  }
-  errno = 0;
-  if (fsync(this->outputFd) != 0 && errno != EINVAL &&
-      errno != ENOTSUP) { // ignore EINVAL/ENOTSUP for pipe, socket
     return -1;
   }
   return static_cast<ssize_t>(size);
@@ -105,7 +101,7 @@ static bool readLine(int fd, std::string &header) {
     errno = 0;
     ssize_t readSize = read(fd, &ch, 1);
     if (readSize <= 0) {
-      if (readSize == -1 && (errno == EINTR || errno == EAGAIN)) {
+      if (readSize == -1 && errno == EINTR) {
         continue;
       }
       return false;
