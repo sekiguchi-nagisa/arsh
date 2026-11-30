@@ -26,6 +26,7 @@
     - bugfix ``RGIEmoji`` matching
     - bugfix capture groups in positive lookaround
 - fix ``forward-token``, ``kill-token`` within last token
+- fix race condition of internal logger
 
 ## [0.43.0] - 2026-09-30
 

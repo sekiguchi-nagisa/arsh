@@ -114,7 +114,6 @@ void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) {
   header[0] = '\0';
 
   const auto now = timestampToTimespec(getCurrentTimestamp());
-  tzset();
   struct tm local{};
   if (localtime_r(&now.tv_sec, &local)) {
     char buf[32];
