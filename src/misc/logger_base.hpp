@@ -17,6 +17,7 @@
 #ifndef MISC_LIB_LOGGER_BASE_HPP
 #define MISC_LIB_LOGGER_BASE_HPP
 
+#include <atomic>
 #include <cstdarg>
 #include <cstring>
 #include <mutex>
@@ -45,7 +46,7 @@ protected:
 
   std::string prefix;
   FilePtr filePtr;
-  LogLevel severity{LogLevel::FATAL};
+  std::atomic<LogLevel> severity{LogLevel::FATAL};
   std::mutex outMutex;
 
   /**
@@ -61,7 +62,7 @@ protected:
 
   ~LoggerBase() = default;
 
-  void log(LogLevel level, const char *fmt, va_list list);
+  void log(LogLevel level, const char *fmt, va_list list) const;
 
 public:
   // helper method for logger setting.
@@ -71,7 +72,8 @@ public:
     func();
   }
 
-  bool operator()(LogLevel level, const char *fmt, ...) __attribute__((format(printf, 3, 4))) {
+  bool operator()(LogLevel level, const char *fmt, ...) const
+      __attribute__((format(printf, 3, 4))) {
     va_list arg;
     va_start(arg, fmt);
     this->log(level, fmt, arg);
@@ -81,14 +83,16 @@ public:
 
   bool enabled(LogLevel level) const {
     return static_cast<unsigned int>(level) < static_cast<unsigned int>(LogLevel::NONE) &&
-           static_cast<unsigned int>(level) >= static_cast<unsigned int>(this->severity);
+           static_cast<unsigned int>(level) >= static_cast<unsigned int>(this->getSeverity());
   }
+
+  void setSeverity(LogLevel level) { this->severity.store(level, std::memory_order_relaxed); }
+
+  LogLevel getSeverity() const { return this->severity.load(std::memory_order_relaxed); }
 
   // not-thread safe api.
 
   void syncSeverityWithEnv();
-
-  void setSeverity(LogLevel level) { this->severity = level; }
 
   void syncAppenderWithEnv();
 
@@ -98,7 +102,7 @@ public:
 };
 
 template <bool T>
-void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) {
+void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) const {
   if (!this->enabled(level)) {
     return;
   }
