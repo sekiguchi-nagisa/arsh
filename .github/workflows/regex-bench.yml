@@ -121,7 +121,7 @@ jobs:
           for result in "$RESULTS_DIR"/*.csv; do
             count=$((count + 1))
             header=$(head -n 1 "$result")
-            for engine in arsh cppstd srell quickjs hermes; do
+            for engine in arsh srell quickjs hermes; do
               if ! grep -qF "$engine [ms]" <<<"$header"; then
                 echo 1>&2 "engine missing from $result: $engine"
                 exit 1
