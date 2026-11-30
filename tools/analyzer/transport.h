@@ -17,6 +17,10 @@
 #ifndef ARSH_TOOLS_ANALYZER_TRANSPORT_H
 #define ARSH_TOOLS_ANALYZER_TRANSPORT_H
 
+#include <mutex>
+
+#include <misc/noncopyable.h>
+
 #include "../json/jsonrpc.h"
 
 namespace arsh::lsp {

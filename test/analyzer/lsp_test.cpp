@@ -1,3 +1,6 @@
+#include <atomic>
+#include <thread>
+
 #include "../test_common.h"
 
 #include "client.h"
@@ -206,6 +209,77 @@ TEST_F(TransportTest, case9) {
   this->setInput("Content-Length: 0\r\n\r\n");
   ASSERT_EQ(0, this->transport.recvSize());
   ASSERT_THAT(this->readLog(), ::testing::MatchesRegex(".+Content-Length: 0.+"));
+}
+
+// concurrent send must not interleave message framing
+TEST_F(TransportTest, concurrentSend) {
+  int fds[2];
+  ASSERT_EQ(0, pipe(fds));
+  auto closer = finally([&] {
+    close(fds[0]);
+    close(fds[1]);
+  });
+
+  constexpr unsigned int THREAD_COUNT = 4;
+  constexpr unsigned int MESSAGE_COUNT = 8;
+  // larger than PIPE_BUF, so a single send is split across multiple writes
+  constexpr size_t DATA_SIZE = 200 * 1024;
+
+  std::string received;
+  std::atomic<bool> sending{true};
+  std::thread reader([&] {
+    setFDFlag(fds[0], O_NONBLOCK, true);
+    char buf[64 * 1024];
+    while (true) {
+      errno = 0;
+      ssize_t size = read(fds[0], buf, std::size(buf));
+      if (size > 0) {
+        received.append(buf, static_cast<size_t>(size));
+      } else if (size < 0 && (errno == EAGAIN || errno == EINTR)) {
+        if (!sending.load()) {
+          break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      } else {
+        break;
+      }
+    }
+  });
+
+  {
+    LSPTransport transport(this->logger, dupFD(fds[0]), dupFD(fds[1]));
+    std::vector<std::thread> workers;
+    for (unsigned int i = 0; i < THREAD_COUNT; i++) {
+      workers.emplace_back([&transport, i] {
+        const std::string data(DATA_SIZE, static_cast<char>('a' + i));
+        for (unsigned int j = 0; j < MESSAGE_COUNT; j++) {
+          transport.send(data.size(), data.c_str());
+        }
+      });
+    }
+    for (auto &worker : workers) {
+      worker.join();
+    }
+  }
+  sending = false;
+  reader.join();
+
+  constexpr const char HEADER[] = "Content-Length: ";
+  constexpr const char SEPARATOR[] = "\r\n\r\n";
+  unsigned int messageCount = 0;
+  for (size_t offset = 0; offset < received.size(); messageCount++) {
+    auto headerEnd = received.find(SEPARATOR, offset, std::size(SEPARATOR) - 1);
+    ASSERT_NE(std::string::npos, headerEnd) << "truncated header at offset " << offset;
+    std::string header = received.substr(offset, headerEnd - offset);
+    ASSERT_EQ(0u, header.rfind(HEADER, 0)) << "broken header: " << header;
+    ASSERT_EQ(DATA_SIZE, std::stoul(header.substr(std::size(HEADER) - 1)));
+    offset = headerEnd + std::size(SEPARATOR) - 1;
+    ASSERT_LE(offset + DATA_SIZE, received.size()) << "truncated body at offset " << offset;
+    std::string body = received.substr(offset, DATA_SIZE);
+    ASSERT_EQ(std::string(DATA_SIZE, body[0]), body) << "mixed body in message " << messageCount;
+    offset += DATA_SIZE;
+  }
+  ASSERT_EQ(THREAD_COUNT * MESSAGE_COUNT, messageCount);
 }
 
 using namespace std::chrono;

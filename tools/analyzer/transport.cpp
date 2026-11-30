@@ -35,7 +35,7 @@ static constexpr char HEADER_LENGTH[] = "Content-Length: ";
 // ##     LSPTransport     ##
 // ##########################
 
-LSPTransport::LSPTransport(LoggerBase &logger, int inFd, int outFd) : rpc::Transport(logger) {
+LSPTransport::LSPTransport(LoggerBase &logger, int inFd, int outFd) : Transport(logger) {
   if (inFd < 0) {
     fatal_perror("broken input");
   }
@@ -101,7 +101,7 @@ static bool readLine(int fd, std::string &header) {
     errno = 0;
     ssize_t readSize = read(fd, &ch, 1);
     if (readSize <= 0) {
-      if (readSize == -1 && errno == EINTR) {
+      if (readSize == -1 && errno == EINTR) { // fd must not be non-blocking
         continue;
       }
       return false;
