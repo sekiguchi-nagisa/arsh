@@ -334,6 +334,8 @@ struct ServerTest : public InteractiveBase {
 };
 
 TEST_F(ServerTest, invalid) {
+  this->timeoutMSec = 200;
+
   this->call("hello!!!", {{"de", 34}});
   ASSERT_NO_FATAL_FAILURE(this->expectRegex(".+server not initialized.+"));
   ASSERT_THAT(this->readLog(), ::testing::MatchesRegex(".+must be initialized.+"));

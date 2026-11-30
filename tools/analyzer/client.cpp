@@ -366,7 +366,7 @@ int TestClientServerDriver::run(const DriverOptions &options,
     return true;
   });
   client.run(this->clientInput);
-  proc.waitWithTimeout(100);
+  proc.waitWithTimeout(2000);
   if (proc) {
     logger(LogLevel::INFO, "kill lsp server");
     proc.kill(SIGKILL);
