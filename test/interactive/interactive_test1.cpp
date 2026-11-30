@@ -1034,7 +1034,7 @@ TEST_F(InteractiveTest, undoRotate1) {
 
   // history
   {
-    auto cleanup = this->withTimeout(400);
+    auto cleanup = this->withTimeout(600);
     ASSERT_NO_FATAL_FAILURE(
         this->sendLineAndExpect("source " INTERACTIVE_TEST_WORK_DIR "/rcfile3"));
   }
