@@ -35,16 +35,16 @@ static constexpr char HEADER_LENGTH[] = "Content-Length: ";
 // ##     LSPTransport     ##
 // ##########################
 
-LSPTransport::LSPTransport(LoggerBase &logger, int inFd, int outFd) : Transport(logger) {
-  if (inFd < 0) {
+LSPTransport::LSPTransport(LoggerBase &logger, const int inFd, const int outFd)
+    : Transport(logger) {
+  this->inputFd = dupFD(inFd);
+  if (this->inputFd < 0) {
     fatal_perror("broken input");
   }
-  this->inputFd = inFd;
-
-  if (outFd < 0) {
+  this->outputFd = dupFD(outFd);
+  if (this->outputFd < 0) {
     fatal_perror("broken output");
   }
-  this->outputFd = outFd;
 }
 
 LSPTransport::~LSPTransport() {

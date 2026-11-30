@@ -29,13 +29,19 @@ using namespace json;
 
 class LSPTransport : public rpc::Transport {
 private:
-  int inputFd;
-  int outputFd;
+  int inputFd;  // will be closed
+  int outputFd; // will be closed
   std::mutex outMutex;
 
 public:
   NON_COPYABLE(LSPTransport);
 
+  /**
+   * duplicate in/out fd
+   * @param logger
+   * @param inFd must not be O_NONBLOCK
+   * @param outFd must not be O_NONBLOCK
+   */
   LSPTransport(LoggerBase &logger, int inFd, int outFd);
 
   ~LSPTransport() override;

@@ -123,8 +123,8 @@ struct TransportTest : public ::testing::Test {
   LSPTransport transport;
 
   TransportTest()
-      : transport(this->logger, dupFD(fileno(createFilePtr(tmpfile).get())),
-                  dupFD(fileno(createFilePtr(tmpfile).get()))) {
+      : transport(this->logger, fileno(createFilePtr(tmpfile).get()),
+                  fileno(createFilePtr(tmpfile).get())) {
     this->logger.setSeverity(LogLevel::DEBUG);
     this->logger.setAppender(createFilePtr(tmpfile));
   }
@@ -247,7 +247,7 @@ TEST_F(TransportTest, concurrentSend) {
   });
 
   {
-    LSPTransport transport(this->logger, dupFD(fds[0]), dupFD(fds[1]));
+    LSPTransport transport(this->logger, fds[0], fds[1]);
     std::vector<std::thread> workers;
     for (unsigned int i = 0; i < THREAD_COUNT; i++) {
       workers.emplace_back([&transport, i] {
@@ -300,14 +300,12 @@ struct ServerTest : public InteractiveBase {
       LSPLogger logger;
       logger.setSeverity(LogLevel::INFO);
       logger.setAppender(std::move(this->logFile));
-      LSPServer server(logger, dupFD(STDIN_FILENO), dupFD(STDOUT_FILENO), 100ms, "");
+      LSPServer server(logger, STDIN_FILENO, STDOUT_FILENO, 100ms, "");
       server.run();
       return 1;
     });
-
-    auto clIn = dupFD(this->handle.out());
-    auto clOut = dupFD(this->handle.in());
-    this->client = std::make_unique<LSPTransport>(this->clLogger, clIn, clOut);
+    this->client =
+        std::make_unique<LSPTransport>(this->clLogger, this->handle.out(), this->handle.in());
   }
 
   void call(const char *methodName, JSON &&params) {
@@ -516,7 +514,7 @@ TEST(ClientTest, run) {
 
   ClientLogger logger;
   logger.setSeverity(LogLevel::DEBUG);
-  Client client(logger, dupFD(proc.out()), dupFD(proc.in()));
+  Client client(logger, proc.out(), proc.in());
   rpc::Message ret;
   client.setReplyCallback([&ret](rpc::Message &&msg) -> bool {
     if (is<Response>(msg) && !get<Response>(msg) &&

@@ -76,7 +76,7 @@ int run(const DriverOptions &opts, char **const argv, Driver &driver) {
     showInfo(argv, logger);
     const bool testMode = options.testInput && !options.open;
     uint64_t seed = testMode ? 42 : std::random_device()();
-    LSPServer server(logger, dupFD(STDIN_FILENO), dupFD(STDOUT_FILENO), options.debounceTime,
+    LSPServer server(logger, STDIN_FILENO, STDOUT_FILENO, options.debounceTime,
                      testMode ? getBaseDir(options.testInput) : "", seed);
     server.run();
     return 1;

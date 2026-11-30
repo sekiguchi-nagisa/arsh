@@ -342,7 +342,7 @@ int TestClientServerDriver::run(const DriverOptions &options,
   ClientLogger logger;
   logger.setSeverity(this->level);
   logger(LogLevel::INFO, "run lsp test client");
-  Client client(logger, dupFD(proc.out()), dupFD(proc.in()));
+  Client client(logger, proc.out(), proc.in());
   std::vector<PublishDiagnosticsParams> receivedDiagnostics;
   client.setReplyCallback([&logger, &options, &receivedDiagnostics](rpc::Message &&msg) -> bool {
     if (is<rpc::Request>(msg)) {
