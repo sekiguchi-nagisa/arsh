@@ -839,9 +839,8 @@ bool FormatPrinter::appendAsTimeFormat(FormatFlag flags, int width, int precisio
   }
 
   struct tm tm{};
-  tzset();
   errno = 0;
-  if (!localtime_r(&targetTime.tv_sec, &tm)) {
+  if (!localtime_r(&targetTime.tv_sec, &tm)) { // internally call tzset
     int e = errno;
     this->error = "localtime_r failed: ";
     this->error += strerror(e);
