@@ -13,7 +13,7 @@ fff(p : AAA) {
 
 var ex = 34 as Any
 printf -v var -- "%-*s" 2147483640 --hoge
-let large = $reply.remove('var')!
+var large = $reply.remove('var')!
 
 try {
   $ex = 34
@@ -45,3 +45,6 @@ try {
 }
 assert ($ex as OutOfRangeError).message() == 'reach String size limit'
 echo after cmd call
+
+# force clear large string
+$large = ""
