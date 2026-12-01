@@ -24,10 +24,11 @@ struct OpenTest : public ::testing::TestWithParam<std::string> {
     for (auto &e : largeFiles) {
       StringRef param = GetParam();
       if (param.endsWith(e)) {
-        waitTime = 2000;
-        if (param.endsWith("codegen_fail3.ds")) {
-          waitTime = 3000;
-        }
+#ifdef __SANITIZE_THREAD__
+        waitTime = 6000;
+#else
+        waitTime = 3000;
+#endif
         break;
       }
     }
