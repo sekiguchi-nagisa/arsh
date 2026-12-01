@@ -839,7 +839,7 @@ bool FormatPrinter::appendAsTimeFormat(FormatFlag flags, int width, int precisio
   }
 
   struct tm tm{};
-  tzset();
+  tzset(); // always call before localtime_r since localtime_r internally call tzset only once
   errno = 0;
   if (!localtime_r(&targetTime.tv_sec, &tm)) {
     int e = errno;
