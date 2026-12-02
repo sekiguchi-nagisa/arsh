@@ -133,7 +133,8 @@ jobs:
             exit 1
           fi
       # render the measured data on the run page: both compilers are shown, first as one table of
-      # the total time and score per engine and then per pattern. `if: always()` keeps the partial
+      # the total time, score and memory per engine and then per pattern (timings, plus the
+      # compiled instance and runtime memory of every pattern). `if: always()` keeps the partial
       # results visible when a benchmark step failed before writing its CSV: the script renders a
       # missing or empty result as "no result" rather than failing, so a successful half of the
       # run is never hidden.

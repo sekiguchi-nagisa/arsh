@@ -147,11 +147,15 @@ $ arsh tools/regex-bench/summary.arsh \
       --result g++=gcc.csv --result clang++=clang.csv
 ```
 
-The output starts with one table of the total time and score of every engine for both results,
-followed by a per-pattern timing table per result. A pattern the engine failed to compile, timed
-out on, or reported no matches for is shown as `n/a` and excluded from the total. A missing or
-empty CSV is rendered as "no result" instead of failing, so a run whose second compiler step
-failed still shows the data of the first one.
+The output starts with one table of the total time and score of every engine for both results, then
+a table of their memory usage, then a per-pattern timing table and a per-pattern memory table per
+result. Both memory tables show the `[mem_inst]` / `[mem_run]` values of the CSV (the compiled
+instance and the peak extra allocation of the scan) in binary units (`1.2 KiB`, `5.0 MiB`); the
+totals sum them over the measured patterns, like the total line the harness prints itself. A
+pattern the engine failed to compile, timed out on, or reported no matches for is shown as `n/a`
+and excluded from the totals. A missing or empty CSV is rendered as "no result" instead of failing,
+so a run whose second compiler step failed still shows the data of the first one. A CSV without the
+memory groups (an older harness) is rendered without any memory columns.
 
 ## Standalone matcher
 
@@ -346,7 +350,8 @@ and on each run it:
 4. runs `run.arsh --std-regex --srell --quickjs --hermes` with `--cxx g++` and with
    `--cxx clang++`,
 5. renders both CSVs with `summary.arsh` into `$GITHUB_STEP_SUMMARY`, so the totals and the
-   per-pattern timings of the g++ and clang++ runs are shown on the workflow run page,
+   per-pattern timings and memory usage of the g++ and clang++ runs are shown on the workflow run
+   page,
 6. uploads both CSVs as one artifact.
 
 The engine trees under `.regex-bench` are cached (keyed by `run.arsh`, which pins the engine

@@ -5,11 +5,14 @@
 # GitHub Actions shows the content written to $GITHUB_STEP_SUMMARY on the run page, so the
 # workflow redirects this script into it. Each `--result NAME=FILE` pair labels one benchmark run
 # (the compilers are measured separately, so `--result gcc=... --result clang=...` shows both),
-# and every run is rendered as its own section with a totals table and a per-pattern table.
+# and every run is rendered as its own section with a per-pattern timing table and, when the CSV
+# carries the memory groups, a per-pattern memory table.
 #
 # The CSV layout is the one of the regex-performance harness: a `regex;` column followed by one
 # column per engine and metric, in the order `[ms]`, `[sp]`, `[matches]`, `[mem_inst]`,
-# `[mem_run]`. The engine names of the `[ms]` group define the engine order.
+# `[mem_run]`. The engine names of the `[ms]` group define the engine order. The memory usage of
+# the `[mem_inst]` (compiled instance) and `[mem_run]` (peak runtime allocation) groups is shown in
+# the totals as well; a CSV written by a harness without them is rendered without memory columns.
 #
 # Usage:
 #   arsh tools/regex-bench/summary.arsh --result gcc=gcc.csv --result clang=clang.csv
@@ -30,6 +33,9 @@ type _Result() {
     var time : [[Float]]
     var score : [[Int]]
     var matches : [[Int]]
+    var memInst : [[Int]]
+    var memRun : [[Int]]
+    var hasMemory = $false
     var available = $false
 }
 
@@ -47,6 +53,25 @@ function _floatCell(cell: String) : Float {
 
 function _intCell(cell: String) : Int {
     return $cell.replace(" ", "").toInt() ?? 0
+}
+
+# A byte count in the human-readable form of the memory columns (`1.2 KiB`). The harness reports
+# whole bytes, so a value below 1024 is printed as is; the memory usage of a single pattern is far
+# too large for a plain byte count to be readable otherwise.
+function _bytes(value: Int) : String {
+    if $value >= 1073741824 {
+        let v = $value.toFloat() / 1073741824.0
+        printf -v text '%.1f GiB' $v
+    } elif $value >= 1048576 {
+        let v = $value.toFloat() / 1048576.0
+        printf -v text '%.1f MiB' $v
+    } elif $value >= 1024 {
+        let v = $value.toFloat() / 1024.0
+        printf -v text '%.1f KiB' $v
+    } else {
+        printf -v text '%d B' $value
+    }
+    return $reply['text']
 }
 
 # An engine that failed to build or compile the pattern has no meaningful timing, so it is
@@ -74,6 +99,28 @@ function totalTime(engine: Int) : Float for _Result {
     for (var pattern = 0; $pattern < $this.patterns.size(); $pattern++) {
         if !$this.failed($pattern, $engine) {
             $sum += $this.time[$pattern][$engine]
+        }
+    }
+    return $sum
+}
+
+# The memory usage of an engine over the patterns it measured, like the total line the harness
+# itself prints: a failed pattern has no meaningful instance, so it is left out.
+function totalInst(engine: Int) : Int for _Result {
+    var sum = 0
+    for (var pattern = 0; $pattern < $this.patterns.size(); $pattern++) {
+        if !$this.failed($pattern, $engine) {
+            $sum += $this.memInst[$pattern][$engine]
+        }
+    }
+    return $sum
+}
+
+function totalRun(engine: Int) : Int for _Result {
+    var sum = 0
+    for (var pattern = 0; $pattern < $this.patterns.size(); $pattern++) {
+        if !$this.failed($pattern, $engine) {
+            $sum += $this.memRun[$pattern][$engine]
         }
     }
     return $sum
@@ -148,6 +195,23 @@ function _loadResult(label: String, path: String) : _Result {
     }
     $res.engines = $engines
 
+    # the memory groups are optional: a CSV written by an older harness has none of them, and then
+    # the summary is rendered without the memory columns. The harness always writes both, so only
+    # one of them means the layout is not the expected one.
+    let memInstStart = $_metricStart($header, '[mem_inst]')
+    let memRunStart = $_metricStart($header, '[mem_run]')
+    if ($memInstStart < 0) != ($memRunStart < 0) {
+        echo 1>&2 "incomplete memory columns in $path"
+        exit 1
+    }
+    let hasMemory = $memInstStart >= 0
+    if $hasMemory && (($memInstStart - $matchStart != $engineCount) ||
+            ($memRunStart - $memInstStart != $engineCount)) {
+        echo 1>&2 "unexpected memory layout in $path"
+        exit 1
+    }
+    $res.hasMemory = $hasMemory
+
     for (var iter = 1; $iter < $lines.size(); $iter++) {
         let line = $lines[$iter]
         $line.empty() && continue
@@ -156,18 +220,32 @@ function _loadResult(label: String, path: String) : _Result {
             echo 1>&2 "short row in $path: $line"
             exit 1
         }
+        if $hasMemory && $cells.size() < $memRunStart + $engineCount {
+            echo 1>&2 "short row in $path: $line"
+            exit 1
+        }
         $res.patterns.add($cells[0])
         var timeRow : [Float]
         var scoreRow : [Int]
         var matchRow : [Int]
+        var memInstRow : [Int]
+        var memRunRow : [Int]
         for (var engine = 0; $engine < $engineCount; $engine++) {
             $timeRow.add($_floatCell($cells[$msStart + $engine]))
             $scoreRow.add($_intCell($cells[$spStart + $engine]))
             $matchRow.add($_intCell($cells[$matchStart + $engine]))
+            if $hasMemory {
+                $memInstRow.add($_intCell($cells[$memInstStart + $engine]))
+                $memRunRow.add($_intCell($cells[$memRunStart + $engine]))
+            }
         }
         $res.time.add($timeRow)
         $res.score.add($scoreRow)
         $res.matches.add($matchRow)
+        if $hasMemory {
+            $res.memInst.add($memInstRow)
+            $res.memRun.add($memRunRow)
+        }
     }
     $res.available = $true
     return $res
@@ -223,7 +301,43 @@ function _emitTotals(results: [_Result]) {
     printf '\n'
 }
 
-# The per-pattern timings of one result, one column per engine.
+# The memory totals of every engine, one column pair per result, aligned with the table above
+# (`n/a` when a result did not measure the engine or its CSV has no memory groups). The values are
+# summed over the patterns the engine measured, like the total line the harness itself prints.
+function _emitMemoryTotals(results: [_Result]) {
+    printf '| engine |'
+    for res in $results {
+        let label = $res.label
+        printf ' %s inst | %s run |' $label $label
+    }
+    printf '\n|:-------|'
+    for res in $results {
+        printf '%s' '----------:|--------:|'
+    }
+    printf '\n'
+
+    for name in $_unionedEngines($results) {
+        printf '| `%s` |' $name
+        for res in $results {
+            if !$res.hasMemory {
+                printf '%s' ' n/a | n/a |'
+            } elif let engine = $res.engineIndex($name) {
+                let inst = $_bytes($res.totalInst($engine))
+                let run = $_bytes($res.totalRun($engine))
+                printf ' %s | %s |' $inst $run
+            } else {
+                printf '%s' ' n/a | n/a |'
+            }
+        }
+        printf '\n'
+    }
+    printf '\n'
+}
+
+# The per-pattern tables of one result: the timings of every engine and, when the CSV carried the
+# memory groups, the compiled instance (`[mem_inst]`) and the peak runtime allocation (`[mem_run]`)
+# of every pattern. The memory is shown in binary units because a single instance easily reaches
+# megabytes.
 function emitPatterns() for _Result {
     let label = $this.label
     echo "### $label"
@@ -257,6 +371,36 @@ function emitPatterns() for _Result {
         printf '\n'
     }
     echo
+
+    # the memory groups are optional (an older harness has none), so the table is only rendered
+    # when the CSV carried them
+    $this.hasMemory || return
+    echo '#### Memory Usage'
+    echo
+    printf '%s' '| pattern |'
+    for name in $this.engines {
+        printf ' `%s` inst | `%s` run |' $name $name
+    }
+    printf '\n|:--------|'
+    for name in $this.engines {
+        printf '%s' '-----------:|--------:|'
+    }
+    printf '\n'
+    for (var pattern = 0; $pattern < $this.patterns.size(); $pattern++) {
+        let cell = $_patternCell($this.patterns[$pattern])
+        printf '| `%s` |' $cell
+        for (var engine = 0; $engine < $this.engines.size(); $engine++) {
+            if $this.failed($pattern, $engine) {
+                printf '%s' ' n/a | n/a |'
+            } else {
+                let inst = $_bytes($this.memInst[$pattern][$engine])
+                let run = $_bytes($this.memRun[$pattern][$engine])
+                printf ' %s | %s |' $inst $run
+            }
+        }
+        printf '\n'
+    }
+    echo
 }
 
 function run() for _Param {
@@ -279,9 +423,12 @@ function run() for _Param {
 
     echo '## Regex Bench Results'
     echo
-    echo 'Total time and score of every engine for each compiler, followed by the per-pattern timings in milliseconds.'
-    echo '`n/a` marks a pattern the engine failed to compile, timed out on, or reported no matches for; those'
-    echo 'patterns are excluded from the total.'
+    echo 'Total time, score and memory usage of every engine for each compiler, followed by the'
+    echo 'per-pattern timings in milliseconds and the per-pattern memory usage.'
+    echo '`n/a` marks a pattern the engine failed to compile, timed out on, or reported no matches for;'
+    echo 'those patterns are excluded from the totals. Memory is shown as `inst` (the compiled instance,'
+    echo 'the `[mem_inst]` CSV group) and `run` (the peak extra allocation of the scan, `[mem_run]`); the'
+    echo 'totals sum them over the measured patterns, like the total line the harness prints itself.'
     echo
     echo '### Totals'
     echo
@@ -291,6 +438,15 @@ function run() for _Param {
         echo
     } else {
         $_emitTotals($results)
+        var hasMemory = $false
+        for res in $results {
+            $res.hasMemory && { $hasMemory = $true; break }
+        }
+        if $hasMemory {
+            echo '### Memory Totals'
+            echo
+            $_emitMemoryTotals($results)
+        }
     }
     for res in $results {
         $res.emitPatterns()
