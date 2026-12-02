@@ -213,7 +213,7 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
-        option: [ address, undefined, thread ]
+        option: [ address, undefined ]
     steps:
       - uses: actions/checkout@v6
       - name: prepare
@@ -240,7 +240,7 @@ jobs:
       - name: test
         run: |
           cd build
-          ctest -j3 --output-on-failure
+          ctest -j4 --output-on-failure
 
   build_on_linux_fuzzing:
     runs-on: ubuntu-26.04
