@@ -46,7 +46,11 @@ jobs:
       # cases start to fail. Only the RegExp cases are read by the test command, so a shallow
       # clone is enough.
       - name: checkout test262
-        run: git clone --depth 1 https://github.com/tc39/test262.git "$TEST262_DIR"
+        run: |
+          git clone --depth 1 https://github.com/tc39/test262.git "$TEST262_DIR"
+          # the report links every case to the revision that was actually tested
+          revision=$(git -C "$TEST262_DIR" rev-parse HEAD)
+          echo "TEST262_URI=https://github.com/tc39/test262/blob/$revision" >> "$GITHUB_ENV"
       - name: configure
         run: |
           mkdir "$BUILD"
@@ -81,7 +85,10 @@ jobs:
           compgen -G "$RESULTS_DIR/*.txt" > /dev/null || {
             echo 1>&2 "no test results in $RESULTS_DIR, skipping the summary"; exit 0;
           }
-          "$ARSH" tools/test262regex/run.arsh report --path "$RESULTS_DIR" "$REPORT"
+          "$ARSH" tools/test262regex/run.arsh report \
+                --path "$RESULTS_DIR" \
+                --uri "$TEST262_URI" \
+                "$REPORT"
           head -n 1 "$REPORT"
           # the report carries the error output of every failing case, so it grows with the number
           # of failures. Append it whole while it fits, and cut it short instead of failing the

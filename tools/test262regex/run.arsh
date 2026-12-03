@@ -67,7 +67,7 @@ type _Report() {
     [<Arg(required:$true, help:"test report path")>]
     var output = ""
 
-    [<Option(help:"URI of test262 (replace with actual URI)")>]
+    [<Option(help:"base URI of test262, prepended to the case paths (e.g. the GitHub URL of the tested revision)")>]
     var uri : String?
 }
 
@@ -91,15 +91,12 @@ type Entry() {
     let children: [Path: Entry]
 }
 
-function load(path: String, uri: String?): (String, Entry) {
+function load(path: String): (String, Entry) {
     var lines : [String]
     for line in <(< $path) {
         $lines.add($line)
     }
     var casePath = $lines.shift()
-    if let v = $uri {
-        $casePath = $/.*?\/test262/.replace($casePath, $v)
-    }
     $lines.shift() == "---" || throw new Error('broken format');
     var error : [String]
     while($lines[0] != '---') {
@@ -171,11 +168,16 @@ function run() for _Report {
     shctl set errraise
     let entries : [(String, Entry)]
     for path in @(${this.path}/*.txt) {
-        var tmp = $load($path, $this.uri)
+        var tmp = $load($path)
         var casePath = $tmp._0
         var index = $casePath.lastIndexOf("/test262/")
         assert $index != -1
         $casePath = $casePath.slice($index + "/test262/".size())
+        if let v = $this.uri {
+            if !$v.empty() {
+                $tmp._1.content = "${v}/${casePath}"
+            }
+        }
         $entries.add(($casePath, $tmp._1))
     }
     $entries.sortBy(function(x, y)=> $x._0.compare($y._0))
