@@ -146,27 +146,24 @@ function update(entry : Entry) {
     }
 }
 
-function print(root: [Path: Entry], level: Int) {
-    var p = ""
-    for(var i = 0; $i < $level; $i++) {
-        $p += "#"
-    }
+function print(root: [Path: Entry], indent: String) {
     for k in $root.keys().sort() {
         var v = $root[$k]
         if $v.content.empty() {
-            printf "%s %s (pass:%d, fail:%d, skip:%d)\n" $p ${k.value} ${v.pass} ${v.fail} ${v.skip}
+            printf "%s- %s (pass:%d, fail:%d, skip:%d)\n" $indent ${k.value} ${v.pass} ${v.fail} ${v.skip}
         } else {
-            printf "%s [%s](%s) (pass:%d, fail:%d, skip:%d)\n" $p ${$v.content.basename()} ${v.content} ${v.pass} ${v.fail} ${v.skip}
+            printf "%s- [%s](%s) (pass:%d, fail:%d, skip:%d)\n" $indent ${$v.content.basename()} ${v.content} ${v.pass} ${v.fail} ${v.skip}
         }
         if !$v.error.empty() {
-            cat << EOF
-\`\`\`
-${v.error}
-\`\`\`
-EOF
+            let codeIndent = "${indent}  "
+            printf "\n%s\`\`\`\n" $codeIndent
+            for line in $v.error.split($'\n') {
+                printf "%s%s\n" $codeIndent $line
+            }
+            printf "%s\`\`\`\n" $codeIndent
         }
         echo
-        $print($v.children, $level + 1)
+        $print($v.children, "${indent}  ")
     }
 }
 
@@ -191,7 +188,7 @@ function run() for _Report {
         $update($e)
     }
 
-    $print($root, 1) with > ${this.output}
+    $print($root, "") with > ${this.output}
 }
 
 [<CLI(toplevel:$true)>]
