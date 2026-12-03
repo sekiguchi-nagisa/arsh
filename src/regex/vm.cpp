@@ -157,9 +157,10 @@ class BacktrackStack {
 private:
   static_assert(std::is_trivially_copy_constructible_v<Backtrack>);
 
-  static constexpr unsigned int INIT_CAP = 6;
+  static constexpr unsigned int INIT_CAP = 4;
 
   const Inst *const start;
+  Backtrack data[INIT_CAP]{};
   Backtrack *ptr{nullptr};
   unsigned int size{0};
   unsigned int cap{INIT_CAP};
@@ -175,11 +176,13 @@ public:
     return cap;
   }
 
-  explicit BacktrackStack(const Inst *start) : start(start) {
-    this->ptr = static_cast<Backtrack *>(::operator new(sizeof(Backtrack) * INIT_CAP));
-  }
+  explicit BacktrackStack(const Inst *start) : start(start) { this->ptr = this->data; }
 
-  ~BacktrackStack() { ::operator delete(this->ptr); }
+  ~BacktrackStack() {
+    if (this->isAllocated()) {
+      ::operator delete(this->ptr);
+    }
+  }
 
   const Inst *getStartInst() const { return this->start; }
 
@@ -266,17 +269,22 @@ public:
   }
 
 private:
+  bool isAllocated() const { return this->cap > INIT_CAP; }
+
   bool reserve(const unsigned int newSize) {
     constexpr unsigned int MAX_STACK_CAP = computeMaxStackCap();
     if (newSize > this->cap) {
       if (unlikely(newSize > MAX_STACK_CAP)) {
         return false;
       }
-      this->cap = std::min(newSize + (newSize >> 1u), MAX_STACK_CAP);
-      auto *newPtr = static_cast<Backtrack *>(::operator new(sizeof(Backtrack) * this->cap));
+      const auto newCap = std::min(newSize + (newSize >> 1u), MAX_STACK_CAP);
+      auto *newPtr = static_cast<Backtrack *>(::operator new(sizeof(Backtrack) * newCap));
       memcpy(newPtr, this->ptr, sizeof(Backtrack) * this->size);
-      std::swap(this->ptr, newPtr);
-      ::operator delete(newPtr);
+      if (this->isAllocated()) {
+        ::operator delete(this->ptr);
+      }
+      this->ptr = newPtr;
+      this->cap = newCap;
     }
     return true;
   }
