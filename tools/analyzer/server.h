@@ -52,9 +52,9 @@ private:
   IDGenerator idGenerator;
   RegistrationMap registrationMap;
   LSPTransport transport;
-  SingleBackgroundWorker rpcHandlerWorker;
   const std::string testDir;
   std::unique_ptr<AnalyzerWorker> worker;
+  SingleBackgroundWorker rpcHandlerWorker;
   const uint64_t seed;
   const std::chrono::milliseconds defaultDebounceTime;
   bool init{false};
@@ -69,10 +69,10 @@ private:
   std::shared_ptr<Context> currentCtx; // only available within rpc worker
 
 public:
-  LSPServer(LoggerBase &logger, int inFd, int outFd, std::chrono::milliseconds time, const std::string &testDir,
-            uint64_t seed = 42)
-      : Handler(logger, seed), idGenerator(seed), transport(logger, inFd, outFd),
-        rpcHandlerWorker(16), testDir(testDir), seed(seed), defaultDebounceTime(time) {
+  LSPServer(LoggerBase &logger, int inFd, int outFd, std::chrono::milliseconds time,
+            const std::string &testDir, uint64_t seed = 42)
+      : Handler(logger, seed), idGenerator(seed), transport(logger, inFd, outFd), testDir(testDir),
+        rpcHandlerWorker(16), seed(seed), defaultDebounceTime(time) {
     this->bindAll();
   }
 
