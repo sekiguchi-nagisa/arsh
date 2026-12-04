@@ -197,7 +197,7 @@ const DeclSymbol *SymbolIndex::findDecl(unsigned int pos) const {
   auto iter = std::lower_bound(this->decls.begin(), this->decls.end(), pos, DeclSymbol::Compare());
   if (iter != this->decls.end()) {
     auto &decl = *iter;
-    if (pos >= decl.getToken().pos && pos <= decl.getToken().endPos()) {
+    if (pos >= decl.getToken().pos && pos < decl.getToken().endPos()) {
       return &decl;
     }
   }
@@ -208,7 +208,7 @@ const Symbol *SymbolIndex::findSymbol(unsigned int pos) const {
   auto iter = std::lower_bound(this->symbols.begin(), this->symbols.end(), pos, Symbol::Compare());
   if (iter != this->symbols.end()) {
     auto &symbol = *iter;
-    if (pos >= symbol.getToken().pos && pos <= symbol.getToken().endPos()) {
+    if (pos >= symbol.getToken().pos && pos < symbol.getToken().endPos()) {
       return &symbol;
     }
   }
@@ -235,7 +235,7 @@ const ForeignDecl *SymbolIndex::findForeignDecl(SymbolRequest request) const {
     if (request.modId != decl.getModId()) {
       return nullptr;
     }
-    if (request.pos >= decl.getToken().pos && request.pos <= decl.getToken().endPos()) {
+    if (request.pos >= decl.getToken().pos && request.pos < decl.getToken().endPos()) {
       return &decl;
     }
   }
