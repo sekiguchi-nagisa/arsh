@@ -718,7 +718,7 @@ static bool isImported(const ModuleArchives &archives, const ModuleArchive &arch
     if (e.modId == id) {
       return true;
     }
-    if (auto child = archives.find(e.modId); isImported(archives, *child, id)) {
+    if (auto child = archives.find(e.modId); child && isImported(archives, *child, id)) {
       return true;
     }
   }

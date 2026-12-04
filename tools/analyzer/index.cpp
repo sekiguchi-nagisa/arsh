@@ -283,10 +283,10 @@ SymbolIndexPtr SymbolIndexes::find(ModId modId) const {
   return nullptr;
 }
 
-bool SymbolIndexes::remove(ModId id) {
+bool SymbolIndexes::remove(const ModId id) {
   auto iter =
       std::lower_bound(this->indexes.begin(), this->indexes.end(), id, SymbolIndex::Compare());
-  if (iter != this->indexes.end()) {
+  if (iter != this->indexes.end() && (*iter)->modId == id) {
     this->indexes.erase(iter);
     return true;
   }

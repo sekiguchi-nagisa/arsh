@@ -166,15 +166,15 @@ SourcePtr SourceManager::add(SourcePtr other) {
 SourcePtr SourceManager::remove(ModId id) {
   if (auto v = toUnderlying(id); v > 0 && static_cast<unsigned int>(v - 1) < this->entries.size()) {
     const unsigned int index = v - 1;
-    SourcePtr tmp;
-    this->entries[index].swap(tmp);
-    if (index == this->entries.size() - 1) { // remove last entry
-      this->entries.pop_back();
-    } else {
-      this->unusedIndexSet.emplace(index);
+    if (SourcePtr tmp = this->entries[index]) {
+      if (index == this->entries.size() - 1) { // remove last entry
+        this->entries.pop_back();
+      } else {
+        this->entries[index] = nullptr;
+        this->unusedIndexSet.emplace(index);
+      }
+      return tmp;
     }
-    this->indexMap.erase(tmp->getPath());
-    return tmp;
   }
   return nullptr;
 }
