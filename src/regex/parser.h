@@ -180,7 +180,6 @@ private:
   struct UnicodeEscapeParseOpt {
     bool mayIgnoreError;   // if true, ignore parse error (always report surrogate code point)
     bool forceUnicodeMode; // if true, always allow \u{UUUUUU} notation
-    bool inCharClass;      // if true, the escape is a class member (see parseUnicodeEscape)
   };
 
   /**

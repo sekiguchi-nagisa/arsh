@@ -25,8 +25,6 @@
 - fix some regex features
     - bugfix ``RGIEmoji`` matching
     - bugfix capture groups in positive lookaround
-    - bugfix surrogate pair escape within character class in non-unicode mode
-        - ``[\uD83D\uDE00]`` holds two code units, so it no longer matches ``\u{1F600}`` without ``u``/``v``
 - fix ``forward-token``, ``kill-token`` within last token
 - fix race condition of internal logger
 

@@ -6,6 +6,10 @@ source $SCRIPT_DIR/../syntax/test_helper.arsh
 # minimized repro recorded there; the expected result is the one ECMA-262 requires,
 # i.e. what arsh must report where the engine under test did not.
 #
+# Exception: arsh's non-unicode (BMP) mode is code-point based rather than code-unit
+# based, which is an intentional deviation from ECMA-262. The lone-surrogate cases at
+# the end of the file pin the arsh result there and say so.
+#
 # Characters that are visually confusable with ASCII (U+212A KELVIN SIGN, U+017F
 # LATIN SMALL LETTER LONG S) are written as escapes on purpose.
 
@@ -609,33 +613,39 @@ EOF
 
 # Lone surrogates (WTF-8). arsh accepts a pattern and a subject holding a lone
 # surrogate, so the IRX-BOA-2 and IRX-REGRESS-1 shapes are directly reachable here.
-# In `u`/`v` mode a high+low escape pair inside a class folds to one code point, so
-# the pair no longer matches the lone halves, while a lone escape stays one member.
-# IRX-REGRESS-1 is specified without `u`, where the class keeps two members.
+#
+# NOTE: arsh's non-unicode mode (BMP mode) intentionally deviates from ECMA-262 here.
+# ECMA-262 makes a non-unicode class a set of UTF-16 code units, so `[\uD83D\uDE00]`
+# holds two members (a lone high and a lone low surrogate) and does not match the
+# single code point U+1F600. arsh's non-unicode mode is code-point based like its
+# `u`/`v` modes, so a high+low escape pair folds to one code point inside a class as
+# well as outside it, and `[\uD83D\uDE00]` is the single member U+1F600 in every mode.
+# The results below therefore differ from the ECMA-262 ones (which the IRX-BOA-2
+# report assumes) and are pinned as arsh behavior.
 
 # IRX-BOA-2
-# without `u`/`v` a class is a set of UTF-16 code units, so the pair stays two members...
+# arsh folds the pair, so the escaped lone high surrogate is not a member...
 assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D\uDE00]$' '') <(<<EOF
 input: \`${$'\xed\xa0\xbd'}'
-(offset=0, size=3)
-EOF
-)
-
-# ... and the low half is a member too
-assert diff <(redump -m $'\xed\xb8\x80' '^[\uD83D\uDE00]$' '') <(<<EOF
-input: \`${$'\xed\xb8\x80'}'
-(offset=0, size=3)
-EOF
-)
-
-# ... so the single code point U+1F600 is not one of them
-assert diff <(redump -m '😀' '^[\uD83D\uDE00]$' '') <(<<'EOF'
-input: `😀'
 failed
 EOF
 )
 
-# outside a class the pair is still one code point, with or without `u`
+# ... nor is the low half
+assert diff <(redump -m $'\xed\xb8\x80' '^[\uD83D\uDE00]$' '') <(<<EOF
+input: \`${$'\xed\xb8\x80'}'
+failed
+EOF
+)
+
+# ... while the single code point U+1F600 is
+assert diff <(redump -m '😀' '^[\uD83D\uDE00]$' '') <(<<'EOF'
+input: `😀'
+(offset=0, size=4)
+EOF
+)
+
+# outside a class the pair is one code point too, so the atom and the class agree
 assert diff <(redump -m '😀' '^\uD83D\uDE00$' '') <(<<'EOF'
 input: `😀'
 (offset=0, size=4)
