@@ -18,6 +18,7 @@
 #define ARSH_TOOLS_JSON_JSONRPC_H
 
 #include <functional>
+#include <mutex>
 
 #include "json.h"
 #include "serialize.h"

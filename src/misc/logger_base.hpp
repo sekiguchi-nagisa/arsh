@@ -20,7 +20,6 @@
 #include <atomic>
 #include <cstdarg>
 #include <cstring>
-#include <mutex>
 #include <string>
 
 #include "fatal.h"
@@ -47,7 +46,6 @@ protected:
 
   std::atomic<LogLevel> severity{LogLevel::FATAL};
   const FilePtr filePtr;
-  std::mutex outMutex;
 
   /**
    * load logger setting from env
@@ -63,6 +61,12 @@ protected:
 
   ~LoggerBase() = default;
 
+  /**
+   * thread safe logging api
+   * @param level
+   * @param fmt
+   * @param list
+   */
   void log(LogLevel level, const char *fmt, va_list list) const;
 
 public:
@@ -126,10 +130,10 @@ void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) const {
 
   // print body
   fprintf(this->filePtr.get(), "%s%s\n", header, str);
-  fflush(this->filePtr.get());
   free(str);
 
   if (level == LogLevel::FATAL) {
+    fflush(this->filePtr.get());
     abort();
   }
 }
