@@ -218,6 +218,13 @@ public:
   static bool Enabled(LogLevel level) { return Singleton<T>::instance().enabled(level); }
 };
 
+#define LOG_(logger, L, ...)                                                                       \
+  do {                                                                                             \
+    if (auto &_logger = (logger); _logger.enabled(L)) {                                            \
+      _logger(L, __VA_ARGS__);                                                                     \
+    }                                                                                              \
+  } while (false)
+
 END_MISC_LIB_NAMESPACE_DECL
 
 #endif // MISC_LIB_LOGGER_BASE_HPP

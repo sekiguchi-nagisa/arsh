@@ -26,12 +26,7 @@ namespace arsh::lsp {
 // ##     AnalyzerWorker     ##
 // ############################
 
-#define LLOG(logger, L, ...)                                                                       \
-  do {                                                                                             \
-    (logger).enabled(L) && (logger)(L, __VA_ARGS__);                                               \
-  } while (false)
-
-#define LOG(L, ...) LLOG(this->logger.get(), L, __VA_ARGS__)
+#define LOG(L, ...) LOG_(this->logger.get(), L, __VA_ARGS__)
 
 #define WRITER_LOCK(LOCK) std::unique_lock<std::shared_mutex> LOCK(this->mutex)
 
@@ -236,7 +231,7 @@ Result<SourcePtr, std::string> resolveSource(LoggerBase &logger, const SourceMan
   if (!uri) {
     std::string err;
     formatTo(err, "broken uri: %s", doc.uri.c_str());
-    LLOG(logger, LogLevel::ERROR, "%s", err.c_str());
+    LOG_(logger, LogLevel::ERROR, "%s", err.c_str());
     return Err(std::move(err));
   }
   auto fullPath = srcMan.resolveURI(uri);
@@ -244,7 +239,7 @@ Result<SourcePtr, std::string> resolveSource(LoggerBase &logger, const SourceMan
   if (!src) {
     std::string str;
     formatTo(str, "broken textDocument: %s", doc.uri.c_str());
-    LLOG(logger, LogLevel::ERROR, "%s", str.c_str());
+    LOG_(logger, LogLevel::ERROR, "%s", str.c_str());
     return Err(std::move(str));
   }
   return Ok(std::move(src));
@@ -272,7 +267,7 @@ resolvePosition(LoggerBase &logger, const SourceManager &srcMan,
     std::string err;
     formatTo(err, "broken position at: %s:%s", params.textDocument.uri.c_str(),
              params.position.toString().c_str());
-    LLOG(logger, LogLevel::ERROR, "%s", err.c_str());
+    LOG_(logger, LogLevel::ERROR, "%s", err.c_str());
     return Err(std::move(err));
   }
   return Ok(std::make_pair(std::move(src), req.unwrap()));

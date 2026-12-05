@@ -55,10 +55,7 @@ JSON Response::takeResultAsJSON() && {
   return JSON();
 }
 
-#define LOG(L, ...)                                                                                \
-  do {                                                                                             \
-    this->logger.get().enabled(L) && (this->logger.get())(L, __VA_ARGS__);                         \
-  } while (false)
+#define LOG(L, ...) LOG_(this->logger.get(), L, __VA_ARGS__)
 
 Message MessageParser::operator()() {
   // parse

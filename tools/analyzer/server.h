@@ -167,7 +167,7 @@ private:
   void loadConfigSetting(const ConfigSetting &setting);
 
 protected:
-  void reply(Transport &transport, JSON &&id, ReplyImpl &&ret) override;
+  void reply(Transport &tp, JSON &&id, ReplyImpl &&ret) override;
 
 public:
   // RPC method definitions

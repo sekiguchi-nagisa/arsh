@@ -15,7 +15,6 @@
  */
 
 #include "server.h"
-#include "extra_checker.h"
 #include "rename.h"
 #include "source.h"
 #include "symbol.h"
@@ -26,12 +25,7 @@ namespace arsh::lsp {
 // ##     LSPServer     ##
 // #######################
 
-#define LLOG(logger, L, ...)                                                                       \
-  do {                                                                                             \
-    (logger).enabled(L) && (logger)(L, __VA_ARGS__);                                               \
-  } while (false)
-
-#define LOG(L, ...) LLOG(this->logger.get(), L, __VA_ARGS__)
+#define LOG(L, ...) LOG_(this->logger.get(), L, __VA_ARGS__)
 
 void LSPServer::onCall(Transport &, Request &&req) {
   auto context = this->contextMan.addNew(req.id);
@@ -51,9 +45,9 @@ void LSPServer::onCall(Transport &, Request &&req) {
   });
 }
 
-void LSPServer::reply(Transport &transport, JSON &&id, ReplyImpl &&ret) {
+void LSPServer::reply(Transport &tp, JSON &&id, ReplyImpl &&ret) {
   if (ret || ret.asErr().code != LSPErrorCode::NONBlock) {
-    Handler::reply(transport, std::move(id), std::move(ret));
+    Handler::reply(tp, std::move(id), std::move(ret));
   }
 }
 
@@ -405,7 +399,7 @@ static void getOrShowError(LoggerBase &logger, const Union<T, JSON> &field, cons
   if (is<T>(field)) {
     callback(get<T>(field));
   } else if (is<JSON>(field)) {
-    LLOG(logger, LogLevel::WARNING, "field: `%s' is invalid type", fieldName);
+    LOG_(logger, LogLevel::WARNING, "field: `%s' is invalid type", fieldName);
   }
 }
 
@@ -452,7 +446,7 @@ static ConfigSetting deserializeConfigSetting(LoggerBase &logger, const std::vec
   ConfigSetting setting;
   constexpr unsigned int size = std::size(configSections);
   if (values.size() != size) {
-    LLOG(logger, LogLevel::ERROR,
+    LOG_(logger, LogLevel::ERROR,
          "broken response of 'workspace/configuration', expect: %d items, but actual is: %d", size,
          static_cast<unsigned int>(values.size()));
   } else {

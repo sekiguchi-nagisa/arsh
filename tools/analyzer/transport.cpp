@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-#include <poll.h>
-
 #include <constant.h>
 #include <io.h>
 #include <misc/num_util.hpp>
@@ -24,10 +22,7 @@
 
 namespace arsh::lsp {
 
-#define LOG(L, ...)                                                                                \
-  do {                                                                                             \
-    this->logger.get().enabled(L) && (this->logger.get())(L, __VA_ARGS__);                         \
-  } while (false)
+#define LOG(L, ...) LOG_(this->logger.get(), L, __VA_ARGS__)
 
 static constexpr char HEADER_LENGTH[] = "Content-Length: ";
 

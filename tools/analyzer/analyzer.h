@@ -172,6 +172,7 @@ public:
   ModuleArchivePtr analyze(const SourcePtr &src, AnalyzerAction &action);
 
   enum class ExtraCompOp : unsigned char {
+    NONE = 0u,
     FILE_NAME = 1u << 0u,
     SIGNATURE = 1u << 1u,
   };

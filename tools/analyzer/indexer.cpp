@@ -30,8 +30,7 @@ namespace arsh::lsp {
 #define LOG(L, ...)                                                                                \
   do {                                                                                             \
     if (this->logger) {                                                                            \
-      auto &_logger = (*this->logger);                                                             \
-      _logger.enabled(L) && (_logger)(L, __VA_ARGS__);                                             \
+      LOG_(*this->logger, L, __VA_ARGS__);                                                         \
     }                                                                                              \
   } while (false)
 
