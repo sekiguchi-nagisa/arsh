@@ -52,11 +52,12 @@ protected:
   /**
    * load logger setting from env
    * @param prefix
-   * @param defaultLevel
+   * if empty, set LogLevel::NONE
+   * @param fallback
+   * if env not defined
    */
-  explicit LoggerBase(const char *prefix, const LogLevel defaultLevel = LogLevel::FATAL)
-      : severity(getSeverityFromEnv(prefix, defaultLevel)), filePtr(createAppenderFromEnv(prefix)) {
-  }
+  explicit LoggerBase(const char *prefix, const LogLevel fallback = LogLevel::FATAL)
+      : severity(getSeverityFromEnv(prefix, fallback)), filePtr(createAppenderFromEnv(prefix)) {}
 
   LoggerBase(LogLevel level, FilePtr &&file) : severity(level), filePtr(std::move(file)) {}
 
@@ -65,13 +66,6 @@ protected:
   void log(LogLevel level, const char *fmt, va_list list) const;
 
 public:
-  // helper method for logger setting.
-  template <typename Func>
-  void sync(Func func) {
-    std::scoped_lock guard(this->outMutex);
-    func();
-  }
-
   void operator()(LogLevel level, const char *fmt, ...) const
       __attribute__((format(printf, 3, 4))) {
     va_list arg;
@@ -81,7 +75,7 @@ public:
   }
 
   bool enabled(const LogLevel level) const {
-    return toUnderlying(level) < toUnderlying(LogLevel::NONE) &&
+    return this->filePtr && toUnderlying(level) < toUnderlying(LogLevel::NONE) &&
            toUnderlying(level) >= toUnderlying(this->getSeverity());
   }
 
@@ -92,6 +86,14 @@ public:
   const FilePtr &getAppender() const { return this->filePtr; }
 
 private:
+  /**
+   *
+   * @param envPrefix
+   * if null or empty, return NONE
+   * @param fallback
+   * if env is not defined
+   * @return
+   */
   static LogLevel getSeverityFromEnv(const char *envPrefix, LogLevel fallback);
 
   static FilePtr createAppenderFromEnv(const char *envPrefix);
@@ -99,7 +101,7 @@ private:
 
 template <bool T>
 void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) const {
-  if (!this->enabled(level) || !this->filePtr) {
+  if (!this->enabled(level)) {
     return;
   }
 
@@ -134,16 +136,17 @@ void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) const {
 
 template <bool T>
 LogLevel LoggerBase<T>::getSeverityFromEnv(const char *envPrefix, const LogLevel fallback) {
-  if (envPrefix && *envPrefix) {
-    std::string key = envPrefix;
-    key += "_LEVEL";
-    if (const char *level = getenv(key.c_str())) {
-      for (auto i = static_cast<unsigned int>(LogLevel::DEBUG);
-           i < static_cast<unsigned int>(LogLevel::NONE) + 1; i++) {
-        auto s = static_cast<LogLevel>(i);
-        if (strcasecmp(toString(s), level) == 0) {
-          return s;
-        }
+  if (!envPrefix || !*envPrefix) {
+    return LogLevel::NONE;
+  }
+  std::string key = envPrefix;
+  key += "_LEVEL";
+  if (const char *level = getenv(key.c_str())) {
+    for (auto i = static_cast<unsigned int>(LogLevel::DEBUG);
+         i < static_cast<unsigned int>(LogLevel::NONE) + 1; i++) {
+      auto s = static_cast<LogLevel>(i);
+      if (strcasecmp(toString(s), level) == 0) {
+        return s;
       }
     }
   }
