@@ -355,6 +355,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tools/helper)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tools/emoji)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tools/casefold)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tools/test262regex)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/tools/irx)
 
 
 set(CMAKE_MACOSX_RPATH ON)

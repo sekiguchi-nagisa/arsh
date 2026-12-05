@@ -1,0 +1,38 @@
+# irx target: arsh regex engine
+# Run: tools/irx_target.py arsh [--duration SECONDS]
+#
+# The host is built by this repository (see tools/irx/README.md) and speaks irx's line protocol
+# directly; it links the same `regex` library as the `Regex` builtin. Copy or symlink the built
+# `arsh_host` into irx's `hosts/bin/` (or point `command` at its absolute path).
+
+[target]
+title = "arsh (ECMAScript 2025)"
+kind = "shell"   # d8 | perl | shell
+command = "{root}/hosts/bin/arsh_host {mode}"
+dialect = "es"   # src/dialects/
+selfcheck = true
+
+[flags]
+# arsh is an ECMAScript 2025 engine: the `u`/`v` modes are the supported ones, and the BMP (non-
+# unicode) mode is code-point based by design, so it is not a model of ECMA-262's code-unit mode.
+sets = ["u", "v", "iu", "iv", "mu", "mv", "su", "sv", "msu", "msv", "imsu", "imsv"]
+
+[grammar]
+# The relation model cannot express atomic groups, possessive quantifiers or backreferences;
+# the dialect has none of them anyway (mutate_rate 0 keeps those out of the samples).
+mutate_rate = 0
+
+[span]
+enabled = true
+units = "utf8"  # the host reports UTF-8 byte offsets (arsh's native string unit)
+
+[capture]
+enabled = true
+loop = "reset"  # ECMAScript: loop bodies' captures reset per iteration
+
+[offset]
+enabled = true  # span of a search from a start offset (arsh's match offset)
+sticky = true  # the match anchored at the offset
+
+[global]
+enabled = true  # the first 4 matches of matchAll

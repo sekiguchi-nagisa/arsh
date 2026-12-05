@@ -125,3 +125,15 @@ older `node` is treated like a missing one, so the test is not built at all.
 ```sh
 $ ctest -R regex_difftest --output-on-failure
 ```
+
+[irx](https://github.com/robertmorelli/irx) can also drive the engine directly: it does not compare
+engines with each other but derives, from a model of ECMAScript, patterns that must fully match one
+subject and must not fully match another, so a disagreement is a bug even when every engine shares
+it. `tools/irx/arsh_host.cpp` is the protocol host it talks to, built as `arsh_host` by the normal
+build. It links the same engine as the `Regex` builtin, and the target definition in
+`tools/irx/target.toml` enables the full-match, span, capture, offset and global checks. See
+`tools/irx/README.md` for how to run a campaign.
+
+```sh
+$ build/tools/irx/arsh_host interp < /dev/null   # speak the protocol on stdin/stdout
+```

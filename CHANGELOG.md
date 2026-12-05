@@ -8,6 +8,13 @@
 
 - add ``Regex#matchAll`` method for all matched results
 
+#### Testing
+
+- add a protocol host for the [irx](https://github.com/robertmorelli/irx) regex fuzzer
+    - ``tools/irx/arsh_host.cpp`` speaks irx's line protocol and drives the same engine as the
+      ``Regex`` builtin; ``tools/irx/target.toml`` enables the full match, span, capture, offset
+      and global checks
+
 ### Changed
 
 #### Core
