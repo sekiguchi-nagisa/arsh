@@ -30,6 +30,7 @@
 
 BEGIN_MISC_LIB_NAMESPACE_DECL
 
+// not change decl order
 enum class LogLevel : unsigned char { DEBUG, INFO, WARNING, ERROR, FATAL, NONE };
 
 inline const char *toString(LogLevel level) {
@@ -44,21 +45,20 @@ class LoggerBase {
 protected:
   static_assert(T, "not allowed instantiation");
 
-  std::string prefix;
-  FilePtr filePtr;
   std::atomic<LogLevel> severity{LogLevel::FATAL};
+  const FilePtr filePtr;
   std::mutex outMutex;
 
   /**
-   * if prefix is empty string, treat as null logger
+   * load logger setting from env
    * @param prefix
+   * @param defaultLevel
    */
-  explicit LoggerBase(const char *prefix) : prefix(prefix) {
-    this->sync([&] {
-      this->syncSeverityWithEnv();
-      this->syncAppenderWithEnv();
-    });
+  explicit LoggerBase(const char *prefix, const LogLevel defaultLevel = LogLevel::FATAL)
+      : severity(getSeverityFromEnv(prefix, defaultLevel)), filePtr(createAppenderFromEnv(prefix)) {
   }
+
+  LoggerBase(LogLevel level, FilePtr &&file) : severity(level), filePtr(std::move(file)) {}
 
   ~LoggerBase() = default;
 
@@ -72,38 +72,34 @@ public:
     func();
   }
 
-  bool operator()(LogLevel level, const char *fmt, ...) const
+  void operator()(LogLevel level, const char *fmt, ...) const
       __attribute__((format(printf, 3, 4))) {
     va_list arg;
     va_start(arg, fmt);
     this->log(level, fmt, arg);
     va_end(arg);
-    return true;
   }
 
-  bool enabled(LogLevel level) const {
-    return static_cast<unsigned int>(level) < static_cast<unsigned int>(LogLevel::NONE) &&
-           static_cast<unsigned int>(level) >= static_cast<unsigned int>(this->getSeverity());
+  bool enabled(const LogLevel level) const {
+    return toUnderlying(level) < toUnderlying(LogLevel::NONE) &&
+           toUnderlying(level) >= toUnderlying(this->getSeverity());
   }
 
   void setSeverity(LogLevel level) { this->severity.store(level, std::memory_order_relaxed); }
 
   LogLevel getSeverity() const { return this->severity.load(std::memory_order_relaxed); }
 
-  // not-thread safe api.
-
-  void syncSeverityWithEnv();
-
-  void syncAppenderWithEnv();
-
-  void setAppender(FilePtr &&file) { this->filePtr = std::move(file); }
-
   const FilePtr &getAppender() const { return this->filePtr; }
+
+private:
+  static LogLevel getSeverityFromEnv(const char *envPrefix, LogLevel fallback);
+
+  static FilePtr createAppenderFromEnv(const char *envPrefix);
 };
 
 template <bool T>
 void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) const {
-  if (!this->enabled(level)) {
+  if (!this->enabled(level) || !this->filePtr) {
     return;
   }
 
@@ -137,40 +133,38 @@ void LoggerBase<T>::log(LogLevel level, const char *fmt, va_list list) const {
 }
 
 template <bool T>
-void LoggerBase<T>::syncSeverityWithEnv() {
-  if (this->prefix.empty()) {
-    this->setSeverity(LogLevel::NONE);
-    return;
-  }
-
-  std::string key = this->prefix;
-  key += "_LEVEL";
-  const char *level = getenv(key.c_str());
-  if (level != nullptr) {
-    for (auto i = static_cast<unsigned int>(LogLevel::INFO);
-         i < static_cast<unsigned int>(LogLevel::NONE) + 1; i++) {
-      auto s = static_cast<LogLevel>(i);
-      if (strcasecmp(toString(s), level) == 0) {
-        this->setSeverity(s);
-        return;
+LogLevel LoggerBase<T>::getSeverityFromEnv(const char *envPrefix, const LogLevel fallback) {
+  if (envPrefix && *envPrefix) {
+    std::string key = envPrefix;
+    key += "_LEVEL";
+    if (const char *level = getenv(key.c_str())) {
+      for (auto i = static_cast<unsigned int>(LogLevel::DEBUG);
+           i < static_cast<unsigned int>(LogLevel::NONE) + 1; i++) {
+        auto s = static_cast<LogLevel>(i);
+        if (strcasecmp(toString(s), level) == 0) {
+          return s;
+        }
       }
     }
   }
+  return fallback;
 }
 
 template <bool T>
-void LoggerBase<T>::syncAppenderWithEnv() {
-  std::string key = this->prefix;
-  key += "_APPENDER";
-  const char *appender = getenv(key.c_str());
-  FilePtr file;
-  if (appender && *appender != '\0') {
-    file = createFilePtr(fopen, appender, "we");
+FilePtr LoggerBase<T>::createAppenderFromEnv(const char *envPrefix) {
+  if (envPrefix && *envPrefix) {
+    std::string key = envPrefix;
+    key += "_APPENDER";
+    FilePtr file;
+    if (const char *appender = getenv(key.c_str()); appender && *appender) {
+      file = createFilePtr(fopen, appender, "we");
+    }
+    if (!file) {
+      file = createFilePtr(fdopen, dupFDCloseOnExec(STDERR_FILENO), "w");
+    }
+    return file;
   }
-  if (!file) {
-    file = createFilePtr(fdopen, dupFDCloseOnExec(STDERR_FILENO), "w");
-  }
-  this->setAppender(std::move(file));
+  return nullptr;
 }
 
 } // namespace detail_logger
@@ -178,7 +172,7 @@ void LoggerBase<T>::syncAppenderWithEnv() {
 using LoggerBase = detail_logger::LoggerBase<true>;
 
 struct NullLogger : public LoggerBase {
-  NullLogger() : LoggerBase("") {}
+  NullLogger() : LoggerBase(LogLevel::NONE, nullptr) {}
 };
 
 template <typename T>

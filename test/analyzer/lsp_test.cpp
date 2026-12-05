@@ -123,11 +123,9 @@ struct TransportTest : public ::testing::Test {
   LSPTransport transport;
 
   TransportTest()
-      : transport(this->logger, fileno(createFilePtr(tmpfile).get()),
-                  fileno(createFilePtr(tmpfile).get())) {
-    this->logger.setSeverity(LogLevel::DEBUG);
-    this->logger.setAppender(createFilePtr(tmpfile));
-  }
+      : logger(LogLevel::DEBUG, createFilePtr(tmpfile)),
+        transport(this->logger, fileno(createFilePtr(tmpfile).get()),
+                  fileno(createFilePtr(tmpfile).get())) {}
 
   void setInput(const std::string &str) const {
     writeAndSeekToHead(this->transport.getInputFd(), str);
@@ -297,9 +295,7 @@ struct ServerTest : public InteractiveBase {
     config.err = IOConfig::INHERIT;
 
     this->handle = ProcBuilder::spawn(config, [&]() -> int {
-      LSPLogger logger;
-      logger.setSeverity(LogLevel::INFO);
-      logger.setAppender(std::move(this->logFile));
+      LSPLogger logger(LogLevel::INFO, std::move(this->logFile));
       LSPServer server(logger, STDIN_FILENO, STDOUT_FILENO, 100ms, "");
       server.run();
       return 1;

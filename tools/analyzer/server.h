@@ -32,7 +32,7 @@ namespace arsh::lsp {
 using namespace rpc;
 
 struct LSPLogger : public LoggerBase {
-  LSPLogger() : LoggerBase("ARSHD") {}
+  LSPLogger(LogLevel level, FilePtr &&file) : LoggerBase(level, std::move(file)) {}
 };
 
 enum class SupportedCapability : unsigned short {

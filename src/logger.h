@@ -41,7 +41,7 @@ constexpr bool useLogging = false;
 
 class Logger : public SingletonLogger<Logger> {
 private:
-  unsigned int whiteList{0};
+  const unsigned int whiteList{0};
 
 public:
   enum Policy : unsigned char {
@@ -50,24 +50,29 @@ public:
 #undef GEN_ENUM
   };
 
-  Logger() : SingletonLogger<Logger>("ARSH") {
-    this->sync([&] {
-      constexpr const char *policies[] = {
-#define GEN_STR(E) "ARSH_" #E,
-          EACH_LOGGING_POLICY(GEN_STR)
-#undef GEN_STR
-      };
-      for (unsigned int i = 0; i < std::size(policies); i++) {
-        if (getenv(policies[i])) {
-          setFlag(this->whiteList, 1u << i);
-        }
-      }
-      this->severity = LogLevel::INFO;
-    });
+  Logger() : SingletonLogger("ARSH"), whiteList(createWhiteList()) {
+    this->severity = LogLevel::INFO;
   }
 
   bool checkPolicy(Policy policy) const {
-    return hasFlag(this->whiteList, 1u << static_cast<unsigned int>(policy));
+    return hasFlag(this->whiteList, 1u << toUnderlying(policy));
+  }
+
+private:
+  static unsigned int createWhiteList() {
+    constexpr const char *policies[] = {
+#define GEN_STR(E) "ARSH_" #E,
+        EACH_LOGGING_POLICY(GEN_STR)
+#undef GEN_STR
+    };
+
+    unsigned int whiteList = 0;
+    for (unsigned int i = 0; i < std::size(policies); i++) {
+      if (getenv(policies[i])) {
+        setFlag(whiteList, 1u << i);
+      }
+    }
+    return whiteList;
   }
 };
 

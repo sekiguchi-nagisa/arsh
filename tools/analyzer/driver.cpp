@@ -70,9 +70,7 @@ static std::string getBaseDir(const char *path) {
 
 int run(const DriverOptions &opts, char **const argv, Driver &driver) {
   return driver.run(opts, [&argv](const DriverOptions &options) {
-    LSPLogger logger;
-    logger.setSeverity(options.level);
-    logger.setAppender(FilePtr(stderr));
+    LSPLogger logger(options.level, FilePtr(stderr));
     showInfo(argv, logger);
     const bool testMode = options.testInput && !options.open;
     uint64_t seed = testMode ? 42 : std::random_device()();
