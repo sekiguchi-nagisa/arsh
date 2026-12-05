@@ -1,0 +1,820 @@
+
+source $SCRIPT_DIR/../syntax/test_helper.arsh
+
+# Reproducers of the JavaScript-engine findings in the irx bug ledger
+# (https://github.com/robertmorelli/irx, section "Found by irx"). Each case is the
+# minimized repro recorded there; the expected result is the one ECMA-262 requires,
+# i.e. what arsh must report where the engine under test did not.
+#
+# Characters that are visually confusable with ASCII (U+212A KELVIN SIGN, U+017F
+# LATIN SMALL LETTER LONG S) are written as escapes on purpose.
+
+# V8: a quantified `^` after a lazy loop defeats the quick check; the match must still be found
+
+# IRX-V8-1
+assert diff <(redump -m 'a' '(?:.*?B^|a)' 's') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-V8-2
+assert diff <(redump -m '' '^(?:.*?a^)*$' 's') <(<<'EOF'
+input: `'
+(offset=0, size=0)
+EOF
+)
+
+# V8: an empty match must not be reported inside a surrogate pair
+
+# IRX-V8-3
+assert diff <(redump -m '😀' '(?<![\s\S])(?:(?:^)*)(?![\s\S])' 'mu') <(<<'EOF'
+input: `😀'
+failed
+EOF
+)
+
+# IRX-V8-4
+assert diff <(redump -m '😀' '(?!.)|a^' 'u') <(<<'EOF'
+input: `😀'
+(offset=4, size=0)
+EOF
+)
+
+# IRX-V8-4b
+assert diff <(redump -m '😀' '\n|(?!^)' 'u') <(<<'EOF'
+input: `😀'
+(offset=4, size=0)
+EOF
+)
+
+# V8: under `vi` a `\q{...}` string is folded but the subject is not, so `k`, `s` and `[a-z]--\q{a}` disagree
+
+# IRX-V8-5a
+assert diff <(redump -m $'\u212a' '^[\q{k}]$' 'vi') <(<<EOF
+input: \`${$'\u212a'}'
+(offset=0, size=3)
+EOF
+)
+
+# IRX-V8-5b
+assert diff <(redump -m $'\u017f' '^[\q{\u{17F}}]$' 'vi') <(<<EOF
+input: \`${$'\u017f'}'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-V8-5c
+assert diff <(redump -m 'A' '^[[a-z]--\q{a}]$' 'vi') <(<<'EOF'
+input: `A'
+failed
+EOF
+)
+
+# V8 (imported from regex_comparison): an astral u class at the end of the subject, and a lazy class before `^`
+
+# V8-1
+assert diff <(redump -m '😀' '[^a]$' 'u') <(<<'EOF'
+input: `😀'
+(offset=0, size=4)
+EOF
+)
+
+# V8-1b
+assert diff <(redump -m '𑗓' '[\u{10000}-\u{10FFFF}]$' 'u') <(<<'EOF'
+input: `𑗓'
+(offset=0, size=4)
+EOF
+)
+
+# V8-3
+assert diff <(redump -m '' '[^]*?a^|' '') <(<<'EOF'
+input: `'
+(offset=0, size=0)
+EOF
+)
+
+# V8-3b
+assert diff <(redump -m '' '[\s\S]*?x^|' '') <(<<'EOF'
+input: `'
+(offset=0, size=0)
+EOF
+)
+
+# QuickJS: `-` is a valid pattern in `v` mode, and a whole `\q{...}` string is a class member
+
+# IRX-QJS-1
+assert diff <(redump -m '-' '-' 'v') <(<<'EOF'
+input: `-'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-QJS-1b
+assert diff <(redump -m 'a-b' 'a-b' 'v') <(<<'EOF'
+input: `a-b'
+(offset=0, size=3)
+EOF
+)
+
+# QuickJS: escaped ClassSetReservedPunctuator inside `\q{...}`; an unescaped `-` there is a syntax error
+
+# IRX-QJS-2
+assert diff <(redump -m 'a-' '[\q{a\-}]' 'v') <(<<'EOF'
+input: `a-'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-QJS-2b
+assert diff <(redump -m '&' '[\q{\&}]' 'v') <(<<'EOF'
+input: `&'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-QJS-2c
+assert diff <(redump -m 'a' '[\q{a-}]' 'v') <(<<'EOF'
+1:6 [error] invalid character in character class: `-'
+ at (pos = 5, size = 1)
+EOF
+)
+
+# QuickJS: a multi-character `\q{...}` string must be matched backwards inside a lookbehind
+
+# IRX-QJS-3a
+assert diff <(redump -m 'abc' '(?<=[\q{ab}])c' 'v') <(<<'EOF'
+input: `abc'
+(offset=2, size=1)
+EOF
+)
+
+# IRX-QJS-3b
+assert diff <(redump -m 'sk' '(?<=[\q{sk}])' 'v') <(<<'EOF'
+input: `sk'
+(offset=2, size=0)
+EOF
+)
+
+# IRX-QJS-3c
+assert diff <(redump -m 'sk' '(?<![\q{sk}])$' 'v') <(<<'EOF'
+input: `sk'
+failed
+EOF
+)
+
+# Hermes: loops over a body that can match empty, and a counted repeat of a counted greedy loop
+
+# IRX-HERMES-1
+assert diff <(redump -m $'\u2028\n' '^(?:(?:(?:\W+){1,1})*\s)$' '') <(<<EOF
+input: \`${$'\u2028\n'}'
+(offset=0, size=4)
+EOF
+)
+
+# IRX-HERMES-2a
+assert diff <(redump -m 'aa' '^(?:(?:^a?)+?)$' '') <(<<'EOF'
+input: `aa'
+failed
+EOF
+)
+
+# IRX-HERMES-2b
+assert diff <(redump -m 'a' '(?:a*)+?\B' '') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# IRX-HERMES-2c
+assert diff <(redump -m 'a' '(?:(?:(?:)|(?:)){2,2}){1,2}' '') <(<<'EOF'
+input: `a'
+(offset=0, size=0)
+EOF
+)
+
+# IRX-HERMES-3
+assert diff <(redump -m 'aa' '(?:(?:a+){1}){2}' '') <(<<'EOF'
+input: `aa'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-HERMES-3b
+assert diff <(redump -m 'aaaaaaaa' '^(?:(?:a{2,}){2}){2}$' '') <(<<'EOF'
+input: `aaaaaaaa'
+(offset=0, size=8)
+EOF
+)
+
+# IRX-HERMES-4
+assert diff <(redump -m 'a' 'a(?<=x|^a)' '') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# XS: `[]` / `[^]` in `v` mode, and `v`-mode classes must honour `i`
+
+# IRX-XS-1
+assert diff <(redump -m 'a' '[]' 'v') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# IRX-XS-1b
+assert diff <(redump -m 'a' '[^]' 'v') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-XS-2
+assert diff <(redump -m 's' '^[S\u{1F600}]$' 'iv') <(<<'EOF'
+input: `s'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-XS-2b
+assert diff <(redump -m 'a' '^[^A]$' 'iv') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# XS: a counted group must accept a zero-width iteration, and must not be satisfied too early
+
+# IRX-XS-4
+assert diff <(redump -m 'aa' '^(?:(?:a+){1}){2}$' '') <(<<'EOF'
+input: `aa'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-XS-5a
+assert diff <(redump -m 'a' '^(?:a|^){2}$' '') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-XS-5b
+assert diff <(redump -m 'aa' '^(?:a|\B){3}$' '') <(<<'EOF'
+input: `aa'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-XS-6
+assert diff <(redump -m 'aaaaaa' '^(?:(?:aa(?:)*?){2})*$' '') <(<<'EOF'
+input: `aaaaaa'
+failed
+EOF
+)
+
+# IRX-XS-8a
+assert diff <(redump -m 'aa' '(?:a|a){3}' '') <(<<'EOF'
+input: `aa'
+failed
+EOF
+)
+
+# IRX-XS-8b
+assert diff <(redump -m 'aa' '^(?:a|a){3}$' '') <(<<'EOF'
+input: `aa'
+failed
+EOF
+)
+
+# IRX-XS-8c
+assert diff <(redump -m 'aaaa' '(?:a{2,}){3}' '') <(<<'EOF'
+input: `aaaa'
+failed
+EOF
+)
+
+# XS: a star over a nullable body must terminate (the engine hangs)
+
+# IRX-XS-7a
+assert diff <(redump -m 'a' '(?:a?)*b' '') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# IRX-XS-7b
+assert diff <(redump -m 'a' '(?:a|)*b' '') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# XS: captures of the last successful loop iteration, and indices after non-ASCII text
+
+# IRX-XS-9a
+assert diff <(redump -m 'ac' '(a|)*c' '') <(<<'EOF'
+input: `ac'
+(offset=0, size=2)
+(offset=0, size=1)
+EOF
+)
+
+# IRX-XS-9b
+assert diff <(redump -m 'b' '(a*)+' '') <(<<'EOF'
+input: `b'
+(offset=0, size=0)
+(offset=0, size=0)
+EOF
+)
+
+# IRX-XS-11a
+assert diff <(redump -m 'éA' 'A' '') <(<<'EOF'
+input: `éA'
+(offset=2, size=1)
+EOF
+)
+
+# IRX-XS-11b
+assert diff <(redump -m $'\u212aA' 'A' '') <(<<EOF
+input: \`${$'\u212a'}A'
+(offset=3, size=1)
+EOF
+)
+
+# IRX-XS-11c
+assert diff <(redump -m '😀A' 'A' '') <(<<'EOF'
+input: `😀A'
+(offset=4, size=1)
+EOF
+)
+
+# XS: an empty iteration must be rejected once the minimum is met (ES RepeatMatcher)
+
+# IRX-XS-10a
+assert diff <(redump -m 'a' '(?:|a)*' '') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-XS-10b
+assert diff <(redump -m 'a' '(?:a*?)*' '') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# Boa: `\b` must know the extra `iu`/`iv` word characters, nested loops, and nested complements
+
+# IRX-BOA-4
+assert diff <(redump -m $'\u212a' '^(?:\D\b)$' 'iv') <(<<EOF
+input: \`${$'\u212a'}'
+(offset=0, size=3)
+EOF
+)
+
+# IRX-BOA-5
+assert diff <(redump -m $'\u2028a' '^(?:(?:\s(?:(?:){0,1}|a))+)+$' '') <(<<EOF
+input: \`${$'\u2028'}a'
+(offset=0, size=4)
+EOF
+)
+
+# IRX-BOA-6
+assert diff <(redump -m 'a' '^[s[^a]]$' 'iv') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# Boa: a counted repeat of a quantified body, and a star over a nullable alternative must terminate
+
+# IRX-BOA-7a
+assert diff <(redump -m 'aa' '(?:(?:a+)+){2}' '') <(<<'EOF'
+input: `aa'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-BOA-7b
+assert diff <(redump -m 'aa' '(?:((?:a+){1,1})|(?:)){2}a' '') <(<<'EOF'
+input: `aa'
+(offset=0, size=2)
+(unset)
+EOF
+)
+
+# IRX-BOA-8
+assert diff <(redump -m 'a' '(?:(?:a|)*)*b' '') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# engine262: `\u{...}` as a set operand, and `&&` / `--` with a range or property operand
+
+# IRX-E262-1
+assert diff <(redump -m $'\u017f' '[\u{17F}--\u{212A}]' 'v') <(<<EOF
+input: \`${$'\u017f'}'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-E262-5a
+assert diff <(redump -m 'b' '^[[a-z]&&a]$' 'v') <(<<'EOF'
+input: `b'
+failed
+EOF
+)
+
+# IRX-E262-5b
+assert diff <(redump -m 'b' '^[a&&[a-z]]$' 'v') <(<<'EOF'
+input: `b'
+failed
+EOF
+)
+
+# IRX-E262-5c
+assert diff <(redump -m 'b' '^[\p{L}&&a]$' 'v') <(<<'EOF'
+input: `b'
+failed
+EOF
+)
+
+# IRX-E262-5d
+assert diff <(redump -m 'a' '^[[a-z]--a]$' 'v') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# IRX-E262-5e
+assert diff <(redump -m 'a' '^[\p{L}--a]$' 'v') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# engine262: a negated class holding a set operation, and a word boundary after an astral character
+
+# IRX-E262-2a
+assert diff <(redump -m $'\u017f' '^[^[^a]&&\d]$' 'v') <(<<EOF
+input: \`${$'\u017f'}'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-E262-2b
+assert diff <(redump -m 'aa' '^a[^A&&[a-z]]$' 'v') <(<<'EOF'
+input: `aa'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-E262-3a
+assert diff <(redump -m '😀k' '\u{1F600}\B' 'u') <(<<'EOF'
+input: `😀k'
+failed
+EOF
+)
+
+# IRX-E262-3b
+assert diff <(redump -m '😀k' '\W\b' 'u') <(<<'EOF'
+input: `😀k'
+(offset=0, size=4)
+EOF
+)
+
+# engine262: under `iv` every set built by complement still has to match
+
+# IRX-E262-4a
+assert diff <(redump -m 'a' '^.$' 'iv') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-E262-4b
+assert diff <(redump -m 'a' '^[^b]$' 'iv') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-E262-4c
+assert diff <(redump -m '-' '^\W$' 'iv') <(<<'EOF'
+input: `-'
+(offset=0, size=1)
+EOF
+)
+
+# GraalJS: `\b` / `\B` next to an astral character under `u`, `--` under `iv`, and a counted assertion loop
+
+# IRX-GRAAL-1
+assert diff <(redump -m 'a-a-' '^(?:a-(?:(?:(?:\b|\b)(?:)a)?){1,2}){2}$' '') <(<<'EOF'
+input: `a-a-'
+(offset=0, size=4)
+EOF
+)
+
+# IRX-GRAAL-2a
+assert diff <(redump -m 'A😀' '^A\b' 'u') <(<<'EOF'
+input: `A😀'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-GRAAL-2b
+assert diff <(redump -m '😀' '^\B' 'u') <(<<'EOF'
+input: `😀'
+(offset=0, size=0)
+EOF
+)
+
+# IRX-GRAAL-3
+assert diff <(redump -m 'Σ' '^[\W--\p{L}]$' 'iv') <(<<'EOF'
+input: `Σ'
+failed
+EOF
+)
+
+# JavaScriptCore: case-insensitive `\p{...}`, nested complemented classes
+
+# IRX-JSC-3a
+assert diff <(redump -m 'S' '^\p{Ll}$' 'ui') <(<<'EOF'
+input: `S'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-JSC-3b
+assert diff <(redump -m 's' '^\p{Lu}$' 'ui') <(<<'EOF'
+input: `s'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-JSC-3c
+assert diff <(redump -m 'S' '^\p{Ll}$' 'vi') <(<<'EOF'
+input: `S'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-JSC-4a
+assert diff <(redump -m 'a' '^[^[^a]k]$' 'v') <(<<'EOF'
+input: `a'
+(offset=0, size=1)
+EOF
+)
+
+# IRX-JSC-4b
+assert diff <(redump -m 'aa' '^a[^[^a]k]$' 'v') <(<<'EOF'
+input: `aa'
+(offset=0, size=2)
+EOF
+)
+
+# IRX-JSC-4c
+assert diff <(redump -m 'a' '^[^[^a][^b]]$' 'v') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# IRX-JSC-4d
+assert diff <(redump -m 'a' '^[[^a]A]$' 'v') <(<<'EOF'
+input: `a'
+failed
+EOF
+)
+
+# JavaScriptCore: a later alternative holding a quantified `^` must not outrank the first one
+
+# IRX-JSC-5a
+assert diff <(redump -m '.aa' 'aa|a|(?:^){1,2}a' '') <(<<'EOF'
+input: `.aa'
+(offset=1, size=2)
+EOF
+)
+
+# IRX-JSC-5b
+assert diff <(redump -m '.aa' 'aa|a|^a(?<=)' '') <(<<'EOF'
+input: `.aa'
+(offset=1, size=2)
+EOF
+)
+
+# Lone surrogates (WTF-8). arsh accepts a pattern and a subject holding a lone
+# surrogate, so the IRX-BOA-2 and IRX-REGRESS-1 shapes are directly reachable here.
+# In `u`/`v` mode a high+low escape pair inside a class folds to one code point, so
+# the pair no longer matches the lone halves, while a lone escape stays one member.
+# IRX-REGRESS-1 is specified without `u`, where the class keeps two members.
+
+# IRX-BOA-2
+# without `u`/`v` a class is a set of UTF-16 code units, so the pair stays two members...
+assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D\uDE00]$' '') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# ... and the low half is a member too
+assert diff <(redump -m $'\xed\xb8\x80' '^[\uD83D\uDE00]$' '') <(<<EOF
+input: \`${$'\xed\xb8\x80'}'
+(offset=0, size=3)
+EOF
+)
+
+# ... so the single code point U+1F600 is not one of them
+assert diff <(redump -m '😀' '^[\uD83D\uDE00]$' '') <(<<'EOF'
+input: `😀'
+failed
+EOF
+)
+
+# outside a class the pair is still one code point, with or without `u`
+assert diff <(redump -m '😀' '^\uD83D\uDE00$' '') <(<<'EOF'
+input: `😀'
+(offset=0, size=4)
+EOF
+)
+
+# in the unicode modes a class member is a code point, so the pair folds again
+# the escape pair folds to U+1F600, so a lone high surrogate is not a member
+assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D\uDE00]$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+failed
+EOF
+)
+
+# ... nor is a lone low surrogate
+assert diff <(redump -m $'\xed\xb8\x80' '^[\uD83D\uDE00]$' 'u') <(<<EOF
+input: \`${$'\xed\xb8\x80'}'
+failed
+EOF
+)
+
+# ... while the two halves together are U+1F600
+assert diff <(redump -m '😀' '^[\uD83D\uDE00]$' 'u') <(<<'EOF'
+input: `😀'
+(offset=0, size=4)
+EOF
+)
+
+# an escape that is not a trail surrogate stays its own class member
+assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D\u03A3]$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# a negated class holding that escape rejects ς
+assert diff <(redump -m 'ς' '[^\uD83D\u03C2]' 'u') <(<<'EOF'
+input: `ς'
+failed
+EOF
+)
+
+# ... and rejects the lone high surrogate too
+assert diff <(redump -m $'\xed\xa0\xbd' '[^\uD83D\u03C2]' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+failed
+EOF
+)
+
+# a single surrogate escape matches a lone high surrogate
+assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D]$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# ... and as an atom
+assert diff <(redump -m $'\xed\xa0\xbd' '^\uD83D$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# a lone surrogate is one code point
+assert diff <(redump -m $'\xed\xa0\xbd' '^.$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# ... and not two
+assert diff <(redump -m $'\xed\xa0\xbd' '^..$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+failed
+EOF
+)
+
+# a lone low surrogate matches its escape
+assert diff <(redump -m $'\xed\xba\x86' '^[\uDE86]$' 'u') <(<<EOF
+input: \`${$'\xed\xba\x86'}'
+(offset=0, size=3)
+EOF
+)
+
+# ... also as an atom
+assert diff <(redump -m $'\xed\xba\x86' '^\uDE86$' 'u') <(<<EOF
+input: \`${$'\xed\xba\x86'}'
+(offset=0, size=3)
+EOF
+)
+
+# a low surrogate is outside [^\uD83D]
+assert diff <(redump -m $'\xed\xb8\x80' '^[^\uD83D]$' 'u') <(<<EOF
+input: \`${$'\xed\xb8\x80'}'
+(offset=0, size=3)
+EOF
+)
+
+# a surrogate is not a word character (\W)
+assert diff <(redump -m $'\xed\xa0\xbd' '^\W$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# ... so \w rejects it
+assert diff <(redump -m $'\xed\xa0\xbd' '^\w$' 'u') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+failed
+EOF
+)
+
+# v mode: the folded pair does not match a lone surrogate
+assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D\uDE00]$' 'v') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+failed
+EOF
+)
+
+# a single surrogate escape, v mode
+assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D]$' 'v') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# a lone low surrogate, v mode
+assert diff <(redump -m $'\xed\xba\x86' '^[\uDE86]$' 'v') <(<<EOF
+input: \`${$'\xed\xba\x86'}'
+(offset=0, size=3)
+EOF
+)
+
+# one code point, v mode
+assert diff <(redump -m $'\xed\xa0\xbd' '^.$' 'v') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# IRX-REGRESS-1
+# a lead-surrogate escape followed by a non-trail \u escape: U+00E0 is a member
+assert diff <(redump -m 'à' '^[\uD83D\u00e0]$' '') <(<<'EOF'
+input: `à'
+(offset=0, size=2)
+EOF
+)
+
+# ... the escaped lead surrogate is a member too
+assert diff <(redump -m $'\xed\xa0\xbd' '^[\uD83D\u00e0]$' '') <(<<EOF
+input: \`${$'\xed\xa0\xbd'}'
+(offset=0, size=3)
+EOF
+)
+
+# ... and its last digit is not
+assert diff <(redump -m '0' '^[\uD83D\u00e0]$' '') <(<<'EOF'
+input: `0'
+failed
+EOF
+)
+
+# ... the two-unit sequence matches as well
+assert diff <(redump -m $'\xed\xa0\xbd\xc3\xa0' '^\uD83D\u00e0$' '') <(<<EOF
+input: \`${$'\xed\xa0\xbd\xc3\xa0'}'
+(offset=0, size=5)
+EOF
+)
+
+# the same in u mode: U+00E0 is a member
+assert diff <(redump -m 'à' '^[\uD83D\u00e0]$' 'u') <(<<'EOF'
+input: `à'
+(offset=0, size=2)
+EOF
+)
+
+# ... and its last digit is not
+assert diff <(redump -m '0' '^[\uD83D\u00e0]$' 'u') <(<<'EOF'
+input: `0'
+failed
+EOF
+)

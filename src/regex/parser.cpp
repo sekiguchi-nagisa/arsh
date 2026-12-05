@@ -629,8 +629,9 @@ std::unique_ptr<Node> Parser::parseAtomEscape(const EscapeParseOp op) {
   }
   case 'u': {
     this->iter--;
-    codePoint = this->parseUnicodeEscape(
-        {.mayIgnoreError = this->flag.is(Mode::BMP), .forceUnicodeMode = false});
+    codePoint = this->parseUnicodeEscape({.mayIgnoreError = this->flag.is(Mode::BMP),
+                                          .forceUnicodeMode = false,
+                                          .inCharClass = inCharClass(op)});
     if (UnicodeUtil::isCodePoint(codePoint)) {
       goto CHAR;
     }
@@ -756,7 +757,15 @@ int Parser::parseUnicodeEscape(const UnicodeEscapeParseOpt opt) {
     if (codePoint < 0) {
       return -1;
     }
-    if (UnicodeUtil::isHighSurrogate(codePoint)) {
+    /*
+     * A high/low surrogate pair is one code point: as an atom `\uD83D\uDE00` is always
+     * U+1F600, and in the Unicode modes a class member is too. Without `u` or `v` a
+     * class is a set of UTF-16 code units, so `[\uD83D\uDE00]` holds two members and
+     * does not match the single code point U+1F600 (ECMA-262 `CharacterClass`).
+     */
+    const bool foldPair =
+        !opt.inCharClass || this->flag.isEitherUnicodeMode() || opt.forceUnicodeMode;
+    if (foldPair && UnicodeUtil::isHighSurrogate(codePoint)) {
       const auto old2 = this->iter;
       int low = this->parseUnicodeEscapeBMP(true); // always ignore error
       if (auto c = UnicodeUtil::utf16ToCodePoint(codePoint, low); UnicodeUtil::isCodePoint(c)) {
@@ -1057,8 +1066,8 @@ std::string Parser::parseCaptureGroupName(const char *prefixStart, const bool ma
   }
   if (codePoint == '\\') {
     this->iter--;
-    codePoint = TRY_CP(
-        this->parseUnicodeEscape({.mayIgnoreError = mayIgnoreError, .forceUnicodeMode = true}));
+    codePoint = TRY_CP(this->parseUnicodeEscape(
+        {.mayIgnoreError = mayIgnoreError, .forceUnicodeMode = true, .inCharClass = false}));
   }
   appendCodePoint(name, codePoint);
   if (!isJSIdStart(this->idStartSet, codePoint)) {
@@ -1073,8 +1082,8 @@ std::string Parser::parseCaptureGroupName(const char *prefixStart, const bool ma
     }
     if (codePoint == '\\') {
       this->iter--;
-      codePoint = TRY_CP(
-          this->parseUnicodeEscape({.mayIgnoreError = mayIgnoreError, .forceUnicodeMode = true}));
+      codePoint = TRY_CP(this->parseUnicodeEscape(
+          {.mayIgnoreError = mayIgnoreError, .forceUnicodeMode = true, .inCharClass = false}));
     }
     appendCodePoint(name, codePoint);
     if (!isJSIdContinue(this->idContinueSet, codePoint)) {
