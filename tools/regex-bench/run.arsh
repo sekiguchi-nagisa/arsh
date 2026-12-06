@@ -52,6 +52,9 @@ let HERMES_URL = "https://github.com/facebook/hermes.git"
 let PCRE2_URL = "https://github.com/PCRE2Project/pcre2"
 let PCRE2_VERSION = "pcre2-10.49" # pinned release (its tarball bundles the sljit JIT dependency)
 let BOOST_ARCHIVE = "https://archives.boost.io/release"
+# the suffixes of the source archives, in the order they are tried (the .tar.gz variant is only a
+# fallback for a release that has no .tar.bz2 one)
+let BOOST_SOURCE_SUFFIXES = ['tar.bz2', 'tar.gz']
 
 # The name of the C compiler that belongs to the specified C++ compiler
 # (e.g. clang++-18 -> clang-18, g++-12 -> gcc-12).
@@ -271,8 +274,48 @@ type _Param() {
     var nodejsBin : String?
 }
 
+# The URL of the source archive of the specified Boost version with the specified suffix.
+function _boostSourceUrl(version: String, suffix: String) : String {
+    let shortVer = $version.replace(".", "_")
+    return "$BOOST_ARCHIVE/$version/source/boost_${shortVer}.${suffix}"
+}
+
+# The URL of the published source archive of the specified Boost version, or $none if the version
+# has no downloadable archive. A version directory is listed in the archive index as soon as its
+# release candidates are uploaded, so the directory of the newest version may still contain only
+# `boost_X_Y_Z_rc1.*` files and no released archive.
+function _boostSourceArchive(version: String) : String? {
+    for suffix in $BOOST_SOURCE_SUFFIXES {
+        let url = $_boostSourceUrl($version, $suffix)
+        if (curl -fsIL -o /dev/null $url) {
+            return $url
+        }
+    }
+    return $none
+}
+
+# The URL of the published source archive of the specified Boost version. Reports the missing
+# archive and exits when the version has none.
+function _boostSourceArchiveOf(version: String) : String {
+    if let url = $_boostSourceArchive($version) {
+        return $url
+    }
+    echo 1>&2 "Boost ${version} source archive not found at $BOOST_ARCHIVE"
+    exit 1
+}
+
+# The newest released Boost version. The newest version in the archive index may not have a
+# released archive yet (e.g. 1.93.0 while only boost_1_93_0_rc1.* is published), so the newest
+# version with a downloadable source archive is selected.
 function _latestBoostVersion() : String {
-    return "$(curl -sL $BOOST_ARCHIVE/ | grep -oE '[0-9]+[.][0-9]+[.][0-9]+' | sort -V | tail -n 1)"
+    let index = "$(curl -sL $BOOST_ARCHIVE/ | grep -oE '[0-9]+[.][0-9]+[.][0-9]+' | sort -uVr)"
+    for version in $index.split($'\n') {
+        if let url = $_boostSourceArchive($version) {
+            return $version
+        }
+    }
+    echo 1>&2 "no downloadable Boost release found at $BOOST_ARCHIVE"
+    exit 1
 }
 
 function _fetchBoost(work: String, version: String) : String {
@@ -280,10 +323,14 @@ function _fetchBoost(work: String, version: String) : String {
     if (test -e "$prefix/include/boost/regex.hpp") {
         return $prefix
     }
+    let url = $_boostSourceArchiveOf($version)
     let shortVer = $version.replace(".", "_")
-    let tarball = "$work/boost_${shortVer}.tar.bz2"
+    # the archive name is taken from the URL, so the .tar.gz fallback is saved as .tar.gz
+    let tarball = "$work/${$url.basename()}"
     echo "fetch Boost $version"
-    curl -sL -o $tarball "$BOOST_ARCHIVE/$version/source/boost_${shortVer}.tar.bz2" || exit $?
+    # -f makes curl fail on an HTTP error instead of saving the error page as the archive
+    curl -fsSL -o $tarball $url || exit $?
+    test -s $tarball || { echo 1>&2 "failed to download $url"; exit 1; }
     let srcDir = "$work/boost_${shortVer}"
     test -d $srcDir && rm -rf $srcDir
     mkdir -p $srcDir || exit $?
