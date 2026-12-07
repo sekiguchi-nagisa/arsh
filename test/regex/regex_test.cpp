@@ -842,13 +842,11 @@ TEST_F(RegexTest, matchAll) {
   // Once such a match is empty, the scan must advance from the match's own position instead of
   // repeating it: `\\B` on "ab" matches at 1 once, not twice (AdvanceStringIndex in ECMA-262's
   // @@matchAll). The same guard applies after a non-empty match at the search position.
+  ASSERT_NO_FATAL_FAILURE(assertMatchAll("\\B",
+                                         {regex::Flag(regex::Mode::UNICODE, regex::Modifier::NONE)},
+                                         "ab", {"(offset=1, size=0)\n"}));
   ASSERT_NO_FATAL_FAILURE(
-      assertMatchAll("\\B", {regex::Flag(regex::Mode::UNICODE, regex::Modifier::NONE)},
-                     "ab",
-                     {"(offset=1, size=0)\n"}));
-  ASSERT_NO_FATAL_FAILURE(
-      assertMatchAll("\\B", {regex::Flag(regex::Mode::UNICODE, regex::Modifier::NONE)},
-                     "ab cd",
+      assertMatchAll("\\B", {regex::Flag(regex::Mode::UNICODE, regex::Modifier::NONE)}, "ab cd",
                      {"(offset=1, size=0)\n", "(offset=4, size=0)\n"}));
 }
 

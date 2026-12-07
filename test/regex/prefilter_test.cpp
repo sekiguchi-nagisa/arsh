@@ -105,12 +105,11 @@ regex::MatchStatus scanAll(const regex::Regex &re, const StringRef text, const b
     return ctx.asErr();
   }
   ctx.asOk().setPrefilter(prefilter);
-  return regex::scan(
-      re, ctx.asOk(), nullptr,
-      [&out](const ArrayRef<regex::Capture> caps) -> Optional<regex::MatchStatus> {
-        out += regex::formatCaptures(caps);
-        return {};
-      });
+  return regex::scan(re, ctx.asOk(), nullptr,
+                     [&out](const ArrayRef<regex::Capture> caps) -> Optional<regex::MatchStatus> {
+                       out += regex::formatCaptures(caps);
+                       return {};
+                     });
 }
 
 /**
