@@ -25,6 +25,8 @@
 - fix some regex features
     - bugfix ``RGIEmoji`` matching
     - bugfix capture groups in positive lookaround
+- fix ``Regex#matchAll``, ``Regex#replace``, ``Regex#split`` and same internal regex api
+    - if empty match, advance input position
 - fix ``forward-token``, ``kill-token`` within last token
 - fix race condition of internal logger
 

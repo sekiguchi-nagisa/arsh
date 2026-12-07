@@ -393,8 +393,9 @@ available engine names.
 * The arsh adapter maps the leading `(?i)` modifier (used by two benchmark patterns) to the arsh
   `i` flag, since arsh only accepts flags via `Flag::parse`.
 * arsh only accepts the `u`/`v` modes; benchmark subjects are matched in Unicode (`u`) mode.
-* Match counting emulates the global (`g`) flag by repeatedly calling `regex::match` and
-  advancing the input, which is the same semantics the other engines use.
+* Match counting emulates the global (`g`) flag with `regex::matchAll` and a counting consumer,
+  which is the same semantics the other engines use (and the same scan the arsh regex API uses, so
+  the adapter keeps no copy of it).
 * SRELL, QuickJS `libregexp`, Hermes and the Node.js engine are the closest comparison targets for
   arsh here: all are ECMAScript-compatible Unicode engines, just like arsh. Boost.Regex
   additionally supports the
@@ -432,7 +433,9 @@ available engine names.
   by construction; only the time differs, which makes the row a direct measurement of what the
   prefilter is worth for each pattern (e.g. `Twain` 3.7 ms vs 82.8 ms, `∞|✓` 6.3 ms vs 89.4 ms,
   while the prefilter cannot help `.{0,2}(Tom|Sawyer|Huckleberry|Finn)` since its first byte set
-  is empty and `(.*?,){13}z` spends its time inside the VM).
+  is empty and `(.*?,){13}z` spends its time inside the VM). Its counts come from
+  `regex::matchAll`, so they agree with the arsh regex API (`\B` on `ab` counts one match, not one
+  per scan step).
 * The `arsh` instance number includes `sizeof(regex::Regex)`: the object which holds the compiled
   program is a stack local in the adapter, so the heap tracker would otherwise report only the
   buffers it owns and under-state the instance by the size of that object.

@@ -108,6 +108,46 @@ inline Result<MatchContext, MatchStatus> tryToCreateMatchContext(const Regex &re
   return Ok(MatchContext(regex, input, captures));
 }
 
+/**
+ * low level match api
+ * @param regex
+ * @param ctx
+ * @param timer
+ * @return
+ */
+MatchStatus match(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer);
+
+template <typename Func>
+constexpr bool scan_func_requirement_v =
+    std::is_same_v<Optional<MatchStatus>, std::invoke_result_t<Func, ArrayRef<Capture>>>;
+
+template <typename Func, enable_when<scan_func_requirement_v<Func>> = nullptr>
+MatchStatus scan(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer, Func func) {
+  while (true) {
+    const unsigned int searchOffset = ctx.getInput().getOffset();
+    const auto s = match(regex, ctx, timer);
+    auto &input = ctx.refInput(); // input is updated after call match
+    if (s == MatchStatus::FAIL) {
+      input.setOffset(searchOffset); // restore the entry position
+      break;
+    }
+    if (s != MatchStatus::OK) {
+      return s;
+    }
+    const auto captures = ctx.toCapturesRef();
+    if (auto ret = func(captures); ret.hasValue()) {
+      return ret.unwrap();
+    }
+    if (!captures[0].size) { // empty match: AdvanceStringIndex from its own position
+      if (!input.available()) {
+        break;
+      }
+      input.consumeForward();
+    }
+  }
+  return MatchStatus::OK;
+}
+
 } // namespace arsh::regex
 
 #endif // ARSH_REGEX_MATCH_CONTEXT_H

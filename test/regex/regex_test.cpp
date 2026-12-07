@@ -533,6 +533,23 @@ public:
     ASSERT_EQ(expectErr, err);
   }
 
+  static void assertSplit(const StringRef pattern, const regex::Flag flag, const StringRef text,
+                          const unsigned int limit, const std::vector<std::string> &expected) {
+    auto re = compile(pattern, flag);
+    ASSERT_TRUE(re.hasValue());
+    std::vector<std::string> output;
+    auto consumer = [&output](const StringRef ref) {
+      output.emplace_back(ref.toString());
+      return true;
+    };
+    const auto s = regex::split(re.unwrap(), text, limit, consumer, nullptr);
+    ASSERT_EQ(regex::MatchStatus::OK, s);
+    ASSERT_EQ(expected.size(), output.size());
+    for (unsigned int i = 0; i < expected.size(); i++) {
+      ASSERT_EQ(expected[i], output[i]);
+    }
+  }
+
   static void assertMatchAll(const StringRef pattern, const regex::Flag flag, const StringRef text,
                              const std::vector<std::string> &expected) {
     auto re = compile(pattern, flag);
@@ -656,6 +673,26 @@ TEST_F(RegexTest, replace) {
                                         {"12-2025 23", "year=$<year>", true}, "year=2025 23"));
   ASSERT_NO_FATAL_FAILURE(assertReplace("(?<year>\\d{4})-\\d{2}|\\d{2}-(?<year>\\d{4})", {},
                                         {"12-2025 23", "year=$<year>", false}, "year=2025 23"));
+}
+
+TEST_F(RegexTest, replaceEmptyMatch) {
+  // The search is not anchored, so an empty match may start after the position it was searched
+  // from (`\\B` on "ab" matches at 1). Such a match must be replaced once, and the scan must
+  // advance from the match's own position, as ECMA-262's AdvanceStringIndex requires.
+  const regex::Flag unicode(regex::Mode::UNICODE, regex::Modifier::NONE);
+
+  ASSERT_NO_FATAL_FAILURE(assertReplace("\\B", unicode, {"ab", "@", true}, "a@b"));
+  ASSERT_NO_FATAL_FAILURE(assertReplace("\\B", unicode, {"ab cd", "@", true}, "a@b c@d"));
+  ASSERT_NO_FATAL_FAILURE(
+      assertReplace("\\B", unicode, {"boo:and:foo", "@", true}, "b@o@o:a@n@d:f@o@o"));
+  ASSERT_NO_FATAL_FAILURE(assertReplace("\\b", unicode, {"ab cd", "@", true}, "@ab@ @cd@"));
+
+  // an empty match at the end of the input is the last one, not a repeating one
+  ASSERT_NO_FATAL_FAILURE(assertReplace("$", unicode, {"ab", "@", true}, "ab@"));
+  ASSERT_NO_FATAL_FAILURE(assertReplace("$", unicode, {"ab", "@", false}, "ab@"));
+
+  // the same after a non-empty match at the search position
+  ASSERT_NO_FATAL_FAILURE(assertReplace("(?:)", unicode, {"ab", "@", true}, "@a@b@"));
 }
 
 TEST_F(RegexTest, replaceError1) {
@@ -800,6 +837,54 @@ TEST_F(RegexTest, matchAll) {
 
   ASSERT_NO_FATAL_FAILURE(
       assertMatchAllError("(.)", {}, "@1@2@@", regex::MatchStatus::CONSUMED_LIMIT));
+
+  // The search is not anchored, so a match may start after the position it was searched from.
+  // Once such a match is empty, the scan must advance from the match's own position instead of
+  // repeating it: `\\B` on "ab" matches at 1 once, not twice (AdvanceStringIndex in ECMA-262's
+  // @@matchAll). The same guard applies after a non-empty match at the search position.
+  ASSERT_NO_FATAL_FAILURE(
+      assertMatchAll("\\B", {regex::Flag(regex::Mode::UNICODE, regex::Modifier::NONE)},
+                     "ab",
+                     {"(offset=1, size=0)\n"}));
+  ASSERT_NO_FATAL_FAILURE(
+      assertMatchAll("\\B", {regex::Flag(regex::Mode::UNICODE, regex::Modifier::NONE)},
+                     "ab cd",
+                     {"(offset=1, size=0)\n", "(offset=4, size=0)\n"}));
+}
+
+TEST_F(RegexTest, split) {
+  ASSERT_NO_FATAL_FAILURE(assertSplit("-", {}, "-a-b-c-", UINT32_MAX, {"", "a", "b", "c", ""}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("(-())", {}, "-a-b-c-", UINT32_MAX, {"", "a", "b", "c", ""}));
+  ASSERT_NO_FATAL_FAILURE(
+      assertSplit("(?:)", {}, "-a-b-c-", UINT32_MAX, {"-", "a", "-", "b", "-", "c", "-"}));
+  ASSERT_NO_FATAL_FAILURE(
+      assertSplit("(())", {}, "-a-b-c-", UINT32_MAX, {"-", "a", "-", "b", "-", "c", "-"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("(?:)", {}, "", UINT32_MAX, {}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("(?:)", {}, "", 1, {""}));
+
+  // the limit is the maximum number of fields, the remainder is the last field
+  ASSERT_NO_FATAL_FAILURE(assertSplit(":", {}, "boo:and:foo", 0, {}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit(":", {}, "boo:and:foo", 1, {"boo:and:foo"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit(":", {}, "boo:and:foo", 2, {"boo", "and:foo"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit(":", {}, "boo:and:foo", 3, {"boo", "and", "foo"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit(":", {}, "boo:and:foo", 5, {"boo", "and", "foo"}));
+  ASSERT_NO_FATAL_FAILURE(
+      assertSplit("o", {}, "boo:and:foo", UINT32_MAX, {"b", "", ":and:f", "", ""}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("o", {}, "boo:and:foo", 2, {"b", "o:and:foo"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("o", {}, "boo:and:foo", 3, {"b", "", ":and:foo"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("o", {}, "boo:and:foo", 4, {"b", "", ":and:f", "o"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("o", {}, "boo:and:foo", 6, {"b", "", ":and:f", "", ""}));
+
+  // The search is not anchored, so an empty match may start after the position it was searched
+  // from. It is a single delimiter at its own position, not one per scan step, and it must not
+  // add a field for the text it does not separate (AdvanceStringIndex in ECMA-262's @@split).
+  const regex::Flag unicode(regex::Mode::UNICODE, regex::Modifier::NONE);
+  ASSERT_NO_FATAL_FAILURE(assertSplit("\\B", unicode, "ab", UINT32_MAX, {"a", "b"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("\\B", unicode, "ab cd", UINT32_MAX, {"a", "b c", "d"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("\\B", unicode, "ab cd", 2, {"a", "b cd"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("\\B", unicode, "ab cd", 3, {"a", "b c", "d"}));
+  ASSERT_NO_FATAL_FAILURE(assertSplit("\\B", unicode, "boo:and:foo", UINT32_MAX,
+                                      {"b", "o", "o:a", "n", "d:f", "o", "o"}));
 }
 
 struct RegexEscapeParam {

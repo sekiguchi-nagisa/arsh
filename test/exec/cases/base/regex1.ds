@@ -191,6 +191,15 @@ assert $/(\d+)/.replace('12a34ff56hh78', '$1=$1', $true) == '12=12a34ff56hh78'
 assert $/(\d\df)/.replace('12a34ff56hh78', '$1=$1', $once:$true) == '12a34f=34ff56hh78'
 assert $/(\d\d\d)/.replace('12a34ff56hh78', '$1=$1', $once:$true) == '12a34ff56hh78'
 
+# An empty match that starts after the search position is replaced once, and the scan advances
+# from the match's own position instead of replacing it again on the next scan step.
+assert $/\B/u.replace('ab', '@') == 'a@b'
+assert $/\B/u.replace('ab cd', '@') == 'a@b c@d'
+assert $/\B/u.replace('boo:and:foo', '@') == 'b@o@o:a@n@d:f@o@o'
+assert $/\b/u.replace('ab cd', '@') == '@ab@ @cd@'
+assert $/$/u.replace('ab', '@') == 'ab@'
+assert $/(?:)/.replace('ab', '@') == '@a@b@'
+
 # split
 assert $/-/.split("-a-b-c-") == ['', 'a', 'b', 'c', '']
 assert $/(-())/.split("-a-b-c-") == ['', 'a', 'b', 'c', '']
@@ -215,6 +224,15 @@ assert $/o/.split('boo:and:foo', 3) == ['b','', ':and:foo']
 assert $/o/.split('boo:and:foo', 4) == ['b','', ':and:f', 'o']
 assert $/o/.split('boo:and:foo', 5) == ['b','', ':and:f', '', '']
 assert $/o/.split('boo:and:foo', 6) == ['b','', ':and:f', '', '']
+
+# The search is not anchored, so an empty match may start after the position it was searched
+# from. It is a single delimiter at its own position, not one per scan step.
+assert $/\B/u.split('ab') == ['a', 'b']
+assert $/\B/u.split('ab cd') == ['a', 'b c', 'd']
+assert $/\B/u.split('ab cd', 2) == ['a', 'b cd']
+assert $/\B/u.split('ab cd', 3) == ['a', 'b c', 'd']
+assert $/\B/u.split('boo:and:foo') == ['b', 'o', 'o:a', 'n', 'd:f', 'o', 'o']
+assert $/$/u.split('ab') == ['ab']
 
 # matchAll
 assert $/(?<x>a)|(?<x>b)/.matchAll('@@@').size() == 0
@@ -280,6 +298,19 @@ assert $/(?<x>a)|(?<x>b)/.matchAll('@@@').size() == 0
     assert $ret[2].group(0)! == ''
     assert $ret[2].start() == 2
     assert $ret[2].end() == 2
+}
+{
+    # The search is not anchored, so an empty match may start after the position it was searched
+    # from; the scan must advance from the match's own position instead of reporting it twice.
+    var ret = $/\B/u.matchAll('ab')
+    assert $ret.size() == 1
+    assert $ret[0].start() == 1
+    assert $ret[0].end() == 1
+
+    var ret2 = $/\B/u.matchAll('ab cd')
+    assert $ret2.size() == 2
+    assert $ret2[0].start() == 1
+    assert $ret2[1].start() == 4
 }
 
 # replace large string

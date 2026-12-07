@@ -90,36 +90,26 @@ static Optional<regex::Regex> compilePattern(const std::string &pattern) {
 
 /**
  * Scan the whole input once, counting all non-overlapping matches (emulating the global (g)
- * flag). `regex::match` returns a single match from the current input offset, so it is invoked
- * repeatedly until the input is consumed. The input is advanced by `regex::match` itself.
+ * flag). The scan itself is `regex::matchAll`, so the count follows the same rules (an empty
+ * match is followed by the AdvanceStringIndex step of ECMA-262's RegExp.prototype[@@matchAll],
+ * measured from the match's own position) instead of keeping a copy of the scan here.
  *
  * @param matchCtx reuseable context. its input must point to the start of the text.
- * @param captures reuseable capture buffer.
  * @return the match status. on OK, the number of matches is stored to `*found`.
  */
-static regex::MatchStatus
-countMatchesIn(const regex::Regex &re, regex::MatchContext &matchCtx, std::vector<regex::Capture> &captures,
-               long long *found) {
+static regex::MatchStatus countMatchesIn(const regex::Regex &re, regex::MatchContext &matchCtx,
+                                         long long *found) {
   long long count = 0;
-  for (;;) {
-    const unsigned int startOffset = matchCtx.getInput().getOffset();
-    const auto status = regex::match(re, matchCtx, nullptr);
-    if (status == regex::MatchStatus::FAIL) {
-      break;
-    }
-    if (status != regex::MatchStatus::OK) {
-      return status;
-    }
-    count++;
-    if (captures[0].endOffset() == startOffset) { // empty match, avoid infinite loop
-      if (!matchCtx.refInput().available()) {
-        break;
-      }
-      matchCtx.refInput().consumeForward();
-    }
+  *found = 0;
+  const auto status = regex::scan(
+      re, matchCtx, nullptr, [&count](ArrayRef<regex::Capture>) -> Optional<regex::MatchStatus> {
+        count++;
+        return {};
+      });
+  if (status == regex::MatchStatus::OK) {
+    *found = count;
   }
-  *found = count;
-  return regex::MatchStatus::OK;
+  return status;
 }
 
 /**
@@ -130,7 +120,8 @@ countMatchesIn(const regex::Regex &re, regex::MatchContext &matchCtx, std::vecto
  */
 static int find_all(char *pattern, char *subject, int subject_len, int repeat, struct result *res,
                     bool prefilter) {
-  if (pattern == nullptr || subject == nullptr || subject_len < 0 || repeat <= 0 || res == nullptr) {
+  if (pattern == nullptr || subject == nullptr || subject_len < 0 || repeat <= 0 ||
+      res == nullptr) {
     return -1;
   }
   memory_tracker_init();
@@ -167,7 +158,7 @@ static int find_all(char *pattern, char *subject, int subject_len, int repeat, s
     ctx.asOk().setPrefilter(prefilter);
     TIME_TYPE start, end;
     GET_TIME(start);
-    const auto status = countMatchesIn(re, ctx.asOk(), captures, &found);
+    const auto status = countMatchesIn(re, ctx.asOk(), &found);
     GET_TIME(end);
     times[repeat - 1] = TIME_DIFF_IN_MS(start, end);
     if (status != regex::MatchStatus::OK) {
@@ -192,4 +183,3 @@ extern "C" int arsh_unopt_find_all(char *pattern, char *subject, int subject_len
                                    struct result *res) {
   return find_all(pattern, subject, subject_len, repeat, res, false);
 }
-

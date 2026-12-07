@@ -88,9 +88,9 @@ bool isEnvironmentDependent(const regex::MatchStatus status) {
 }
 
 /**
- * Repeat `match()` until it fails, like `regex::matchAll` does, but with an explicit prefilter
- * state. `regex::matchAll` cannot be used for the `off` run because it creates its own context
- * with the default state.
+ * Scan all matches, with an explicit prefilter state. The `off` run cannot use the text-based
+ * `regex::matchAll` overload because that creates its own context with the default state, so it
+ * builds the context itself and uses the context-based overload instead.
  *
  * @param out
  * receives the capture groups of every match.
@@ -105,23 +105,12 @@ regex::MatchStatus scanAll(const regex::Regex &re, const StringRef text, const b
     return ctx.asErr();
   }
   ctx.asOk().setPrefilter(prefilter);
-  for (;;) {
-    const unsigned int startOffset = ctx.asOk().getInput().getOffset();
-    const auto status = regex::match(re, ctx.asOk(), nullptr);
-    if (status == regex::MatchStatus::FAIL) {
-      return regex::MatchStatus::OK; // no more matches, like `regex::matchAll`
-    }
-    if (status != regex::MatchStatus::OK) {
-      return status;
-    }
-    out += regex::formatCaptures(captures);
-    if (captures[0].endOffset() == startOffset) { // empty match, avoid an infinite loop
-      if (!ctx.asOk().refInput().available()) {
-        return regex::MatchStatus::OK;
-      }
-      ctx.asOk().refInput().consumeForward();
-    }
-  }
+  return regex::scan(
+      re, ctx.asOk(), nullptr,
+      [&out](const ArrayRef<regex::Capture> caps) -> Optional<regex::MatchStatus> {
+        out += regex::formatCaptures(caps);
+        return {};
+      });
 }
 
 /**
@@ -661,13 +650,12 @@ static constexpr PrefilterRegressionEntry prefilterRegressionCases[] = {
      "(offset=0, size=6)\n"},
     {"..a", "aaaa", regex::Modifier::NONE, "(offset=0, size=3)\n"},
     // `LINE_START`: the empty line after a trailing terminator is a valid start offset, but the
-    // candidate scan stopped before it, so `^$` found nothing at all
-    {"^$", "a\n", regex::Modifier::MULTILINE, "(offset=2, size=0)\n(offset=2, size=0)\n"},
-    {"^$", "a\nb\n", regex::Modifier::MULTILINE, "(offset=4, size=0)\n(offset=4, size=0)\n"},
-    {"^", "a\n", regex::Modifier::MULTILINE,
-     "(offset=0, size=0)\n(offset=2, size=0)\n(offset=2, size=0)\n"},
-    {"(?m:^)", "a\n", regex::Modifier::NONE,
-     "(offset=0, size=0)\n(offset=2, size=0)\n(offset=2, size=0)\n"},
+    // candidate scan stopped before it, so `^$` found nothing at all. An empty match is reported
+    // once per position: the scan advances after it instead of repeating it.
+    {"^$", "a\n", regex::Modifier::MULTILINE, "(offset=2, size=0)\n"},
+    {"^$", "a\nb\n", regex::Modifier::MULTILINE, "(offset=4, size=0)\n"},
+    {"^", "a\n", regex::Modifier::MULTILINE, "(offset=0, size=0)\n(offset=2, size=0)\n"},
+    {"(?m:^)", "a\n", regex::Modifier::NONE, "(offset=0, size=0)\n(offset=2, size=0)\n"},
     // `START`: `X*` is only free to start anywhere if its body is a single `.`, otherwise the
     // loop consumes input and anchoring dropped the match at offset 1
     {"(?:.a)*b", "ab", regex::Modifier::NONE, "(offset=1, size=1)\n"},

@@ -59,7 +59,7 @@ MatchStatus match(const Regex &regex, const StringRef text, const unsigned int c
     }                                                                                              \
   } while (false)
 
-static MatchStatus interpretReplacePattern(const Regex &regex, const MatchContext &ctx,
+static MatchStatus interpretReplacePattern(const Regex &regex, const ArrayRef<Capture> captures,
                                            const ReplaceParam &param) {
   for (size_t pos = 0;;) {
     auto retPos = param.replacement.find('$', pos);
@@ -82,15 +82,15 @@ static MatchStatus interpretReplacePattern(const Regex &regex, const MatchContex
       retPos++;
       break;
     case '&':
-      inserting = param.text.substr(ctx.getCaptures()[0].offset, ctx.getCaptures()[0].size);
+      inserting = param.text.substr(captures[0].offset, captures[0].size);
       retPos++;
       break;
     case '`':
-      inserting = param.text.substr(0, ctx.getCaptures()[0].offset);
+      inserting = param.text.substr(0, captures[0].offset);
       retPos++;
       break;
     case '\'':
-      inserting = param.text.substr(ctx.getCaptures()[0].endOffset());
+      inserting = param.text.substr(captures[0].endOffset());
       retPos++;
       break;
     case '0':
@@ -110,7 +110,7 @@ static MatchStatus interpretReplacePattern(const Regex &regex, const MatchContex
       StringRef num = param.replacement.slice(startPos, retPos);
       if (auto ret = convertToNum10<unsigned int>(num.begin(), num.end());
           ret && ret.value <= regex.getCaptureGroupCount() && ret.value > 0) {
-        if (auto cap = ctx.getCaptures()[ret.value]) {
+        if (auto cap = captures[ret.value]) {
           inserting = param.text.substr(cap.offset, cap.size);
         }
         break;
@@ -133,7 +133,7 @@ static MatchStatus interpretReplacePattern(const Regex &regex, const MatchContex
       }
       auto name = param.replacement.slice(retPos, p);
       if (auto *e = regex.getNamedCaptureGroups().find(name)) {
-        if (auto cap = findValidNamedCapture(*e, ctx.toCapturesRef())) {
+        if (auto cap = findValidNamedCapture(*e, captures)) {
           inserting = param.text.substr(cap.offset, cap.size);
         }
         retPos = p + 1;
@@ -164,29 +164,23 @@ MatchStatus replace(const Regex &regex, const ReplaceParam &param, const Observe
   if (!ctx) {
     return ctx.asErr();
   }
-  unsigned int matchStartOffset = 0;
-  do {
-    matchStartOffset = ctx.asOk().getInput().getOffset();
-    const auto s = match(regex, ctx.asOk(), timer);
-    auto &input = ctx.asOk().refInput(); // input is updated after call match
-    if (s == MatchStatus::FAIL) {
-      input.setOffset(matchStartOffset);
-      break;
-    }
-    if (s != MatchStatus::OK) {
-      return s;
-    }
-    TRY(param.consumer(param.text.slice(matchStartOffset, captures[0].offset)));
-    if (auto s2 = interpretReplacePattern(regex, ctx.asOk(), param); s2 != MatchStatus::OK) {
-      return s2;
-    }
-    if (input.available() && matchStartOffset == input.getOffset()) { // not consume input
-      input.consumeForward();
-      TRY(param.consumer(
-          StringRef(input.getBegin() + matchStartOffset, input.getOffset() - matchStartOffset)));
-    }
-  } while (param.global && ctx.asOk().getInput().getOffset() != matchStartOffset);
-  TRY(param.consumer(ctx.asOk().refInput().remainForward()));
+  unsigned int fieldOffset = 0;
+  const auto status =
+      scan(regex, ctx.asOk(), timer, [&](const ArrayRef<Capture> caps) -> Optional<MatchStatus> {
+        TRY(param.consumer(param.text.slice(fieldOffset, caps[0].offset)));
+        if (auto s = interpretReplacePattern(regex, caps, param); s != MatchStatus::OK) {
+          return s;
+        }
+        fieldOffset = caps[0].endOffset(); // input is also updated to the match end
+        if (!param.global) {
+          return MatchStatus::OK;
+        }
+        return {};
+      });
+  if (status != MatchStatus::OK) {
+    return status;
+  }
+  TRY(param.consumer(param.text.substr(fieldOffset)));
   return MatchStatus::OK;
 }
 
@@ -204,32 +198,51 @@ MatchStatus split(const Regex &regex, const StringRef text, const unsigned int l
   if (!ctx) {
     return ctx.asErr();
   }
-  bool ignoreRemain = false;
-  for (unsigned int count = 1; count < limit; count++) {
-    const unsigned int matchStartOffset = ctx.asOk().getInput().getOffset();
+  if (text.empty()) {
     const auto s = match(regex, ctx.asOk(), timer);
-    auto &input = ctx.asOk().refInput(); // input is updated after call match
-    if (s == MatchStatus::FAIL) {
-      input.setOffset(matchStartOffset);
-      break;
+    if (s == MatchStatus::OK) {
+      return MatchStatus::OK;
     }
-    if (s != MatchStatus::OK) {
+    if (s != MatchStatus::FAIL) {
       return s;
     }
-    if (matchStartOffset != input.getOffset()) {
-      TRY(consumer(text.slice(matchStartOffset, captures[0].offset)));
-    } else if (input.available()) {
-      input.consumeForward();
-      TRY(consumer(
-          StringRef(input.getBegin() + matchStartOffset, input.getOffset() - matchStartOffset)));
-    } else {
-      ignoreRemain = true;
-      break;
-    }
+    TRY(consumer(text));
+    return MatchStatus::OK;
   }
-  if (!ignoreRemain) {
-    TRY(consumer(ctx.asOk().refInput().remainForward()));
+  unsigned int fieldOffset = 0;
+  unsigned int fieldCount = 0;
+  const auto status =
+      scan(regex, ctx.asOk(), timer, [&](const ArrayRef<Capture> caps) -> Optional<MatchStatus> {
+        if (!caps[0].size && caps[0].offset == fieldOffset) {
+          /**
+           * $/(?:)/.split("-a-b-c-")
+           * => [-, a, -, b, -, c, -]
+           *
+           * without this condition, may produce [, -, a, -, b, -, c, -]
+           */
+          return {};
+        }
+        if (caps[0].offset == text.size()) {
+          /**
+           * $/(?:)/.split("-a-b-c-")
+           * => [-, a, -, b, -, c, -]
+           *
+           * without this condition, may produce [-, a, -, b, -, c, -, ]
+           */
+          return MatchStatus::OK;
+        }
+        TRY(consumer(text.slice(fieldOffset, caps[0].offset)));
+        fieldCount++;
+        fieldOffset = caps[0].endOffset();
+        if (fieldCount < limit - 1) {
+          return {}; // continue
+        }
+        return MatchStatus::OK;
+      });
+  if (status != MatchStatus::OK) {
+    return status;
   }
+  TRY(consumer(text.substr(fieldOffset)));
   return MatchStatus::OK;
 }
 
@@ -241,24 +254,11 @@ MatchStatus matchAll(const Regex &regex, const StringRef text, const unsigned in
   if (!ctx) {
     return ctx.asErr();
   }
-  unsigned int matchStartOffset;
-  do {
-    matchStartOffset = ctx.asOk().getInput().getOffset();
-    const auto s = match(regex, ctx.asOk(), timer);
-    auto &input = ctx.asOk().refInput(); // input is updated after call match
-    if (s == MatchStatus::FAIL) {
-      input.setOffset(matchStartOffset);
-      break;
-    }
-    if (s != MatchStatus::OK) {
-      return s;
-    }
-    TRY(consumer(captures));
-    if (input.available() && matchStartOffset == input.getOffset()) { // not consume input
-      input.consumeForward();
-    }
-  } while (ctx.asOk().getInput().getOffset() != matchStartOffset);
-  return MatchStatus::OK;
+  return scan(regex, ctx.asOk(), timer,
+              [&consumer](const ArrayRef<Capture> caps) -> Optional<MatchStatus> {
+                TRY(consumer(caps));
+                return {};
+              });
 }
 
 #undef TRY

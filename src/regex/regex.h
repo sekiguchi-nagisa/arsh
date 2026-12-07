@@ -89,11 +89,11 @@ public:
 
   void start() { this->base = now(); }
 
-  std::chrono::milliseconds elapsed() const {
+  [[nodiscard]] std::chrono::milliseconds elapsed() const {
     return std::chrono::duration_cast<std::chrono::milliseconds>(now() - this->base);
   }
 
-  Status check() const {
+  [[nodiscard]] Status check() const {
     if (this->cancelToken && this->cancelToken.unwrap()()) {
       return Status::Canceled;
     }
@@ -119,10 +119,6 @@ enum class MatchStatus : unsigned char {
 };
 
 const char *toString(MatchStatus s);
-
-class MatchContext;
-
-MatchStatus match(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer);
 
 MatchStatus match(const Regex &regex, StringRef text, unsigned int codePointOffset,
                   std::vector<Capture> &captures, ObserverPtr<Timer> timer);
