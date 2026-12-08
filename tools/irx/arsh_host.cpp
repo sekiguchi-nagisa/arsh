@@ -86,6 +86,9 @@ constexpr int BIT_A2 = 0x10;      // second A run ("repeat"/"tierup")
 constexpr int BIT_R2 = 0x20;
 constexpr int BIT_SKIP = 0x40;    // unsupported, e.g. the match hit the time limit
 
+/// Result bits of one run, indexed by [run][subject] (subject 0 is A, 1 is R).
+constexpr int RUN_BITS[2][2] = {{BIT_A, BIT_R}, {BIT_A2, BIT_R2}};
+
 enum class Mode : unsigned char {
   INTERP,       // full match of A and R
   REPEAT,       // the same, run twice (arsh has a single engine)
@@ -443,7 +446,7 @@ int runFullMatch(const WireCase &c, const bool repeat) {
         return failed;
       }
       if (found.status == regex::MatchStatus::OK) {
-        bits |= (1 << k) << (rep * 4);
+        bits |= RUN_BITS[rep][k];
       }
     }
   }
