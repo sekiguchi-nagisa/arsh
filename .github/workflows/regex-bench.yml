@@ -101,7 +101,9 @@ jobs:
       # measure with both compilers. run.arsh builds each compiler into its own directories
       # (see --cxx), so the second run reuses the engines and the patched regex-performance
       # tree fetched above. the measured data goes to an absolute path because run.arsh writes
-      # it relative to the fetched regex-performance directory.
+      # it relative to the fetched regex-performance directory. run.arsh measures the built-in
+      # pattern sets ('default' and the newer 'ecmascript') and writes one CSV per set, named
+      # after --output with a '-<set>' suffix for every set after the first.
       - name: benchmark (g++)
         run: |
           mkdir -p "$RESULTS_DIR"
@@ -114,7 +116,8 @@ jobs:
                 --srell --quickjs --hermes --keep --work $WORK \
                 --output "$PWD/$RESULTS_DIR/regex-bench-results-clang.csv"
       # the harness reports an engine that fails to build or run as a failure line instead of
-      # failing the run, so check that every requested engine made it into the measured data
+      # failing the run, so check that every requested engine made it into the measured data of
+      # every pattern set. run.arsh writes one CSV per set, so there are two per compiler.
       - name: verify results
         run: |
           count=0
@@ -127,17 +130,29 @@ jobs:
                 exit 1
               fi
             done
+            # a set which was not measured at all leaves every [ms] cell unsupported, which the
+            # per-engine check above cannot see. The [ms] columns are the first engine group of
+            # the header and the only group carrying the 999999 failure sentinel; the trailing
+            # ';' of each line leaves an empty last field.
+            if ! awk -F';' '
+                  NR == 1 { for (i = 2; i <= NF; i++) if ($i ~ / \[ms\]$/) engines++ }
+                  NR > 1 { for (i = 2; i <= 1 + engines; i++) { t = $i + 0; if (t > 0 && t < 999999) found = 1 } }
+                  END { exit found ? 0 : 1 }' "$result"; then
+              echo 1>&2 "no pattern was measured by any engine in $result"
+              exit 1
+            fi
           done
-          if [ "$count" -ne 2 ]; then
-            echo 1>&2 "expected 2 result files (g++ and clang++), found $count"
+          if [ "$count" -ne 4 ]; then
+            echo 1>&2 "expected 4 result files (2 pattern sets x 2 compilers), found $count"
             exit 1
           fi
       # render the measured data on the run page: both compilers are shown, first as one table of
       # the total time, score and memory per engine and then per pattern (timings, plus the
-      # compiled instance and runtime memory of every pattern). `if: always()` keeps the partial
-      # results visible when a benchmark step failed before writing its CSV: the script renders a
-      # missing or empty result as "no result" rather than failing, so a successful half of the
-      # run is never hidden.
+      # compiled instance and runtime memory of every pattern). Each pattern set is rendered as
+      # its own section so the compact 'default' set and the longer 'ecmascript' set are not
+      # mixed in one table. `if: always()` keeps the partial results visible when a benchmark
+      # step failed before writing its CSV: the script renders a missing or empty result as
+      # "no result" rather than failing, so a successful half of the run is never hidden.
       - name: job summary
         if: always()
         run: |
@@ -145,8 +160,10 @@ jobs:
           # then, so skip the summary instead of adding a confusing error to the log
           command -v arsh || { echo 1>&2 "arsh is not installed, skipping the summary"; exit 0; }
           arsh tools/regex-bench/summary.arsh \
-                --result "g++=$RESULTS_DIR/regex-bench-results-gcc.csv" \
-                --result "clang++=$RESULTS_DIR/regex-bench-results-clang.csv" \
+                --result "g++ (default)=$RESULTS_DIR/regex-bench-results-gcc.csv" \
+                --result "g++ (ecmascript)=$RESULTS_DIR/regex-bench-results-gcc-ecmascript.csv" \
+                --result "clang++ (default)=$RESULTS_DIR/regex-bench-results-clang.csv" \
+                --result "clang++ (ecmascript)=$RESULTS_DIR/regex-bench-results-clang-ecmascript.csv" \
                 >> "$GITHUB_STEP_SUMMARY"
       - name: upload results
         uses: actions/upload-artifact@v7

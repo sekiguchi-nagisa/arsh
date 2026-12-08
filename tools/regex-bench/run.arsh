@@ -16,10 +16,17 @@
 #   2. copy the arsh adapter (arsh.cpp / arsh.cmake) into the fetched tree,
 #   3. build the arsh regex static libraries (and the requested comparison engines),
 #   4. build `regex_perf`,
-#   5. run it against the bundled 3200.txt.
+#   5. run it against the bundled 3200.txt with the built-in pattern sets (see --pattern-set).
 #
 # Each engine reports its time, score, match count and memory usage (the size of the
 # compiled regex instance and the peak extra memory allocated while scanning the input).
+#
+# The harness groups its patterns into the named sets selectable with its -s option: 'default' is
+# the original 18-pattern set and 'ecmascript' is a newer Unicode / ECMAScript set built on
+# `\p{...}`, backreferences and lookaround. Both sets are measured by default. The Unicode-aware
+# engines (arsh, SRELL, QuickJS, Hermes, Node.js and PCRE2) support the ECMAScript set, while the
+# ASCII-oriented ones (std::regex, most of Boost.Regex) report the patterns they cannot compile as
+# unsupported.
 #
 # Usage:
 #   arsh tools/regex-bench/run.arsh                              # arsh only
@@ -30,6 +37,7 @@
 #   arsh tools/regex-bench/run.arsh --prepare                    # only fetch/build the engines
 #   arsh tools/regex-bench/run.arsh --target arsh --target srell # only the specified engines
 #   arsh tools/regex-bench/run.arsh --pattern 'Twain'            # only the specified patterns
+#   arsh tools/regex-bench/run.arsh --pattern-set ecmascript     # only the ECMAScript pattern set
 #   arsh tools/regex-bench/run.arsh --perf profile               # profile the run with perf
 
 shctl set errraise
@@ -39,6 +47,11 @@ shctl set errraise
 # 'arsh-unopt' is arsh with its regex prefilter disabled (see arsh.cpp), so comparing it
 # with 'arsh' shows how much the prefilter contributes per pattern.
 let TARGETS = ['arsh', 'arsh-unopt', 'cppstd', 'srell', 'quickjs', 'hermes', 'boost', 'pcre', 'pcre-jit', 'nodejs']
+
+# The pattern sets measured when neither --pattern-set nor --pattern is given. The names are the
+# ones of the harness, so the fetched tree has to know them (see _probePatternSets): 'default'
+# is the original 18-pattern set and 'ecmascript' is the Unicode / ECMAScript set added later.
+let DEFAULT_PATTERN_SETS = ['default', 'ecmascript']
 
 # The benchmark harness is the sekiguchi-nagisa fork of rust-leipzig/regex-performance. It already
 # carries the SRELL / QuickJS / Hermes / Node.js adapters and the heap memory tracker, so this
@@ -145,6 +158,54 @@ function _checkPerf(callGraph: Bool) {
     }
 }
 
+# The pattern set names the harness binary supports, read from its `-h` output (the
+# `available pattern sets:` line). An empty result means the fetched harness predates the -s
+# option, which is reported by _checkPatternSets.
+function _probePatternSets(bin: String) : [String] {
+    var names : [String]
+    let help = "$(call $bin -h 2>&1)"
+    let marker = "available pattern sets:"
+    let index = $help.indexOf($marker)
+    if $index < 0 {
+        return $names
+    }
+    for token in $help.slice($index + $marker.size()).split($'\n')[0].split(' ') {
+        if !$token.empty() {
+            $names.add($token)
+        }
+    }
+    return $names
+}
+
+# Check that the harness binary knows every requested pattern set, and report the sets it does
+# know otherwise. A harness fetched before the -s option existed has no sets at all.
+function _checkPatternSets(bin: String, requested: [String], work: String) {
+    if $requested.empty() {
+        return # --pattern only: no -s is passed, so the harness needs no set support
+    }
+    let available = $_probePatternSets($bin)
+    if $available.empty() {
+        echo 1>&2 "the fetched harness has no -s (pattern set) option: remove '$work/regex-performance' to refetch it"
+        exit 1
+    }
+    for name in $requested {
+        if !$available.contains($name) {
+            echo 1>&2 "unknown pattern set: ${name} (available: ${$available.join(', ')})"
+            exit 1
+        }
+    }
+}
+
+# Insert a suffix before the extension of a file path, so each pattern set writes its own CSV
+# (`a/b.csv` -> `a/b-<suffix>.csv`). A path without an extension gets the suffix appended.
+function _pathWithSuffix(path: String, suffix: String) : String {
+    let name = $path.basename()
+    let dir = $path.dirname()
+    let dot = $name.lastIndexOf('.')
+    let renamed = $dot <= 0 ? "$name-$suffix" : "${$name.slice(0, $dot)}-$suffix${$name.slice($dot)}"
+    return $dir == "." ? $renamed : "$dir/$renamed"
+}
+
 # Run `bin args` under `perf record`, then write a text report next to the data file.
 # `base` is a path prefix: the profile goes to <base>.data and the report to <base>.report.
 function _runWithPerf(base: String, bin: String, args: [String], callGraph: Bool) {
@@ -197,6 +258,9 @@ type _Param() {
 
     [<Option(placeholder: "PATTERN", help: "benchmark only the specified pattern (repeatable)")>]
     var pattern : [String]
+
+    [<Option(placeholder: "NAME", help: "benchmark only the specified pattern set (repeatable, default: default + ecmascript)")>]
+    var patternSet : [String]
 
     [<Option(placeholder: "BASE", help: "profile the run with perf record and write BASE.data / BASE.report")>]
     var perf : String?
@@ -431,8 +495,13 @@ function _fetchAndPatch(root: String, work: String, repo: String, ref: String) {
     }
     cd $src || exit $?
     git fetch --all --tags > /dev/null 2>&1 || $true
-    git checkout --force $ref > /dev/null 2>&1 || exit $?
-    git reset --hard $ref > /dev/null 2>&1 || exit $?
+    # a branch name is resolved to its remote-tracking ref. The local branch of a reused clone is
+    # not advanced by `git fetch`, so checking out the bare name keeps the tree at the revision of
+    # the first run and never picks up a newer upstream commit. A commit hash (which has no
+    # origin/ ref) is used as given.
+    let target = (git rev-parse --verify --quiet "origin/$ref" > /dev/null 2>&1) ? "origin/$ref" : $ref
+    git checkout --force $target > /dev/null 2>&1 || exit $?
+    git reset --hard $target > /dev/null 2>&1 || exit $?
     git clean -fdx > /dev/null 2>&1 || $true
 
     # only the arsh adapter is maintained by this directory: the fork already carries the
@@ -685,33 +754,62 @@ function run() for _Param {
     let arshBuild = $_buildArsh($root, $work, $this.build, $cxxOpt)
     let bin = $_buildBench($root, $work, $arshBuild, $srellSrc, $quickjsSrc, $hermesSrc, $hermesBuild, $boostPrefix, $pcre2Build, $nodejsBin, $stdRegexWanted, $cxxOpt)
 
-    var args : [String]
-    if let r = $this.repeat {
-        $args.add("-n")
-        $args.add("$r")
+    # which built-in pattern sets to measure. An explicit --pattern names its patterns directly,
+    # so no set is selected in that case (the harness then measures exactly those patterns, as
+    # before). Otherwise the sets named with --pattern-set are measured, or both built-in sets
+    # when it is not given at all.
+    var setNames : [String]
+    if !$this.patternSet.empty() {
+        for name in $this.patternSet {
+            if !$setNames.contains($name) {
+                $setNames.add($name)
+            }
+        }
+    } elif $this.pattern.empty() {
+        $setNames.addAll($DEFAULT_PATTERN_SETS)
     }
-    if let o = $this.output {
-        $args.add("-o")
-        $args.add($o)
-    }
-    # without --target/--pattern the harness measures every engine compiled into it with the
-    # built-in pattern set
-    for t in $this.target {
-        $args.add("-e")
-        $args.add($t)
-    }
-    for p in $this.pattern {
-        $args.add("-p")
-        $args.add($p)
-    }
-    $args.add("-f")
-    $args.add($this.input ?? "$work/regex-performance/3200.txt")
+    $_checkPatternSets($bin, $setNames, $work)
 
-    if let base = $perfBase {
-        $_runWithPerf($base, $bin, $args, $this.perfCallGraph)
-    } else {
-        echo "run: $bin $args"
-        call $bin $args || exit $?
+    let inputFile = $this.input ?? "$work/regex-performance/3200.txt"
+    # a single set keeps the given --output / --perf path unchanged, so the common case stays
+    # compatible; several sets get a "-<set>" suffix so they do not overwrite each other
+    let setCount = $setNames.empty() ? 1 : $setNames.size()
+    for (var index = 0; $index < $setCount; $index++) {
+        let setName = $setNames.empty() ? "" : $setNames[$index]
+        var args : [String]
+        if let r = $this.repeat {
+            $args.add("-n")
+            $args.add("$r")
+        }
+        if let o = $this.output {
+            $args.add("-o")
+            $args.add($index == 0 ? $o : $_pathWithSuffix($o, $setName))
+        }
+        # without --target the harness measures every engine compiled into it
+        for t in $this.target {
+            $args.add("-e")
+            $args.add($t)
+        }
+        if !$setName.empty() {
+            $args.add("-s")
+            $args.add($setName)
+        }
+        for p in $this.pattern {
+            $args.add("-p")
+            $args.add($p)
+        }
+        $args.add("-f")
+        $args.add($inputFile)
+
+        if let base = $perfBase {
+            $_runWithPerf($index == 0 ? $base : "$base-$setName", $bin, $args, $this.perfCallGraph)
+        } else {
+            if !$setName.empty() {
+                echo "pattern set: $setName"
+            }
+            echo "run: $bin $args"
+            call $bin $args || exit $?
+        }
     }
 
     if !$this.keep {

@@ -71,9 +71,32 @@ it, so `--target hermes` fetches and builds Hermes just like `--hermes` does, an
 cppstd` / `--target pcre-jit` behave like `--std-regex` / `--pcre2`. The available names are
 `arsh`, `arsh-unopt`, `cppstd`, `srell`, `quickjs`, `hermes`, `boost`, `pcre`, `pcre-jit`
 and `nodejs`; an unknown name is rejected before anything is fetched. `--pattern PATTERN` replaces
-the built-in 18-pattern set with the given patterns, which is useful for iterating on a single
+the built-in pattern set with the given patterns, which is useful for iterating on a single
 pattern without paying for the whole set. Without either option every engine compiled into
 `regex_perf` is measured against the built-in patterns, as before.
+
+### Pattern sets
+
+The harness groups its patterns into named sets, and `--pattern-set NAME` (repeatable) selects
+which ones are measured. By default `run.arsh` measures both built-in sets:
+
+| set          | contents                                                                 |
+|--------------|--------------------------------------------------------------------------|
+| `default`    | the original 18-pattern set                                             |
+| `ecmascript` | a newer Unicode / ECMAScript set of 28 patterns built on `\p{...}`, backreferences, lookaround and named groups |
+
+```sh
+$ arsh tools/regex-bench/run.arsh --pattern-set ecmascript            # the ECMAScript set only
+$ arsh tools/regex-bench/run.arsh --pattern-set default --output d.csv
+```
+
+The `ecmascript` set targets the Unicode-aware engines (arsh, SRELL, QuickJS, Hermes, Node.js and
+PCRE2); the ASCII-oriented ones (`std::regex`, most of Boost.Regex) cannot compile many of its
+patterns and the harness reports those as unsupported (`999999`) instead of a discrepancy. When
+`--output` is given and more than one set is measured, every set after the first writes to the
+same path with a `-<set>` suffix (`results.csv`, `results-ecmascript.csv`), and `--perf BASE`
+writes `BASE-<set>.data` / `BASE-<set>.report` for the same reason. An explicit `--pattern`
+bypasses the sets entirely, so a single pattern is still measured exactly as given.
 
 `run.arsh` performs the following steps:
 
@@ -81,11 +104,13 @@ pattern without paying for the whole set. Without either option every engine com
 2. copies the arsh adapter (`arsh.cpp` / `arsh.cmake`) into it,
 3. builds the arsh `regex` libraries (and downloads/builds SRELL, QuickJS, Hermes, PCRE2 and Boost if requested),
 4. builds `regex_perf`,
-5. runs it against the bundled `3200.txt`.
+5. runs it once per selected pattern set against the bundled `3200.txt`.
 
 `--repo-ref REF` checks out the given commit or branch of the fork (`master` by default), which is
 how a specific revision can be pinned; `--repo URL` fetches from another clone of the fork, for
-example a local checkout while working on the harness itself.
+example a local checkout while working on the harness itself. A branch name is resolved to its
+remote-tracking ref, so a reused work directory also picks up a newer upstream commit instead of
+staying at the revision it was cloned at.
 
 `--prepare` stops after step 3 for SRELL, QuickJS and Hermes (no arsh build and no `regex_perf`)
 and prints their resolved locations. It is used by `build_rematch.arsh` to build the standalone
@@ -149,13 +174,15 @@ $ arsh tools/regex-bench/summary.arsh \
 
 The output starts with one table of the total time and score of every engine for both results, then
 a table of their memory usage, then a per-pattern timing table and a per-pattern memory table per
-result. Both memory tables show the `[mem_inst]` / `[mem_run]` values of the CSV (the compiled
-instance and the peak extra allocation of the scan) in binary units (`1.2 KiB`, `5.0 MiB`); the
-totals sum them over the measured patterns, like the total line the harness prints itself. A
-pattern the engine failed to compile, timed out on, or reported no matches for is shown as `n/a`
-and excluded from the totals. A missing or empty CSV is rendered as "no result" instead of failing,
-so a run whose second compiler step failed still shows the data of the first one. A CSV without the
-memory groups (an older harness) is rendered without any memory columns.
+result. Every `--result` is its own section, so the g++ and clang++ runs and the `default` and
+`ecmascript` pattern sets are shown side by side. Both memory tables show the `[mem_inst]` /
+`[mem_run]` values of the CSV (the compiled instance and the peak extra allocation of the scan) in
+binary units (`1.2 KiB`, `5.0 MiB`); the totals sum them over the measured patterns, like the total
+line the harness prints itself. A pattern the engine failed to compile, timed out on, or reported
+no matches for is shown as `n/a` and excluded from the totals. A missing or empty CSV is rendered
+as "no result" instead of failing, so a run whose second compiler step failed still shows the data
+of the first one. A CSV without the memory groups (an older harness) is rendered without any
+memory columns.
 
 ## Standalone matcher
 
@@ -242,6 +269,7 @@ failed
 | `--input F`           | use a custom input file instead of `3200.txt`            |
 | `--target NAME`       | measure only the specified engine (repeatable)           |
 | `--pattern PATTERN`   | measure only the specified pattern (repeatable)          |
+| `--pattern-set NAME`  | measure only the specified pattern set (repeatable, default: `default` + `ecmascript`) |
 | `--perf BASE`         | profile the run with `perf record` (`BASE.data` / `BASE.report`) |
 | `--perf-call-graph`   | record call graphs too (`perf record -g`, needs `perf_event_paranoid <= 1`) |
 | `--build TYPE`        | arsh build type (default: `Release`)                     |
@@ -348,15 +376,18 @@ and on each run it:
 2. fetches/builds the engines shared with `rematch` (`run.arsh --prepare`),
 3. builds `rematch` and runs `rematch_test` (`build_rematch.arsh --no-prepare --arsh-build build`),
 4. runs `run.arsh --std-regex --srell --quickjs --hermes` with `--cxx g++` and with
-   `--cxx clang++`,
-5. renders both CSVs with `summary.arsh` into `$GITHUB_STEP_SUMMARY`, so the totals and the
-   per-pattern timings and memory usage of the g++ and clang++ runs are shown on the workflow run
-   page,
-6. uploads both CSVs as one artifact.
+   `--cxx clang++`, each measuring both pattern sets (`default` and `ecmascript`),
+5. verifies that every engine appears in every CSV and that each set measured at least one
+   pattern in each compiler run,
+6. renders the four CSVs (`g++`/`clang++` x `default`/`ecmascript`) with `summary.arsh` into
+   `$GITHUB_STEP_SUMMARY`, so the totals and the per-pattern timings and memory usage of every
+   compiler and pattern set are shown on the workflow run page,
+7. uploads the four CSVs as one artifact.
 
 The engine trees under `.regex-bench` are cached (keyed by `run.arsh`, which pins the engine
 revisions), so only the first run pays for the Hermes clone and build. The benchmark itself takes
-several minutes because the `cppstd` and arsh rows include patterns like `(.*?,){13}z`.
+several minutes because the `cppstd` and arsh rows include patterns like `(.*?,){13}z`, and the
+`ecmascript` set adds its own run per compiler.
 
 ## Manual integration
 
@@ -381,12 +412,13 @@ $ cmake .. \
       -DINCLUDE_HYPERSCAN=disabled # ... any other engine you want to skip
 $ make regex_perf
 $ ./src/regex_perf -f ../3200.txt -o results.csv
+$ ./src/regex_perf -f ../3200.txt -s ecmascript -o ecmascript.csv   # the ECMAScript pattern set
 $ ./src/regex_perf -f ../3200.txt -e arsh -e srell -p 'Twain'   # only some engines/patterns
 ```
 
-The fetched tree already contains `-e NAME` (repeatable, restrict the engines) and `-p PATTERN`
-(repeatable, replace the built-in pattern set) together with the memory columns; `-h` lists the
-available engine names.
+The fetched tree already contains `-e NAME` (repeatable, restrict the engines), `-p PATTERN`
+(repeatable, replace the built-in pattern set) and `-s NAME` (repeatable, select a built-in pattern
+set) together with the memory columns; `-h` lists the available engine names and pattern sets.
 
 ## Notes
 
@@ -402,6 +434,11 @@ available engine names.
   `(?i)` and `\p{...}` syntax used by the benchmark patterns. `std::regex` rejects `(?i)` inline
   modifiers and is therefore reported as a failure (`999999`) for those patterns, matching
   upstream behavior.
+* The `ecmascript` pattern set is the newer addition of the fork: 28 patterns built on the
+  `\p{...}` property escapes plus backreferences (`\1`, `\k<name>`), lookaround and named groups.
+  It exercises the Unicode property tables and the ECMAScript 2018+ syntax, which are exactly the
+  features the arsh `regex` engine shares with SRELL / QuickJS / Hermes / Node.js, so it is
+  measured in addition to the original `default` set.
 * The QuickJS adapter compiles `libregexp.c` / `libunicode.c` from the QuickJS tree and provides
   the three `lre_*` callbacks that libregexp expects from its host. The subject is decoded from
   UTF-8 into UTF-16 once, before the measured region, and scanned with `cbuf_type = 1`, which is
