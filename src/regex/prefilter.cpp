@@ -130,7 +130,7 @@ bool FirstBytesCollector::collect(const Inst *begin, const Inst *end) {
     case OpCode::EndLoop:
     case OpCode::EndLookAround:
       begin += sizeOfInst(begin);
-      break;
+      continue;
     case OpCode::Alt: {
       auto &ins = cast<AltIns>(*begin);
       begin += sizeof(AltIns);
@@ -197,18 +197,27 @@ bool FirstBytesCollector::collect(const Inst *begin, const Inst *end) {
     case OpCode::String:
       fill(this->matchers[cast<StringIns>(*begin).getIndex()].asStrRef(), this->set, false);
       return true;
-    case OpCode::BeginLoop:
-      if (auto &ins = cast<BeginLoopIns>(*begin); ins.getMin() > 0) {
-        begin += sizeof(BeginLoopIns);
-        return this->collect(begin, this->instSeq.begin() + ins.getOuter());
+    case OpCode::BeginLoop: {
+      auto &ins = cast<BeginLoopIns>(*begin);
+      begin += sizeof(BeginLoopIns);
+      TRY(this->collect(begin, this->instSeq.begin() + ins.getOuter()));
+      if (ins.getMin() == 0) {
+        begin = this->instSeq.begin() + ins.getOuter();
+        continue;
       }
-      return false;
+      return true;
+    }
     case OpCode::CharLoop:
-      if (auto &ins = cast<CharLoopIns>(*begin); ins.getMin() > 0 && ins.direction) {
+      if (auto &ins = cast<CharLoopIns>(*begin); ins.direction) {
         begin += sizeof(CharLoopIns);
         auto endBody = begin;
         endBody += sizeOfInst(endBody);
-        return this->collect(begin, endBody);
+        TRY(this->collect(begin, endBody));
+        if (ins.getMin() == 0) {
+          begin = endBody;
+          continue;
+        }
+        return true;
       }
       return false;
     case OpCode::BeginLookAround:

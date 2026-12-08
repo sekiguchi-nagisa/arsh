@@ -19,6 +19,26 @@ matchers:
 EOF
 )
 
+# a*1
+assert diff <(redump -d 'a*1' '') <(<<'EOF'
+flag: (mode = , modifier = )
+loopCount: 0
+captureGroupCount: 0
+namedCaptureGroups: []
+instructions:
+   0: CharLoop(greedy=true, direction=true, min=0, max=4294967295)
+   9: Char(codePoint=U+0061:a)
+  14: Char(codePoint=U+0031:1)
+  19: Match
+prefilter:
+  data:
+0x31, 0x61,
+  minPrevCodePoints: 0
+  maxPrevCodePoints: 0
+matchers:
+EOF
+)
+
 # (a)*
 assert diff <(redump -d '(a)*' '') <(<<'EOF'
 flag: (mode = , modifier = )
@@ -35,6 +55,30 @@ instructions:
   35: Match
 prefilter:
   data:
+  minPrevCodePoints: 0
+  maxPrevCodePoints: 0
+matchers:
+EOF
+)
+
+# (a)*1
+assert diff <(redump -d '(a)*1' '') <(<<'EOF'
+flag: (mode = , modifier = )
+loopCount: 1
+captureGroupCount: 1
+namedCaptureGroups: []
+instructions:
+   0: BeginLoop(loopIndex=0, greedy=true, min=0, max=4294967295, outer=35)
+  14: ResetCaptures(firstIndex=1, lastIndex=1)
+  19: BeginCapture(captureIndex=1)
+  22: Char(codePoint=U+0061:a)
+  27: EndCapture(captureIndex=1)
+  30: EndLoop(target=0)
+  35: Char(codePoint=U+0031:1)
+  40: Match
+prefilter:
+  data:
+0x31, 0x61,
   minPrevCodePoints: 0
   maxPrevCodePoints: 0
 matchers:
