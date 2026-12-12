@@ -263,7 +263,8 @@ void FlexBuffer<T, SIZE_T>::moveElements(iterator src, iterator dest) noexcept {
 template <typename T, typename SIZE_T>
 void FlexBuffer<T, SIZE_T>::checkRange(size_type index) const noexcept {
   if (index >= this->size_) {
-    fatal("size is: %d, but index is: %d\n", this->size_, index);
+    fatal("size is: %zu, but index is: %zu\n", static_cast<size_t>(this->size_),
+          static_cast<size_t>(index));
   }
 }
 
