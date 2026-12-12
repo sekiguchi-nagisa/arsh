@@ -58,8 +58,7 @@ type LoneProperty(n: String, a: String, p: String?) {
                                "gc:Zs" # Space_Separator
         "ESRegexClassDigit" => "U+0030..U+0039"  # [0-9]
         "ESRegexClassWord" => "U+0030..U+0039 + U+0041..U+005A + U+0061..U+007A + U+005F" # [0-9A-Za-z_]
-        "ESRegexClassExtendWord" => "U+0030..U+0039 + U+0041..U+005A + U+0061..U+007A + U+005F + " +
-                                    "@unfold(U+0030..U+0039 + U+0041..U+005A + U+0061..U+007A + U+005F)"
+        "ESRegexClassExtendWord" => "@unfold(U+0030..U+0039 + U+0041..U+005A + U+0061..U+007A + U+005F)"
         else => $prefix && !$combinedSet.get($name)  ? $prefix! + ":" + $name : $none
     }
 }

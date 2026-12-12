@@ -7,2721 +7,2721 @@ source $SCRIPT_DIR/regex_helper.arsh
 $assertRegex(
 	$pattern: $/^[\p{ASCII}]$/u,
 	$matches: [
-		$'\U0002',  # 
-		$'\U000F',  # 
-		$'\U0016',  # 
-		$'\U0037',  # 7
-		$'\U0039',  # 9
-		$'\U003A',  # :
-		$'\U003B',  # ;
-		$'\U0042',  # B
-		$'\U0069',  # i
-		$'\U007F',  # 
+		$'\x02',  # 
+		$'\x0F',  # 
+		$'\x16',  # 
+		$'\x37',  # 7
+		$'\x39',  # 9
+		$'\x3A',  # :
+		$'\x3B',  # ;
+		$'\x42',  # B
+		$'\x69',  # i
+		$'\x7F',  # 
 	],
 	$noMatches: [
-		$'\U43B5D',  # 񃭝
-		$'\U488BD',  # 񈢽
-		$'\U66561',  # 񦕡
-		$'\U87744',  # 򇝄
-		$'\U8B868',  # 򋡨
-		$'\UA8756',  # 򨝖
-		$'\UAD943',  # 򭥃
-		$'\UCE08E',  # 󎂎
-		$'\UDEFAF',  # 󞾯
-		$'\U104596',  # 􄖖
+		$'\xF1\x83\xAD\x9D',  # 񃭝
+		$'\xF1\x88\xA2\xBD',  # 񈢽
+		$'\xF1\xA6\x95\xA1',  # 񦕡
+		$'\xF2\x87\x9D\x84',  # 򇝄
+		$'\xF2\x8B\xA1\xA8',  # 򋡨
+		$'\xF2\xA8\x9D\x96',  # 򨝖
+		$'\xF2\xAD\xA5\x83',  # 򭥃
+		$'\xF3\x8E\x82\x8E',  # 󎂎
+		$'\xF3\x9E\xBE\xAF',  # 󞾯
+		$'\xF4\x84\x96\x96',  # 􄖖
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{ASCII_Hex_Digit}]$/u,
 	$matches: [
-		$'\U0031',  # 1
-		$'\U0035',  # 5
-		$'\U0038',  # 8
-		$'\U0041',  # A
-		$'\U0042',  # B
-		$'\U0044',  # D
-		$'\U0045',  # E
-		$'\U0061',  # a
-		$'\U0063',  # c
-		$'\U0066',  # f
+		$'\x31',  # 1
+		$'\x35',  # 5
+		$'\x38',  # 8
+		$'\x41',  # A
+		$'\x42',  # B
+		$'\x44',  # D
+		$'\x45',  # E
+		$'\x61',  # a
+		$'\x63',  # c
+		$'\x66',  # f
 	],
 	$noMatches: [
-		$'\U43B0E',  # 񃬎
-		$'\U4886F',  # 񈡯
-		$'\U6651F',  # 񦔟
-		$'\U8770F',  # 򇜏
-		$'\U8B835',  # 򋠵
-		$'\UA872E',  # 򨜮
-		$'\UAD91C',  # 򭤜
-		$'\UCE074',  # 󎁴
-		$'\UDEF9C',  # 󞾜
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x8E',  # 񃬎
+		$'\xF1\x88\xA1\xAF',  # 񈡯
+		$'\xF1\xA6\x94\x9F',  # 񦔟
+		$'\xF2\x87\x9C\x8F',  # 򇜏
+		$'\xF2\x8B\xA0\xB5',  # 򋠵
+		$'\xF2\xA8\x9C\xAE',  # 򨜮
+		$'\xF2\xAD\xA4\x9C',  # 򭤜
+		$'\xF3\x8E\x81\xB4',  # 󎁴
+		$'\xF3\x9E\xBE\x9C',  # 󞾜
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{AHex}]$/u,
 	$matches: [
-		$'\U0031',  # 1
-		$'\U0035',  # 5
-		$'\U0038',  # 8
-		$'\U0041',  # A
-		$'\U0042',  # B
-		$'\U0044',  # D
-		$'\U0045',  # E
-		$'\U0061',  # a
-		$'\U0063',  # c
-		$'\U0066',  # f
+		$'\x31',  # 1
+		$'\x35',  # 5
+		$'\x38',  # 8
+		$'\x41',  # A
+		$'\x42',  # B
+		$'\x44',  # D
+		$'\x45',  # E
+		$'\x61',  # a
+		$'\x63',  # c
+		$'\x66',  # f
 	],
 	$noMatches: [
-		$'\U43B0E',  # 񃬎
-		$'\U4886F',  # 񈡯
-		$'\U6651F',  # 񦔟
-		$'\U8770F',  # 򇜏
-		$'\U8B835',  # 򋠵
-		$'\UA872E',  # 򨜮
-		$'\UAD91C',  # 򭤜
-		$'\UCE074',  # 󎁴
-		$'\UDEF9C',  # 󞾜
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x8E',  # 񃬎
+		$'\xF1\x88\xA1\xAF',  # 񈡯
+		$'\xF1\xA6\x94\x9F',  # 񦔟
+		$'\xF2\x87\x9C\x8F',  # 򇜏
+		$'\xF2\x8B\xA0\xB5',  # 򋠵
+		$'\xF2\xA8\x9C\xAE',  # 򨜮
+		$'\xF2\xAD\xA4\x9C',  # 򭤜
+		$'\xF3\x8E\x81\xB4',  # 󎁴
+		$'\xF3\x9E\xBE\x9C',  # 󞾜
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Alphabetic}]$/u,
 	$matches: [
-		$'\UB62A',  # 똪
-		$'\UC14B',  # 셋
-		$'\U14194',  # 𔆔
-		$'\U216B5',  # 𡚵
-		$'\U22014',  # 𢀔
-		$'\U262AC',  # 𦊬
-		$'\U26E75',  # 𦹵
-		$'\U2B94A',  # 𫥊
-		$'\U2E04D',  # 𮁍
-		$'\U3E16E',  # 𾅮
+		$'\xEB\x98\xAA',  # 똪
+		$'\xEC\x85\x8B',  # 셋
+		$'\xF0\x94\x86\x94',  # 𔆔
+		$'\xF0\xA1\x9A\xB5',  # 𡚵
+		$'\xF0\xA2\x80\x94',  # 𢀔
+		$'\xF0\xA6\x8A\xAC',  # 𦊬
+		$'\xF0\xA6\xB9\xB5',  # 𦹵
+		$'\xF0\xAB\xA5\x8A',  # 𫥊
+		$'\xF0\xAE\x81\x8D',  # 𮁍
+		$'\xF0\xBE\x85\xAE',  # 𾅮
 	],
 	$noMatches: [
-		$'\U61134',  # 񡄴
-		$'\U65375',  # 񥍵
-		$'\U7EB96',  # 񾮖
-		$'\U9B14E',  # 򛅎
-		$'\U9E915',  # 򞤕
-		$'\UB7578',  # 򷕸
-		$'\UBBB9E',  # 򻮞
-		$'\UD7844',  # 󗡄
-		$'\UE606C',  # 󦁬
-		$'\U106062',  # 􆁢
+		$'\xF1\xA1\x84\xB4',  # 񡄴
+		$'\xF1\xA5\x8D\xB5',  # 񥍵
+		$'\xF1\xBE\xAE\x96',  # 񾮖
+		$'\xF2\x9B\x85\x8E',  # 򛅎
+		$'\xF2\x9E\xA4\x95',  # 򞤕
+		$'\xF2\xB7\x95\xB8',  # 򷕸
+		$'\xF2\xBB\xAE\x9E',  # 򻮞
+		$'\xF3\x97\xA1\x84',  # 󗡄
+		$'\xF3\xA6\x81\xAC',  # 󦁬
+		$'\xF4\x86\x81\xA2',  # 􆁢
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Alpha}]$/u,
 	$matches: [
-		$'\UB62A',  # 똪
-		$'\UC14B',  # 셋
-		$'\U14194',  # 𔆔
-		$'\U216B5',  # 𡚵
-		$'\U22014',  # 𢀔
-		$'\U262AC',  # 𦊬
-		$'\U26E75',  # 𦹵
-		$'\U2B94A',  # 𫥊
-		$'\U2E04D',  # 𮁍
-		$'\U3E16E',  # 𾅮
+		$'\xEB\x98\xAA',  # 똪
+		$'\xEC\x85\x8B',  # 셋
+		$'\xF0\x94\x86\x94',  # 𔆔
+		$'\xF0\xA1\x9A\xB5',  # 𡚵
+		$'\xF0\xA2\x80\x94',  # 𢀔
+		$'\xF0\xA6\x8A\xAC',  # 𦊬
+		$'\xF0\xA6\xB9\xB5',  # 𦹵
+		$'\xF0\xAB\xA5\x8A',  # 𫥊
+		$'\xF0\xAE\x81\x8D',  # 𮁍
+		$'\xF0\xBE\x85\xAE',  # 𾅮
 	],
 	$noMatches: [
-		$'\U61134',  # 񡄴
-		$'\U65375',  # 񥍵
-		$'\U7EB96',  # 񾮖
-		$'\U9B14E',  # 򛅎
-		$'\U9E915',  # 򞤕
-		$'\UB7578',  # 򷕸
-		$'\UBBB9E',  # 򻮞
-		$'\UD7844',  # 󗡄
-		$'\UE606C',  # 󦁬
-		$'\U106062',  # 􆁢
+		$'\xF1\xA1\x84\xB4',  # 񡄴
+		$'\xF1\xA5\x8D\xB5',  # 񥍵
+		$'\xF1\xBE\xAE\x96',  # 񾮖
+		$'\xF2\x9B\x85\x8E',  # 򛅎
+		$'\xF2\x9E\xA4\x95',  # 򞤕
+		$'\xF2\xB7\x95\xB8',  # 򷕸
+		$'\xF2\xBB\xAE\x9E',  # 򻮞
+		$'\xF3\x97\xA1\x84',  # 󗡄
+		$'\xF3\xA6\x81\xAC',  # 󦁬
+		$'\xF4\x86\x81\xA2',  # 􆁢
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Any}]$/u,
 	$matches: [
-		$'\U43AFD',  # 񃫽
-		$'\U4885F',  # 񈡟
-		$'\U66512',  # 񦔒
-		$'\U87704',  # 򇜄
-		$'\U8B82A',  # 򋠪
-		$'\UA8725',  # 򨜥
-		$'\UAD914',  # 򭤔
-		$'\UCE06F',  # 󎁯
-		$'\UDEF98',  # 󞾘
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAB\xBD',  # 񃫽
+		$'\xF1\x88\xA1\x9F',  # 񈡟
+		$'\xF1\xA6\x94\x92',  # 񦔒
+		$'\xF2\x87\x9C\x84',  # 򇜄
+		$'\xF2\x8B\xA0\xAA',  # 򋠪
+		$'\xF2\xA8\x9C\xA5',  # 򨜥
+		$'\xF2\xAD\xA4\x94',  # 򭤔
+		$'\xF3\x8E\x81\xAF',  # 󎁯
+		$'\xF3\x9E\xBE\x98',  # 󞾘
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 	$noMatches: new [String](),
 )
 $assertRegex(
 	$pattern: $/^[\p{Assigned}]$/u,
 	$matches: [
-		$'\U16D47',  # 𖵇
-		$'\U18452',  # 𘑒
-		$'\U2590C',  # 𥤌
-		$'\U2EDD6',  # 𮷖
-		$'\U30F9F',  # 𰾟
-		$'\UF2F6A',  # 󲽪
-		$'\UF4663',  # 󴙣
-		$'\UFD802',  # 󽠂
-		$'\U10240D',  # 􂐍
-		$'\U10CBB7',  # 􌮷
+		$'\xF0\x96\xB5\x87',  # 𖵇
+		$'\xF0\x98\x91\x92',  # 𘑒
+		$'\xF0\xA5\xA4\x8C',  # 𥤌
+		$'\xF0\xAE\xB7\x96',  # 𮷖
+		$'\xF0\xB0\xBE\x9F',  # 𰾟
+		$'\xF3\xB2\xBD\xAA',  # 󲽪
+		$'\xF3\xB4\x99\xA3',  # 󴙣
+		$'\xF3\xBD\xA0\x82',  # 󽠂
+		$'\xF4\x82\x90\x8D',  # 􂐍
+		$'\xF4\x8C\xAE\xB7',  # 􌮷
 	],
 	$noMatches: [
-		$'\U5CE4B',  # 񜹋
-		$'\U605FB',  # 񠗻
-		$'\U75D04',  # 񵴄
-		$'\U8DA5E',  # 򍩞
-		$'\U90940',  # 򐥀
-		$'\UA566A',  # 򥙪
-		$'\UA9160',  # 򩅠
-		$'\UC071B',  # 󀜛
-		$'\UCCA3C',  # 󌨼
-		$'\UE79DB',  # 󧧛
+		$'\xF1\x9C\xB9\x8B',  # 񜹋
+		$'\xF1\xA0\x97\xBB',  # 񠗻
+		$'\xF1\xB5\xB4\x84',  # 񵴄
+		$'\xF2\x8D\xA9\x9E',  # 򍩞
+		$'\xF2\x90\xA5\x80',  # 򐥀
+		$'\xF2\xA5\x99\xAA',  # 򥙪
+		$'\xF2\xA9\x85\xA0',  # 򩅠
+		$'\xF3\x80\x9C\x9B',  # 󀜛
+		$'\xF3\x8C\xA8\xBC',  # 󌨼
+		$'\xF3\xA7\xA7\x9B',  # 󧧛
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Bidi_Control}]$/u,
 	$matches: [
-		$'\U061C',  # ؜
-		$'\U200E',  # ‎
-		$'\U200F',  # ‏
-		$'\U202A',  # ‪
-		$'\U202C',  # ‬
-		$'\U202D',  # ‭
-		$'\U2066',  # ⁦
-		$'\U2067',  # ⁧
-		$'\U2068',  # ⁨
-		$'\U2069',  # ⁩
+		$'\xD8\x9C',  # ؜
+		$'\xE2\x80\x8E',  # ‎
+		$'\xE2\x80\x8F',  # ‏
+		$'\xE2\x80\xAA',  # ‪
+		$'\xE2\x80\xAC',  # ‬
+		$'\xE2\x80\xAD',  # ‭
+		$'\xE2\x81\xA6',  # ⁦
+		$'\xE2\x81\xA7',  # ⁧
+		$'\xE2\x81\xA8',  # ⁨
+		$'\xE2\x81\xA9',  # ⁩
 	],
 	$noMatches: [
-		$'\U43B06',  # 񃬆
-		$'\U48868',  # 񈡨
-		$'\U66519',  # 񦔙
-		$'\U8770A',  # 򇜊
-		$'\U8B830',  # 򋠰
-		$'\UA872A',  # 򨜪
-		$'\UAD919',  # 򭤙
-		$'\UCE072',  # 󎁲
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x86',  # 񃬆
+		$'\xF1\x88\xA1\xA8',  # 񈡨
+		$'\xF1\xA6\x94\x99',  # 񦔙
+		$'\xF2\x87\x9C\x8A',  # 򇜊
+		$'\xF2\x8B\xA0\xB0',  # 򋠰
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x99',  # 򭤙
+		$'\xF3\x8E\x81\xB2',  # 󎁲
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Bidi_C}]$/u,
 	$matches: [
-		$'\U061C',  # ؜
-		$'\U200E',  # ‎
-		$'\U200F',  # ‏
-		$'\U202A',  # ‪
-		$'\U202C',  # ‬
-		$'\U202D',  # ‭
-		$'\U2066',  # ⁦
-		$'\U2067',  # ⁧
-		$'\U2068',  # ⁨
-		$'\U2069',  # ⁩
+		$'\xD8\x9C',  # ؜
+		$'\xE2\x80\x8E',  # ‎
+		$'\xE2\x80\x8F',  # ‏
+		$'\xE2\x80\xAA',  # ‪
+		$'\xE2\x80\xAC',  # ‬
+		$'\xE2\x80\xAD',  # ‭
+		$'\xE2\x81\xA6',  # ⁦
+		$'\xE2\x81\xA7',  # ⁧
+		$'\xE2\x81\xA8',  # ⁨
+		$'\xE2\x81\xA9',  # ⁩
 	],
 	$noMatches: [
-		$'\U43B06',  # 񃬆
-		$'\U48868',  # 񈡨
-		$'\U66519',  # 񦔙
-		$'\U8770A',  # 򇜊
-		$'\U8B830',  # 򋠰
-		$'\UA872A',  # 򨜪
-		$'\UAD919',  # 򭤙
-		$'\UCE072',  # 󎁲
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x86',  # 񃬆
+		$'\xF1\x88\xA1\xA8',  # 񈡨
+		$'\xF1\xA6\x94\x99',  # 񦔙
+		$'\xF2\x87\x9C\x8A',  # 򇜊
+		$'\xF2\x8B\xA0\xB0',  # 򋠰
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x99',  # 򭤙
+		$'\xF3\x8E\x81\xB2',  # 󎁲
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Bidi_Mirrored}]$/u,
 	$matches: [
-		$'\U22B1',  # ⊱
-		$'\U22C9',  # ⋉
-		$'\U2770',  # ❰
-		$'\U29A6',  # ⦦
-		$'\U29AF',  # ⦯
-		$'\U2A29',  # ⨩
-		$'\U2A58',  # ⩘
-		$'\U2AB5',  # ⪵
-		$'\U2AE2',  # ⫢
-		$'\UFF5B',  # ｛
+		$'\xE2\x8A\xB1',  # ⊱
+		$'\xE2\x8B\x89',  # ⋉
+		$'\xE2\x9D\xB0',  # ❰
+		$'\xE2\xA6\xA6',  # ⦦
+		$'\xE2\xA6\xAF',  # ⦯
+		$'\xE2\xA8\xA9',  # ⨩
+		$'\xE2\xA9\x98',  # ⩘
+		$'\xE2\xAA\xB5',  # ⪵
+		$'\xE2\xAB\xA2',  # ⫢
+		$'\xEF\xBD\x9B',  # ｛
 	],
 	$noMatches: [
-		$'\U43CA9',  # 񃲩
-		$'\U48A01',  # 񈨁
-		$'\U66675',  # 񦙵
-		$'\U87822',  # 򇠢
-		$'\U8B940',  # 򋥀
-		$'\UA87FE',  # 򨟾
-		$'\UAD9E3',  # 򭧣
-		$'\UCE0F9',  # 󎃹
-		$'\UDEFFF',  # 󞿿
-		$'\U1045A9',  # 􄖩
+		$'\xF1\x83\xB2\xA9',  # 񃲩
+		$'\xF1\x88\xA8\x81',  # 񈨁
+		$'\xF1\xA6\x99\xB5',  # 񦙵
+		$'\xF2\x87\xA0\xA2',  # 򇠢
+		$'\xF2\x8B\xA5\x80',  # 򋥀
+		$'\xF2\xA8\x9F\xBE',  # 򨟾
+		$'\xF2\xAD\xA7\xA3',  # 򭧣
+		$'\xF3\x8E\x83\xB9',  # 󎃹
+		$'\xF3\x9E\xBF\xBF',  # 󞿿
+		$'\xF4\x84\x96\xA9',  # 􄖩
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Bidi_M}]$/u,
 	$matches: [
-		$'\U22B1',  # ⊱
-		$'\U22C9',  # ⋉
-		$'\U2770',  # ❰
-		$'\U29A6',  # ⦦
-		$'\U29AF',  # ⦯
-		$'\U2A29',  # ⨩
-		$'\U2A58',  # ⩘
-		$'\U2AB5',  # ⪵
-		$'\U2AE2',  # ⫢
-		$'\UFF5B',  # ｛
+		$'\xE2\x8A\xB1',  # ⊱
+		$'\xE2\x8B\x89',  # ⋉
+		$'\xE2\x9D\xB0',  # ❰
+		$'\xE2\xA6\xA6',  # ⦦
+		$'\xE2\xA6\xAF',  # ⦯
+		$'\xE2\xA8\xA9',  # ⨩
+		$'\xE2\xA9\x98',  # ⩘
+		$'\xE2\xAA\xB5',  # ⪵
+		$'\xE2\xAB\xA2',  # ⫢
+		$'\xEF\xBD\x9B',  # ｛
 	],
 	$noMatches: [
-		$'\U43CA9',  # 񃲩
-		$'\U48A01',  # 񈨁
-		$'\U66675',  # 񦙵
-		$'\U87822',  # 򇠢
-		$'\U8B940',  # 򋥀
-		$'\UA87FE',  # 򨟾
-		$'\UAD9E3',  # 򭧣
-		$'\UCE0F9',  # 󎃹
-		$'\UDEFFF',  # 󞿿
-		$'\U1045A9',  # 􄖩
+		$'\xF1\x83\xB2\xA9',  # 񃲩
+		$'\xF1\x88\xA8\x81',  # 񈨁
+		$'\xF1\xA6\x99\xB5',  # 񦙵
+		$'\xF2\x87\xA0\xA2',  # 򇠢
+		$'\xF2\x8B\xA5\x80',  # 򋥀
+		$'\xF2\xA8\x9F\xBE',  # 򨟾
+		$'\xF2\xAD\xA7\xA3',  # 򭧣
+		$'\xF3\x8E\x83\xB9',  # 󎃹
+		$'\xF3\x9E\xBF\xBF',  # 󞿿
+		$'\xF4\x84\x96\xA9',  # 􄖩
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Case_Ignorable}]$/u,
 	$matches: [
-		$'\U0FC6',  # ࿆
-		$'\U17C6',  # ំ
-		$'\U1DC4',  # ᷄
-		$'\UAA2D',  # ꨭ
-		$'\UFBB8',  # ﮸
-		$'\U1143B',  # 𑐻
-		$'\U11724',  # 𑜤
-		$'\U1D169',  # 𝅩
-		$'\U1DFE1',  # 𝿡
-		$'\UE0174',  # 󠅴
+		$'\xE0\xBF\x86',  # ࿆
+		$'\xE1\x9F\x86',  # ំ
+		$'\xE1\xB7\x84',  # ᷄
+		$'\xEA\xA8\xAD',  # ꨭ
+		$'\xEF\xAE\xB8',  # ﮸
+		$'\xF0\x91\x90\xBB',  # 𑐻
+		$'\xF0\x91\x9C\xA4',  # 𑜤
+		$'\xF0\x9D\x85\xA9',  # 𝅩
+		$'\xF0\x9D\xBF\xA1',  # 𝿡
+		$'\xF3\xA0\x85\xB4',  # 󠅴
 	],
 	$noMatches: [
-		$'\U44227',  # 񄈧
-		$'\U48F56',  # 񈽖
-		$'\U66ACB',  # 񦫋
-		$'\U87B5E',  # 򇭞
-		$'\U8BC59',  # 򋱙
-		$'\UA8A21',  # 򨨡
-		$'\UADBD9',  # 򭯙
-		$'\UCE1DB',  # 󎇛
-		$'\UDF050',  # 󟁐
-		$'\U10460C',  # 􄘌
+		$'\xF1\x84\x88\xA7',  # 񄈧
+		$'\xF1\x88\xBD\x96',  # 񈽖
+		$'\xF1\xA6\xAB\x8B',  # 񦫋
+		$'\xF2\x87\xAD\x9E',  # 򇭞
+		$'\xF2\x8B\xB1\x99',  # 򋱙
+		$'\xF2\xA8\xA8\xA1',  # 򨨡
+		$'\xF2\xAD\xAF\x99',  # 򭯙
+		$'\xF3\x8E\x87\x9B',  # 󎇛
+		$'\xF3\x9F\x81\x90',  # 󟁐
+		$'\xF4\x84\x98\x8C',  # 􄘌
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{CI}]$/u,
 	$matches: [
-		$'\U0FC6',  # ࿆
-		$'\U17C6',  # ំ
-		$'\U1DC4',  # ᷄
-		$'\UAA2D',  # ꨭ
-		$'\UFBB8',  # ﮸
-		$'\U1143B',  # 𑐻
-		$'\U11724',  # 𑜤
-		$'\U1D169',  # 𝅩
-		$'\U1DFE1',  # 𝿡
-		$'\UE0174',  # 󠅴
+		$'\xE0\xBF\x86',  # ࿆
+		$'\xE1\x9F\x86',  # ំ
+		$'\xE1\xB7\x84',  # ᷄
+		$'\xEA\xA8\xAD',  # ꨭ
+		$'\xEF\xAE\xB8',  # ﮸
+		$'\xF0\x91\x90\xBB',  # 𑐻
+		$'\xF0\x91\x9C\xA4',  # 𑜤
+		$'\xF0\x9D\x85\xA9',  # 𝅩
+		$'\xF0\x9D\xBF\xA1',  # 𝿡
+		$'\xF3\xA0\x85\xB4',  # 󠅴
 	],
 	$noMatches: [
-		$'\U44227',  # 񄈧
-		$'\U48F56',  # 񈽖
-		$'\U66ACB',  # 񦫋
-		$'\U87B5E',  # 򇭞
-		$'\U8BC59',  # 򋱙
-		$'\UA8A21',  # 򨨡
-		$'\UADBD9',  # 򭯙
-		$'\UCE1DB',  # 󎇛
-		$'\UDF050',  # 󟁐
-		$'\U10460C',  # 􄘌
+		$'\xF1\x84\x88\xA7',  # 񄈧
+		$'\xF1\x88\xBD\x96',  # 񈽖
+		$'\xF1\xA6\xAB\x8B',  # 񦫋
+		$'\xF2\x87\xAD\x9E',  # 򇭞
+		$'\xF2\x8B\xB1\x99',  # 򋱙
+		$'\xF2\xA8\xA8\xA1',  # 򨨡
+		$'\xF2\xAD\xAF\x99',  # 򭯙
+		$'\xF3\x8E\x87\x9B',  # 󎇛
+		$'\xF3\x9F\x81\x90',  # 󟁐
+		$'\xF4\x84\x98\x8C',  # 􄘌
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Cased}]$/u,
 	$matches: [
-		$'\U13C9',  # Ꮙ
-		$'\U1CA8',  # Შ
-		$'\U1F3B',  # Ἳ
-		$'\UA640',  # Ꙁ
-		$'\UA69A',  # Ꚛ
-		$'\U104CD',  # 𐓍
-		$'\U105A5',  # 𐖥
-		$'\U1D4AF',  # 𝒯
-		$'\U1D5E9',  # 𝗩
-		$'\U1E032',  # 𞀲
+		$'\xE1\x8F\x89',  # Ꮙ
+		$'\xE1\xB2\xA8',  # Შ
+		$'\xE1\xBC\xBB',  # Ἳ
+		$'\xEA\x99\x80',  # Ꙁ
+		$'\xEA\x9A\x9A',  # Ꚛ
+		$'\xF0\x90\x93\x8D',  # 𐓍
+		$'\xF0\x90\x96\xA5',  # 𐖥
+		$'\xF0\x9D\x92\xAF',  # 𝒯
+		$'\xF0\x9D\x97\xA9',  # 𝗩
+		$'\xF0\x9E\x80\xB2',  # 𞀲
 	],
 	$noMatches: [
-		$'\U44910',  # 񄤐
-		$'\U4961D',  # 񉘝
-		$'\U670C2',  # 񧃂
-		$'\U8806C',  # 򈁬
-		$'\U8C14B',  # 򌅋
-		$'\UA8E48',  # 򨹈
-		$'\UADFDC',  # 򭿜
-		$'\UCE4FA',  # 󎓺
-		$'\UDF2F9',  # 󟋹
-		$'\U10465E',  # 􄙞
+		$'\xF1\x84\xA4\x90',  # 񄤐
+		$'\xF1\x89\x98\x9D',  # 񉘝
+		$'\xF1\xA7\x83\x82',  # 񧃂
+		$'\xF2\x88\x81\xAC',  # 򈁬
+		$'\xF2\x8C\x85\x8B',  # 򌅋
+		$'\xF2\xA8\xB9\x88',  # 򨹈
+		$'\xF2\xAD\xBF\x9C',  # 򭿜
+		$'\xF3\x8E\x93\xBA',  # 󎓺
+		$'\xF3\x9F\x8B\xB9',  # 󟋹
+		$'\xF4\x84\x99\x9E',  # 􄙞
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Changes_When_Casefolded}]$/u,
 	$matches: [
-		$'\U04C9',  # Ӊ
-		$'\U0502',  # Ԃ
-		$'\U1E14',  # Ḕ
-		$'\U1F9C',  # ᾜ
-		$'\U1FB8',  # Ᾰ
-		$'\U2CB4',  # Ⲵ
-		$'\UA646',  # Ꙇ
-		$'\UABAA',  # ꮪ
-		$'\U10426',  # 𐐦
-		$'\U16EA8',  # 𖺨
+		$'\xD3\x89',  # Ӊ
+		$'\xD4\x82',  # Ԃ
+		$'\xE1\xB8\x94',  # Ḕ
+		$'\xE1\xBE\x9C',  # ᾜ
+		$'\xE1\xBE\xB8',  # Ᾰ
+		$'\xE2\xB2\xB4',  # Ⲵ
+		$'\xEA\x99\x86',  # Ꙇ
+		$'\xEA\xAE\xAA',  # ꮪ
+		$'\xF0\x90\x90\xA6',  # 𐐦
+		$'\xF0\x96\xBA\xA8',  # 𖺨
 	],
 	$noMatches: [
-		$'\U43FA1',  # 񃾡
-		$'\U48CE7',  # 񈳧
-		$'\U668EC',  # 񦣬
-		$'\U87A1E',  # 򇨞
-		$'\U8BB2D',  # 򋬭
-		$'\UA8980',  # 򨦀
-		$'\UADB51',  # 򭭑
-		$'\UCE1EE',  # 󎇮
-		$'\UDF0B5',  # 󟂵
-		$'\U1045D4',  # 􄗔
+		$'\xF1\x83\xBE\xA1',  # 񃾡
+		$'\xF1\x88\xB3\xA7',  # 񈳧
+		$'\xF1\xA6\xA3\xAC',  # 񦣬
+		$'\xF2\x87\xA8\x9E',  # 򇨞
+		$'\xF2\x8B\xAC\xAD',  # 򋬭
+		$'\xF2\xA8\xA6\x80',  # 򨦀
+		$'\xF2\xAD\xAD\x91',  # 򭭑
+		$'\xF3\x8E\x87\xAE',  # 󎇮
+		$'\xF3\x9F\x82\xB5',  # 󟂵
+		$'\xF4\x84\x97\x94',  # 􄗔
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{CWCF}]$/u,
 	$matches: [
-		$'\U04C9',  # Ӊ
-		$'\U0502',  # Ԃ
-		$'\U1E14',  # Ḕ
-		$'\U1F9C',  # ᾜ
-		$'\U1FB8',  # Ᾰ
-		$'\U2CB4',  # Ⲵ
-		$'\UA646',  # Ꙇ
-		$'\UABAA',  # ꮪ
-		$'\U10426',  # 𐐦
-		$'\U16EA8',  # 𖺨
+		$'\xD3\x89',  # Ӊ
+		$'\xD4\x82',  # Ԃ
+		$'\xE1\xB8\x94',  # Ḕ
+		$'\xE1\xBE\x9C',  # ᾜ
+		$'\xE1\xBE\xB8',  # Ᾰ
+		$'\xE2\xB2\xB4',  # Ⲵ
+		$'\xEA\x99\x86',  # Ꙇ
+		$'\xEA\xAE\xAA',  # ꮪ
+		$'\xF0\x90\x90\xA6',  # 𐐦
+		$'\xF0\x96\xBA\xA8',  # 𖺨
 	],
 	$noMatches: [
-		$'\U43FA1',  # 񃾡
-		$'\U48CE7',  # 񈳧
-		$'\U668EC',  # 񦣬
-		$'\U87A1E',  # 򇨞
-		$'\U8BB2D',  # 򋬭
-		$'\UA8980',  # 򨦀
-		$'\UADB51',  # 򭭑
-		$'\UCE1EE',  # 󎇮
-		$'\UDF0B5',  # 󟂵
-		$'\U1045D4',  # 􄗔
+		$'\xF1\x83\xBE\xA1',  # 񃾡
+		$'\xF1\x88\xB3\xA7',  # 񈳧
+		$'\xF1\xA6\xA3\xAC',  # 񦣬
+		$'\xF2\x87\xA8\x9E',  # 򇨞
+		$'\xF2\x8B\xAC\xAD',  # 򋬭
+		$'\xF2\xA8\xA6\x80',  # 򨦀
+		$'\xF2\xAD\xAD\x91',  # 򭭑
+		$'\xF3\x8E\x87\xAE',  # 󎇮
+		$'\xF3\x9F\x82\xB5',  # 󟂵
+		$'\xF4\x84\x97\x94',  # 􄗔
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Changes_When_Casemapped}]$/u,
 	$matches: [
-		$'\U04B0',  # Ұ
-		$'\U04E7',  # ӧ
-		$'\U1C89',  # Ᲊ
-		$'\U1F4D',  # Ὅ
-		$'\U1F83',  # ᾃ
-		$'\U2C91',  # ⲑ
-		$'\U2CCB',  # ⳋ
-		$'\UAB9C',  # ꮜ
-		$'\U104BC',  # 𐒼
-		$'\U16EB3',  # 𖺳
+		$'\xD2\xB0',  # Ұ
+		$'\xD3\xA7',  # ӧ
+		$'\xE1\xB2\x89',  # Ᲊ
+		$'\xE1\xBD\x8D',  # Ὅ
+		$'\xE1\xBE\x83',  # ᾃ
+		$'\xE2\xB2\x91',  # ⲑ
+		$'\xE2\xB3\x8B',  # ⳋ
+		$'\xEA\xAE\x9C',  # ꮜ
+		$'\xF0\x90\x92\xBC',  # 𐒼
+		$'\xF0\x96\xBA\xB3',  # 𖺳
 	],
 	$noMatches: [
-		$'\U44405',  # 񄐅
-		$'\U49130',  # 񉄰
-		$'\U66C92',  # 񦲒
-		$'\U87D0D',  # 򇴍
-		$'\U8BE05',  # 򋸅
-		$'\UA8BB9',  # 򨮹
-		$'\UADD6E',  # 򭵮
-		$'\UCE359',  # 󎍙
-		$'\UDF1C3',  # 󟇃
-		$'\U104615',  # 􄘕
+		$'\xF1\x84\x90\x85',  # 񄐅
+		$'\xF1\x89\x84\xB0',  # 񉄰
+		$'\xF1\xA6\xB2\x92',  # 񦲒
+		$'\xF2\x87\xB4\x8D',  # 򇴍
+		$'\xF2\x8B\xB8\x85',  # 򋸅
+		$'\xF2\xA8\xAE\xB9',  # 򨮹
+		$'\xF2\xAD\xB5\xAE',  # 򭵮
+		$'\xF3\x8E\x8D\x99',  # 󎍙
+		$'\xF3\x9F\x87\x83',  # 󟇃
+		$'\xF4\x84\x98\x95',  # 􄘕
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{CWCM}]$/u,
 	$matches: [
-		$'\U04B0',  # Ұ
-		$'\U04E7',  # ӧ
-		$'\U1C89',  # Ᲊ
-		$'\U1F4D',  # Ὅ
-		$'\U1F83',  # ᾃ
-		$'\U2C91',  # ⲑ
-		$'\U2CCB',  # ⳋ
-		$'\UAB9C',  # ꮜ
-		$'\U104BC',  # 𐒼
-		$'\U16EB3',  # 𖺳
+		$'\xD2\xB0',  # Ұ
+		$'\xD3\xA7',  # ӧ
+		$'\xE1\xB2\x89',  # Ᲊ
+		$'\xE1\xBD\x8D',  # Ὅ
+		$'\xE1\xBE\x83',  # ᾃ
+		$'\xE2\xB2\x91',  # ⲑ
+		$'\xE2\xB3\x8B',  # ⳋ
+		$'\xEA\xAE\x9C',  # ꮜ
+		$'\xF0\x90\x92\xBC',  # 𐒼
+		$'\xF0\x96\xBA\xB3',  # 𖺳
 	],
 	$noMatches: [
-		$'\U44405',  # 񄐅
-		$'\U49130',  # 񉄰
-		$'\U66C92',  # 񦲒
-		$'\U87D0D',  # 򇴍
-		$'\U8BE05',  # 򋸅
-		$'\UA8BB9',  # 򨮹
-		$'\UADD6E',  # 򭵮
-		$'\UCE359',  # 󎍙
-		$'\UDF1C3',  # 󟇃
-		$'\U104615',  # 􄘕
+		$'\xF1\x84\x90\x85',  # 񄐅
+		$'\xF1\x89\x84\xB0',  # 񉄰
+		$'\xF1\xA6\xB2\x92',  # 񦲒
+		$'\xF2\x87\xB4\x8D',  # 򇴍
+		$'\xF2\x8B\xB8\x85',  # 򋸅
+		$'\xF2\xA8\xAE\xB9',  # 򨮹
+		$'\xF2\xAD\xB5\xAE',  # 򭵮
+		$'\xF3\x8E\x8D\x99',  # 󎍙
+		$'\xF3\x9F\x87\x83',  # 󟇃
+		$'\xF4\x84\x98\x95',  # 􄘕
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Changes_When_Lowercased}]$/u,
 	$matches: [
-		$'\U04C0',  # Ӏ
-		$'\U04F6',  # Ӷ
-		$'\U13DA',  # Ꮪ
-		$'\U1EE0',  # Ỡ
-		$'\U1F0F',  # Ἇ
-		$'\U2C18',  # Ⱈ
-		$'\U2C69',  # Ⱪ
-		$'\UA7C7',  # Ꟈ
-		$'\U104BB',  # 𐒻
-		$'\U16EAA',  # 𖺪
+		$'\xD3\x80',  # Ӏ
+		$'\xD3\xB6',  # Ӷ
+		$'\xE1\x8F\x9A',  # Ꮪ
+		$'\xE1\xBB\xA0',  # Ỡ
+		$'\xE1\xBC\x8F',  # Ἇ
+		$'\xE2\xB0\x98',  # Ⱈ
+		$'\xE2\xB1\xA9',  # Ⱪ
+		$'\xEA\x9F\x87',  # Ꟈ
+		$'\xF0\x90\x92\xBB',  # 𐒻
+		$'\xF0\x96\xBA\xAA',  # 𖺪
 	],
 	$noMatches: [
-		$'\U43F6A',  # 񃽪
-		$'\U48CB1',  # 񈲱
-		$'\U668BE',  # 񦢾
-		$'\U879F9',  # 򇧹
-		$'\U8BB09',  # 򋬉
-		$'\UA8964',  # 򨥤
-		$'\UADB36',  # 򭬶
-		$'\UCE1DC',  # 󎇜
-		$'\UDF0A8',  # 󟂨
-		$'\U1045D1',  # 􄗑
+		$'\xF1\x83\xBD\xAA',  # 񃽪
+		$'\xF1\x88\xB2\xB1',  # 񈲱
+		$'\xF1\xA6\xA2\xBE',  # 񦢾
+		$'\xF2\x87\xA7\xB9',  # 򇧹
+		$'\xF2\x8B\xAC\x89',  # 򋬉
+		$'\xF2\xA8\xA5\xA4',  # 򨥤
+		$'\xF2\xAD\xAC\xB6',  # 򭬶
+		$'\xF3\x8E\x87\x9C',  # 󎇜
+		$'\xF3\x9F\x82\xA8',  # 󟂨
+		$'\xF4\x84\x97\x91',  # 􄗑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{CWL}]$/u,
 	$matches: [
-		$'\U04C0',  # Ӏ
-		$'\U04F6',  # Ӷ
-		$'\U13DA',  # Ꮪ
-		$'\U1EE0',  # Ỡ
-		$'\U1F0F',  # Ἇ
-		$'\U2C18',  # Ⱈ
-		$'\U2C69',  # Ⱪ
-		$'\UA7C7',  # Ꟈ
-		$'\U104BB',  # 𐒻
-		$'\U16EAA',  # 𖺪
+		$'\xD3\x80',  # Ӏ
+		$'\xD3\xB6',  # Ӷ
+		$'\xE1\x8F\x9A',  # Ꮪ
+		$'\xE1\xBB\xA0',  # Ỡ
+		$'\xE1\xBC\x8F',  # Ἇ
+		$'\xE2\xB0\x98',  # Ⱈ
+		$'\xE2\xB1\xA9',  # Ⱪ
+		$'\xEA\x9F\x87',  # Ꟈ
+		$'\xF0\x90\x92\xBB',  # 𐒻
+		$'\xF0\x96\xBA\xAA',  # 𖺪
 	],
 	$noMatches: [
-		$'\U43F6A',  # 񃽪
-		$'\U48CB1',  # 񈲱
-		$'\U668BE',  # 񦢾
-		$'\U879F9',  # 򇧹
-		$'\U8BB09',  # 򋬉
-		$'\UA8964',  # 򨥤
-		$'\UADB36',  # 򭬶
-		$'\UCE1DC',  # 󎇜
-		$'\UDF0A8',  # 󟂨
-		$'\U1045D1',  # 􄗑
+		$'\xF1\x83\xBD\xAA',  # 񃽪
+		$'\xF1\x88\xB2\xB1',  # 񈲱
+		$'\xF1\xA6\xA2\xBE',  # 񦢾
+		$'\xF2\x87\xA7\xB9',  # 򇧹
+		$'\xF2\x8B\xAC\x89',  # 򋬉
+		$'\xF2\xA8\xA5\xA4',  # 򨥤
+		$'\xF2\xAD\xAC\xB6',  # 򭬶
+		$'\xF3\x8E\x87\x9C',  # 󎇜
+		$'\xF3\x9F\x82\xA8',  # 󟂨
+		$'\xF4\x84\x97\x91',  # 􄗑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Changes_When_NFKC_Casefolded}]$/u,
 	$matches: [
-		$'\UF922',  # 濫
-		$'\UF9E0',  # 易
-		$'\UFF3F',  # ＿
-		$'\U1D6F1',  # 𝛱
-		$'\U1D791',  # 𝞑
-		$'\UE0021',  # 󠀡
-		$'\UE00EA',  # 󠃪
-		$'\UE05E3',  # 󠗣
-		$'\UE087C',  # 󠡼
-		$'\UE0E36',  # 󠸶
+		$'\xEF\xA4\xA2',  # 濫
+		$'\xEF\xA7\xA0',  # 易
+		$'\xEF\xBC\xBF',  # ＿
+		$'\xF0\x9D\x9B\xB1',  # 𝛱
+		$'\xF0\x9D\x9E\x91',  # 𝞑
+		$'\xF3\xA0\x80\xA1',  # 󠀡
+		$'\xF3\xA0\x83\xAA',  # 󠃪
+		$'\xF3\xA0\x97\xA3',  # 󠗣
+		$'\xF3\xA0\xA1\xBC',  # 󠡼
+		$'\xF3\xA0\xB8\xB6',  # 󠸶
 	],
 	$noMatches: [
-		$'\U44A4D',  # 񄩍
-		$'\U496F1',  # 񉛱
-		$'\U66F12',  # 񦼒
-		$'\U87BF2',  # 򇯲
-		$'\U8BC78',  # 򋱸
-		$'\UA8704',  # 򨜄
-		$'\UAD82A',  # 򭠪
-		$'\UCDA8B',  # 󍪋
-		$'\UDE71B',  # 󞜛
-		$'\U10475A',  # 􄝚
+		$'\xF1\x84\xA9\x8D',  # 񄩍
+		$'\xF1\x89\x9B\xB1',  # 񉛱
+		$'\xF1\xA6\xBC\x92',  # 񦼒
+		$'\xF2\x87\xAF\xB2',  # 򇯲
+		$'\xF2\x8B\xB1\xB8',  # 򋱸
+		$'\xF2\xA8\x9C\x84',  # 򨜄
+		$'\xF2\xAD\xA0\xAA',  # 򭠪
+		$'\xF3\x8D\xAA\x8B',  # 󍪋
+		$'\xF3\x9E\x9C\x9B',  # 󞜛
+		$'\xF4\x84\x9D\x9A',  # 􄝚
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{CWKCF}]$/u,
 	$matches: [
-		$'\UF922',  # 濫
-		$'\UF9E0',  # 易
-		$'\UFF3F',  # ＿
-		$'\U1D6F1',  # 𝛱
-		$'\U1D791',  # 𝞑
-		$'\UE0021',  # 󠀡
-		$'\UE00EA',  # 󠃪
-		$'\UE05E3',  # 󠗣
-		$'\UE087C',  # 󠡼
-		$'\UE0E36',  # 󠸶
+		$'\xEF\xA4\xA2',  # 濫
+		$'\xEF\xA7\xA0',  # 易
+		$'\xEF\xBC\xBF',  # ＿
+		$'\xF0\x9D\x9B\xB1',  # 𝛱
+		$'\xF0\x9D\x9E\x91',  # 𝞑
+		$'\xF3\xA0\x80\xA1',  # 󠀡
+		$'\xF3\xA0\x83\xAA',  # 󠃪
+		$'\xF3\xA0\x97\xA3',  # 󠗣
+		$'\xF3\xA0\xA1\xBC',  # 󠡼
+		$'\xF3\xA0\xB8\xB6',  # 󠸶
 	],
 	$noMatches: [
-		$'\U44A4D',  # 񄩍
-		$'\U496F1',  # 񉛱
-		$'\U66F12',  # 񦼒
-		$'\U87BF2',  # 򇯲
-		$'\U8BC78',  # 򋱸
-		$'\UA8704',  # 򨜄
-		$'\UAD82A',  # 򭠪
-		$'\UCDA8B',  # 󍪋
-		$'\UDE71B',  # 󞜛
-		$'\U10475A',  # 􄝚
+		$'\xF1\x84\xA9\x8D',  # 񄩍
+		$'\xF1\x89\x9B\xB1',  # 񉛱
+		$'\xF1\xA6\xBC\x92',  # 񦼒
+		$'\xF2\x87\xAF\xB2',  # 򇯲
+		$'\xF2\x8B\xB1\xB8',  # 򋱸
+		$'\xF2\xA8\x9C\x84',  # 򨜄
+		$'\xF2\xAD\xA0\xAA',  # 򭠪
+		$'\xF3\x8D\xAA\x8B',  # 󍪋
+		$'\xF3\x9E\x9C\x9B',  # 󞜛
+		$'\xF4\x84\x9D\x9A',  # 􄝚
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Changes_When_Titlecased}]$/u,
 	$matches: [
-		$'\U047D',  # ѽ
-		$'\U04BB',  # һ
-		$'\U1E65',  # ṥ
-		$'\U1FD6',  # ῖ
-		$'\U2177',  # ⅷ
-		$'\U2D12',  # ⴒ
-		$'\UA64F',  # ꙏ
-		$'\UABB7',  # ꮷ
-		$'\U104E0',  # 𐓠
-		$'\U16EC5',  # 𖻅
+		$'\xD1\xBD',  # ѽ
+		$'\xD2\xBB',  # һ
+		$'\xE1\xB9\xA5',  # ṥ
+		$'\xE1\xBF\x96',  # ῖ
+		$'\xE2\x85\xB7',  # ⅷ
+		$'\xE2\xB4\x92',  # ⴒ
+		$'\xEA\x99\x8F',  # ꙏ
+		$'\xEA\xAE\xB7',  # ꮷ
+		$'\xF0\x90\x93\xA0',  # 𐓠
+		$'\xF0\x96\xBB\x85',  # 𖻅
 	],
 	$noMatches: [
-		$'\U43F79',  # 񃽹
-		$'\U48CC0',  # 񈳀
-		$'\U668CB',  # 񦣋
-		$'\U87A03',  # 򇨃
-		$'\U8BB12',  # 򋬒
-		$'\UA896B',  # 򨥫
-		$'\UADB3D',  # 򭬽
-		$'\UCE1E1',  # 󎇡
-		$'\UDF0AC',  # 󟂬
-		$'\U1045D2',  # 􄗒
+		$'\xF1\x83\xBD\xB9',  # 񃽹
+		$'\xF1\x88\xB3\x80',  # 񈳀
+		$'\xF1\xA6\xA3\x8B',  # 񦣋
+		$'\xF2\x87\xA8\x83',  # 򇨃
+		$'\xF2\x8B\xAC\x92',  # 򋬒
+		$'\xF2\xA8\xA5\xAB',  # 򨥫
+		$'\xF2\xAD\xAC\xBD',  # 򭬽
+		$'\xF3\x8E\x87\xA1',  # 󎇡
+		$'\xF3\x9F\x82\xAC',  # 󟂬
+		$'\xF4\x84\x97\x92',  # 􄗒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{CWT}]$/u,
 	$matches: [
-		$'\U047D',  # ѽ
-		$'\U04BB',  # һ
-		$'\U1E65',  # ṥ
-		$'\U1FD6',  # ῖ
-		$'\U2177',  # ⅷ
-		$'\U2D12',  # ⴒ
-		$'\UA64F',  # ꙏ
-		$'\UABB7',  # ꮷ
-		$'\U104E0',  # 𐓠
-		$'\U16EC5',  # 𖻅
+		$'\xD1\xBD',  # ѽ
+		$'\xD2\xBB',  # һ
+		$'\xE1\xB9\xA5',  # ṥ
+		$'\xE1\xBF\x96',  # ῖ
+		$'\xE2\x85\xB7',  # ⅷ
+		$'\xE2\xB4\x92',  # ⴒ
+		$'\xEA\x99\x8F',  # ꙏ
+		$'\xEA\xAE\xB7',  # ꮷ
+		$'\xF0\x90\x93\xA0',  # 𐓠
+		$'\xF0\x96\xBB\x85',  # 𖻅
 	],
 	$noMatches: [
-		$'\U43F79',  # 񃽹
-		$'\U48CC0',  # 񈳀
-		$'\U668CB',  # 񦣋
-		$'\U87A03',  # 򇨃
-		$'\U8BB12',  # 򋬒
-		$'\UA896B',  # 򨥫
-		$'\UADB3D',  # 򭬽
-		$'\UCE1E1',  # 󎇡
-		$'\UDF0AC',  # 󟂬
-		$'\U1045D2',  # 􄗒
+		$'\xF1\x83\xBD\xB9',  # 񃽹
+		$'\xF1\x88\xB3\x80',  # 񈳀
+		$'\xF1\xA6\xA3\x8B',  # 񦣋
+		$'\xF2\x87\xA8\x83',  # 򇨃
+		$'\xF2\x8B\xAC\x92',  # 򋬒
+		$'\xF2\xA8\xA5\xAB',  # 򨥫
+		$'\xF2\xAD\xAC\xBD',  # 򭬽
+		$'\xF3\x8E\x87\xA1',  # 󎇡
+		$'\xF3\x9F\x82\xAC',  # 󟂬
+		$'\xF4\x84\x97\x92',  # 􄗒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Changes_When_Uppercased}]$/u,
 	$matches: [
-		$'\U04A9',  # ҩ
-		$'\U04E1',  # ӡ
-		$'\U1E41',  # ṁ
-		$'\U1FA0',  # ᾠ
-		$'\U1FBE',  # ι
-		$'\U2CD7',  # ⳗ
-		$'\U2D14',  # ⴔ
-		$'\UABA5',  # ꮥ
-		$'\U1044B',  # 𐑋
-		$'\U16EC2',  # 𖻂
+		$'\xD2\xA9',  # ҩ
+		$'\xD3\xA1',  # ӡ
+		$'\xE1\xB9\x81',  # ṁ
+		$'\xE1\xBE\xA0',  # ᾠ
+		$'\xE1\xBE\xBE',  # ι
+		$'\xE2\xB3\x97',  # ⳗ
+		$'\xE2\xB4\x94',  # ⴔ
+		$'\xEA\xAE\xA5',  # ꮥ
+		$'\xF0\x90\x91\x8B',  # 𐑋
+		$'\xF0\x96\xBB\x82',  # 𖻂
 	],
 	$noMatches: [
-		$'\U43FB0',  # 񃾰
-		$'\U48CF5',  # 񈳵
-		$'\U668F8',  # 񦣸
-		$'\U87A28',  # 򇨨
-		$'\U8BB36',  # 򋬶
-		$'\UA8987',  # 򨦇
-		$'\UADB58',  # 򭭘
-		$'\UCE1F3',  # 󎇳
-		$'\UDF0B9',  # 󟂹
-		$'\U1045D5',  # 􄗕
+		$'\xF1\x83\xBE\xB0',  # 񃾰
+		$'\xF1\x88\xB3\xB5',  # 񈳵
+		$'\xF1\xA6\xA3\xB8',  # 񦣸
+		$'\xF2\x87\xA8\xA8',  # 򇨨
+		$'\xF2\x8B\xAC\xB6',  # 򋬶
+		$'\xF2\xA8\xA6\x87',  # 򨦇
+		$'\xF2\xAD\xAD\x98',  # 򭭘
+		$'\xF3\x8E\x87\xB3',  # 󎇳
+		$'\xF3\x9F\x82\xB9',  # 󟂹
+		$'\xF4\x84\x97\x95',  # 􄗕
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{CWU}]$/u,
 	$matches: [
-		$'\U04A9',  # ҩ
-		$'\U04E1',  # ӡ
-		$'\U1E41',  # ṁ
-		$'\U1FA0',  # ᾠ
-		$'\U1FBE',  # ι
-		$'\U2CD7',  # ⳗ
-		$'\U2D14',  # ⴔ
-		$'\UABA5',  # ꮥ
-		$'\U1044B',  # 𐑋
-		$'\U16EC2',  # 𖻂
+		$'\xD2\xA9',  # ҩ
+		$'\xD3\xA1',  # ӡ
+		$'\xE1\xB9\x81',  # ṁ
+		$'\xE1\xBE\xA0',  # ᾠ
+		$'\xE1\xBE\xBE',  # ι
+		$'\xE2\xB3\x97',  # ⳗ
+		$'\xE2\xB4\x94',  # ⴔ
+		$'\xEA\xAE\xA5',  # ꮥ
+		$'\xF0\x90\x91\x8B',  # 𐑋
+		$'\xF0\x96\xBB\x82',  # 𖻂
 	],
 	$noMatches: [
-		$'\U43FB0',  # 񃾰
-		$'\U48CF5',  # 񈳵
-		$'\U668F8',  # 񦣸
-		$'\U87A28',  # 򇨨
-		$'\U8BB36',  # 򋬶
-		$'\UA8987',  # 򨦇
-		$'\UADB58',  # 򭭘
-		$'\UCE1F3',  # 󎇳
-		$'\UDF0B9',  # 󟂹
-		$'\U1045D5',  # 􄗕
+		$'\xF1\x83\xBE\xB0',  # 񃾰
+		$'\xF1\x88\xB3\xB5',  # 񈳵
+		$'\xF1\xA6\xA3\xB8',  # 񦣸
+		$'\xF2\x87\xA8\xA8',  # 򇨨
+		$'\xF2\x8B\xAC\xB6',  # 򋬶
+		$'\xF2\xA8\xA6\x87',  # 򨦇
+		$'\xF2\xAD\xAD\x98',  # 򭭘
+		$'\xF3\x8E\x87\xB3',  # 󎇳
+		$'\xF3\x9F\x82\xB9',  # 󟂹
+		$'\xF4\x84\x97\x95',  # 􄗕
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Dash}]$/u,
 	$matches: [
-		$'\U058A',  # ֊
-		$'\U05BE',  # ־
-		$'\U2012',  # ‒
-		$'\U2013',  # –
-		$'\U2053',  # ⁓
-		$'\U2E17',  # ⸗
-		$'\U2E40',  # ⹀
-		$'\U30A0',  # ゠
-		$'\UFE32',  # ︲
-		$'\U10D6E',  # 𐵮
+		$'\xD6\x8A',  # ֊
+		$'\xD6\xBE',  # ־
+		$'\xE2\x80\x92',  # ‒
+		$'\xE2\x80\x93',  # –
+		$'\xE2\x81\x93',  # ⁓
+		$'\xE2\xB8\x97',  # ⸗
+		$'\xE2\xB9\x80',  # ⹀
+		$'\xE3\x82\xA0',  # ゠
+		$'\xEF\xB8\xB2',  # ︲
+		$'\xF0\x90\xB5\xAE',  # 𐵮
 	],
 	$noMatches: [
-		$'\U43B14',  # 񃬔
-		$'\U48876',  # 񈡶
-		$'\U66525',  # 񦔥
-		$'\U87714',  # 򇜔
-		$'\U8B839',  # 򋠹
-		$'\UA8731',  # 򨜱
-		$'\UAD920',  # 򭤠
-		$'\UCE076',  # 󎁶
-		$'\UDEF9E',  # 󞾞
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x94',  # 񃬔
+		$'\xF1\x88\xA1\xB6',  # 񈡶
+		$'\xF1\xA6\x94\xA5',  # 񦔥
+		$'\xF2\x87\x9C\x94',  # 򇜔
+		$'\xF2\x8B\xA0\xB9',  # 򋠹
+		$'\xF2\xA8\x9C\xB1',  # 򨜱
+		$'\xF2\xAD\xA4\xA0',  # 򭤠
+		$'\xF3\x8E\x81\xB6',  # 󎁶
+		$'\xF3\x9E\xBE\x9E',  # 󞾞
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Default_Ignorable_Code_Point}]$/u,
 	$matches: [
-		$'\UE03C0',  # 󠏀
-		$'\UE040A',  # 󠐊
-		$'\UE05D4',  # 󠗔
-		$'\UE07D0',  # 󠟐
-		$'\UE080E',  # 󠠎
-		$'\UE09CA',  # 󠧊
-		$'\UE0A19',  # 󠨙
-		$'\UE0C0B',  # 󠰋
-		$'\UE0D0F',  # 󠴏
-		$'\UE0F4D',  # 󠽍
+		$'\xF3\xA0\x8F\x80',  # 󠏀
+		$'\xF3\xA0\x90\x8A',  # 󠐊
+		$'\xF3\xA0\x97\x94',  # 󠗔
+		$'\xF3\xA0\x9F\x90',  # 󠟐
+		$'\xF3\xA0\xA0\x8E',  # 󠠎
+		$'\xF3\xA0\xA7\x8A',  # 󠧊
+		$'\xF3\xA0\xA8\x99',  # 󠨙
+		$'\xF3\xA0\xB0\x8B',  # 󠰋
+		$'\xF3\xA0\xB4\x8F',  # 󠴏
+		$'\xF3\xA0\xBD\x8D',  # 󠽍
 	],
 	$noMatches: [
-		$'\U4373C',  # 񃜼
-		$'\U48454',  # 񈑔
-		$'\U65F3D',  # 񥼽
-		$'\U86F34',  # 򆼴
-		$'\U8B01B',  # 򋀛
-		$'\UA7D5B',  # 򧵛
-		$'\UACEFB',  # 򬻻
-		$'\UCD463',  # 󍑣
-		$'\UDE288',  # 󞊈
-		$'\U104643',  # 􄙃
+		$'\xF1\x83\x9C\xBC',  # 񃜼
+		$'\xF1\x88\x91\x94',  # 񈑔
+		$'\xF1\xA5\xBC\xBD',  # 񥼽
+		$'\xF2\x86\xBC\xB4',  # 򆼴
+		$'\xF2\x8B\x80\x9B',  # 򋀛
+		$'\xF2\xA7\xB5\x9B',  # 򧵛
+		$'\xF2\xAC\xBB\xBB',  # 򬻻
+		$'\xF3\x8D\x91\xA3',  # 󍑣
+		$'\xF3\x9E\x8A\x88',  # 󞊈
+		$'\xF4\x84\x99\x83',  # 􄙃
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{DI}]$/u,
 	$matches: [
-		$'\UE03C0',  # 󠏀
-		$'\UE040A',  # 󠐊
-		$'\UE05D4',  # 󠗔
-		$'\UE07D0',  # 󠟐
-		$'\UE080E',  # 󠠎
-		$'\UE09CA',  # 󠧊
-		$'\UE0A19',  # 󠨙
-		$'\UE0C0B',  # 󠰋
-		$'\UE0D0F',  # 󠴏
-		$'\UE0F4D',  # 󠽍
+		$'\xF3\xA0\x8F\x80',  # 󠏀
+		$'\xF3\xA0\x90\x8A',  # 󠐊
+		$'\xF3\xA0\x97\x94',  # 󠗔
+		$'\xF3\xA0\x9F\x90',  # 󠟐
+		$'\xF3\xA0\xA0\x8E',  # 󠠎
+		$'\xF3\xA0\xA7\x8A',  # 󠧊
+		$'\xF3\xA0\xA8\x99',  # 󠨙
+		$'\xF3\xA0\xB0\x8B',  # 󠰋
+		$'\xF3\xA0\xB4\x8F',  # 󠴏
+		$'\xF3\xA0\xBD\x8D',  # 󠽍
 	],
 	$noMatches: [
-		$'\U4373C',  # 񃜼
-		$'\U48454',  # 񈑔
-		$'\U65F3D',  # 񥼽
-		$'\U86F34',  # 򆼴
-		$'\U8B01B',  # 򋀛
-		$'\UA7D5B',  # 򧵛
-		$'\UACEFB',  # 򬻻
-		$'\UCD463',  # 󍑣
-		$'\UDE288',  # 󞊈
-		$'\U104643',  # 􄙃
+		$'\xF1\x83\x9C\xBC',  # 񃜼
+		$'\xF1\x88\x91\x94',  # 񈑔
+		$'\xF1\xA5\xBC\xBD',  # 񥼽
+		$'\xF2\x86\xBC\xB4',  # 򆼴
+		$'\xF2\x8B\x80\x9B',  # 򋀛
+		$'\xF2\xA7\xB5\x9B',  # 򧵛
+		$'\xF2\xAC\xBB\xBB',  # 򬻻
+		$'\xF3\x8D\x91\xA3',  # 󍑣
+		$'\xF3\x9E\x8A\x88',  # 󞊈
+		$'\xF4\x84\x99\x83',  # 􄙃
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Deprecated}]$/u,
 	$matches: [
-		$'\U0149',  # ŉ
-		$'\U0673',  # ٳ
-		$'\U0F77',  # ཷ
-		$'\U17A3',  # ឣ
-		$'\U206A',  # ⁪
-		$'\U206C',  # ⁬
-		$'\U206E',  # ⁮
-		$'\U206F',  # ⁯
-		$'\U2329',  # 〈
-		$'\U232A',  # 〉
+		$'\xC5\x89',  # ŉ
+		$'\xD9\xB3',  # ٳ
+		$'\xE0\xBD\xB7',  # ཷ
+		$'\xE1\x9E\xA3',  # ឣ
+		$'\xE2\x81\xAA',  # ⁪
+		$'\xE2\x81\xAC',  # ⁬
+		$'\xE2\x81\xAE',  # ⁮
+		$'\xE2\x81\xAF',  # ⁯
+		$'\xE2\x8C\xA9',  # 〈
+		$'\xE2\x8C\xAA',  # 〉
 	],
 	$noMatches: [
-		$'\U43B07',  # 񃬇
-		$'\U48869',  # 񈡩
-		$'\U6651A',  # 񦔚
-		$'\U8770B',  # 򇜋
-		$'\U8B830',  # 򋠰
-		$'\UA872A',  # 򨜪
-		$'\UAD919',  # 򭤙
-		$'\UCE071',  # 󎁱
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x87',  # 񃬇
+		$'\xF1\x88\xA1\xA9',  # 񈡩
+		$'\xF1\xA6\x94\x9A',  # 񦔚
+		$'\xF2\x87\x9C\x8B',  # 򇜋
+		$'\xF2\x8B\xA0\xB0',  # 򋠰
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x99',  # 򭤙
+		$'\xF3\x8E\x81\xB1',  # 󎁱
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Dep}]$/u,
 	$matches: [
-		$'\U0149',  # ŉ
-		$'\U0673',  # ٳ
-		$'\U0F77',  # ཷ
-		$'\U17A3',  # ឣ
-		$'\U206A',  # ⁪
-		$'\U206C',  # ⁬
-		$'\U206E',  # ⁮
-		$'\U206F',  # ⁯
-		$'\U2329',  # 〈
-		$'\U232A',  # 〉
+		$'\xC5\x89',  # ŉ
+		$'\xD9\xB3',  # ٳ
+		$'\xE0\xBD\xB7',  # ཷ
+		$'\xE1\x9E\xA3',  # ឣ
+		$'\xE2\x81\xAA',  # ⁪
+		$'\xE2\x81\xAC',  # ⁬
+		$'\xE2\x81\xAE',  # ⁮
+		$'\xE2\x81\xAF',  # ⁯
+		$'\xE2\x8C\xA9',  # 〈
+		$'\xE2\x8C\xAA',  # 〉
 	],
 	$noMatches: [
-		$'\U43B07',  # 񃬇
-		$'\U48869',  # 񈡩
-		$'\U6651A',  # 񦔚
-		$'\U8770B',  # 򇜋
-		$'\U8B830',  # 򋠰
-		$'\UA872A',  # 򨜪
-		$'\UAD919',  # 򭤙
-		$'\UCE071',  # 󎁱
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x87',  # 񃬇
+		$'\xF1\x88\xA1\xA9',  # 񈡩
+		$'\xF1\xA6\x94\x9A',  # 񦔚
+		$'\xF2\x87\x9C\x8B',  # 򇜋
+		$'\xF2\x8B\xA0\xB0',  # 򋠰
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x99',  # 򭤙
+		$'\xF3\x8E\x81\xB1',  # 󎁱
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Diacritic}]$/u,
 	$matches: [
-		$'\U08CF',  # ࣏
-		$'\U08F6',  # ࣶ
-		$'\U1AD2',  # ᫒
-		$'\U1DAA',  # ᶪ
-		$'\U1DBE',  # ᶾ
-		$'\UAB5D',  # ꭝ
-		$'\UFF3E',  # ＾
-		$'\U116B6',  # 𑚶
-		$'\U1CF00',  # 𜼀
-		$'\U1E04F',  # 𞁏
+		$'\xE0\xA3\x8F',  # ࣏
+		$'\xE0\xA3\xB6',  # ࣶ
+		$'\xE1\xAB\x92',  # ᫒
+		$'\xE1\xB6\xAA',  # ᶪ
+		$'\xE1\xB6\xBE',  # ᶾ
+		$'\xEA\xAD\x9D',  # ꭝ
+		$'\xEF\xBC\xBE',  # ＾
+		$'\xF0\x91\x9A\xB6',  # 𑚶
+		$'\xF0\x9C\xBC\x80',  # 𜼀
+		$'\xF0\x9E\x81\x8F',  # 𞁏
 	],
 	$noMatches: [
-		$'\U43EE7',  # 񃻧
-		$'\U48C31',  # 񈰱
-		$'\U66852',  # 񦡒
-		$'\U879A2',  # 򇦢
-		$'\U8BAB4',  # 򋪴
-		$'\UA8921',  # 򨤡
-		$'\UADAF7',  # 򭫷
-		$'\UCE1B2',  # 󎆲
-		$'\UDF089',  # 󟂉
-		$'\U1045CA',  # 􄗊
+		$'\xF1\x83\xBB\xA7',  # 񃻧
+		$'\xF1\x88\xB0\xB1',  # 񈰱
+		$'\xF1\xA6\xA1\x92',  # 񦡒
+		$'\xF2\x87\xA6\xA2',  # 򇦢
+		$'\xF2\x8B\xAA\xB4',  # 򋪴
+		$'\xF2\xA8\xA4\xA1',  # 򨤡
+		$'\xF2\xAD\xAB\xB7',  # 򭫷
+		$'\xF3\x8E\x86\xB2',  # 󎆲
+		$'\xF3\x9F\x82\x89',  # 󟂉
+		$'\xF4\x84\x97\x8A',  # 􄗊
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Dia}]$/u,
 	$matches: [
-		$'\U08CF',  # ࣏
-		$'\U08F6',  # ࣶ
-		$'\U1AD2',  # ᫒
-		$'\U1DAA',  # ᶪ
-		$'\U1DBE',  # ᶾ
-		$'\UAB5D',  # ꭝ
-		$'\UFF3E',  # ＾
-		$'\U116B6',  # 𑚶
-		$'\U1CF00',  # 𜼀
-		$'\U1E04F',  # 𞁏
+		$'\xE0\xA3\x8F',  # ࣏
+		$'\xE0\xA3\xB6',  # ࣶ
+		$'\xE1\xAB\x92',  # ᫒
+		$'\xE1\xB6\xAA',  # ᶪ
+		$'\xE1\xB6\xBE',  # ᶾ
+		$'\xEA\xAD\x9D',  # ꭝ
+		$'\xEF\xBC\xBE',  # ＾
+		$'\xF0\x91\x9A\xB6',  # 𑚶
+		$'\xF0\x9C\xBC\x80',  # 𜼀
+		$'\xF0\x9E\x81\x8F',  # 𞁏
 	],
 	$noMatches: [
-		$'\U43EE7',  # 񃻧
-		$'\U48C31',  # 񈰱
-		$'\U66852',  # 񦡒
-		$'\U879A2',  # 򇦢
-		$'\U8BAB4',  # 򋪴
-		$'\UA8921',  # 򨤡
-		$'\UADAF7',  # 򭫷
-		$'\UCE1B2',  # 󎆲
-		$'\UDF089',  # 󟂉
-		$'\U1045CA',  # 􄗊
+		$'\xF1\x83\xBB\xA7',  # 񃻧
+		$'\xF1\x88\xB0\xB1',  # 񈰱
+		$'\xF1\xA6\xA1\x92',  # 񦡒
+		$'\xF2\x87\xA6\xA2',  # 򇦢
+		$'\xF2\x8B\xAA\xB4',  # 򋪴
+		$'\xF2\xA8\xA4\xA1',  # 򨤡
+		$'\xF2\xAD\xAB\xB7',  # 򭫷
+		$'\xF3\x8E\x86\xB2',  # 󎆲
+		$'\xF3\x9F\x82\x89',  # 󟂉
+		$'\xF4\x84\x97\x8A',  # 􄗊
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Emoji}]$/u,
 	$matches: [
-		$'\U1F37A',  # 🍺
-		$'\U1F393',  # 🎓
-		$'\U1F43A',  # 🐺
-		$'\U1F4EA',  # 📪
-		$'\U1F501',  # 🔁
-		$'\U1F613',  # 😓
-		$'\U1F62E',  # 😮
-		$'\U1F91F',  # 🤟
-		$'\U1F97B',  # 🥻
-		$'\U1FAB5',  # 🪵
+		$'\xF0\x9F\x8D\xBA',  # 🍺
+		$'\xF0\x9F\x8E\x93',  # 🎓
+		$'\xF0\x9F\x90\xBA',  # 🐺
+		$'\xF0\x9F\x93\xAA',  # 📪
+		$'\xF0\x9F\x94\x81',  # 🔁
+		$'\xF0\x9F\x98\x93',  # 😓
+		$'\xF0\x9F\x98\xAE',  # 😮
+		$'\xF0\x9F\xA4\x9F',  # 🤟
+		$'\xF0\x9F\xA5\xBB',  # 🥻
+		$'\xF0\x9F\xAA\xB5',  # 🪵
 	],
 	$noMatches: [
-		$'\U43F3C',  # 񃼼
-		$'\U48C84',  # 񈲄
-		$'\U66898',  # 񦢘
-		$'\U879DB',  # 򇧛
-		$'\U8BAEB',  # 򋫫
-		$'\UA894C',  # 򨥌
-		$'\UADB20',  # 򭬠
-		$'\UCE1CE',  # 󎇎
-		$'\UDF09D',  # 󟂝
-		$'\U1045CF',  # 􄗏
+		$'\xF1\x83\xBC\xBC',  # 񃼼
+		$'\xF1\x88\xB2\x84',  # 񈲄
+		$'\xF1\xA6\xA2\x98',  # 񦢘
+		$'\xF2\x87\xA7\x9B',  # 򇧛
+		$'\xF2\x8B\xAB\xAB',  # 򋫫
+		$'\xF2\xA8\xA5\x8C',  # 򨥌
+		$'\xF2\xAD\xAC\xA0',  # 򭬠
+		$'\xF3\x8E\x87\x8E',  # 󎇎
+		$'\xF3\x9F\x82\x9D',  # 󟂝
+		$'\xF4\x84\x97\x8F',  # 􄗏
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Emoji_Component}]$/u,
 	$matches: [
-		$'\U1F1FB',  # 🇻
-		$'\U1F1FD',  # 🇽
-		$'\UE0024',  # 󠀤
-		$'\UE0036',  # 󠀶
-		$'\UE0038',  # 󠀸
-		$'\UE0048',  # 󠁈
-		$'\UE004B',  # 󠁋
-		$'\UE005C',  # 󠁜
-		$'\UE0065',  # 󠁥
-		$'\UE0079',  # 󠁹
+		$'\xF0\x9F\x87\xBB',  # 🇻
+		$'\xF0\x9F\x87\xBD',  # 🇽
+		$'\xF3\xA0\x80\xA4',  # 󠀤
+		$'\xF3\xA0\x80\xB6',  # 󠀶
+		$'\xF3\xA0\x80\xB8',  # 󠀸
+		$'\xF3\xA0\x81\x88',  # 󠁈
+		$'\xF3\xA0\x81\x8B',  # 󠁋
+		$'\xF3\xA0\x81\x9C',  # 󠁜
+		$'\xF3\xA0\x81\xA5',  # 󠁥
+		$'\xF3\xA0\x81\xB9',  # 󠁹
 	],
 	$noMatches: [
-		$'\U43B0B',  # 񃬋
-		$'\U4886A',  # 񈡪
-		$'\U6650D',  # 񦔍
-		$'\U876ED',  # 򇛭
-		$'\U8B811',  # 򋠑
-		$'\UA86FD',  # 򨛽
-		$'\UAD8E9',  # 򭣩
-		$'\UCE032',  # 󎀲
-		$'\UDEF52',  # 󞽒
-		$'\U104597',  # 􄖗
+		$'\xF1\x83\xAC\x8B',  # 񃬋
+		$'\xF1\x88\xA1\xAA',  # 񈡪
+		$'\xF1\xA6\x94\x8D',  # 񦔍
+		$'\xF2\x87\x9B\xAD',  # 򇛭
+		$'\xF2\x8B\xA0\x91',  # 򋠑
+		$'\xF2\xA8\x9B\xBD',  # 򨛽
+		$'\xF2\xAD\xA3\xA9',  # 򭣩
+		$'\xF3\x8E\x80\xB2',  # 󎀲
+		$'\xF3\x9E\xBD\x92',  # 󞽒
+		$'\xF4\x84\x96\x97',  # 􄖗
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{EComp}]$/u,
 	$matches: [
-		$'\U1F1FB',  # 🇻
-		$'\U1F1FD',  # 🇽
-		$'\UE0024',  # 󠀤
-		$'\UE0036',  # 󠀶
-		$'\UE0038',  # 󠀸
-		$'\UE0048',  # 󠁈
-		$'\UE004B',  # 󠁋
-		$'\UE005C',  # 󠁜
-		$'\UE0065',  # 󠁥
-		$'\UE0079',  # 󠁹
+		$'\xF0\x9F\x87\xBB',  # 🇻
+		$'\xF0\x9F\x87\xBD',  # 🇽
+		$'\xF3\xA0\x80\xA4',  # 󠀤
+		$'\xF3\xA0\x80\xB6',  # 󠀶
+		$'\xF3\xA0\x80\xB8',  # 󠀸
+		$'\xF3\xA0\x81\x88',  # 󠁈
+		$'\xF3\xA0\x81\x8B',  # 󠁋
+		$'\xF3\xA0\x81\x9C',  # 󠁜
+		$'\xF3\xA0\x81\xA5',  # 󠁥
+		$'\xF3\xA0\x81\xB9',  # 󠁹
 	],
 	$noMatches: [
-		$'\U43B0B',  # 񃬋
-		$'\U4886A',  # 񈡪
-		$'\U6650D',  # 񦔍
-		$'\U876ED',  # 򇛭
-		$'\U8B811',  # 򋠑
-		$'\UA86FD',  # 򨛽
-		$'\UAD8E9',  # 򭣩
-		$'\UCE032',  # 󎀲
-		$'\UDEF52',  # 󞽒
-		$'\U104597',  # 􄖗
+		$'\xF1\x83\xAC\x8B',  # 񃬋
+		$'\xF1\x88\xA1\xAA',  # 񈡪
+		$'\xF1\xA6\x94\x8D',  # 񦔍
+		$'\xF2\x87\x9B\xAD',  # 򇛭
+		$'\xF2\x8B\xA0\x91',  # 򋠑
+		$'\xF2\xA8\x9B\xBD',  # 򨛽
+		$'\xF2\xAD\xA3\xA9',  # 򭣩
+		$'\xF3\x8E\x80\xB2',  # 󎀲
+		$'\xF3\x9E\xBD\x92',  # 󞽒
+		$'\xF4\x84\x96\x97',  # 􄖗
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Emoji_Modifier}]$/u,
 	$matches: [
-		$'\U1F3FB',  # 🏻
-		$'\U1F3FC',  # 🏼
-		$'\U1F3FD',  # 🏽
-		$'\U1F3FE',  # 🏾
-		$'\U1F3FF',  # 🏿
+		$'\xF0\x9F\x8F\xBB',  # 🏻
+		$'\xF0\x9F\x8F\xBC',  # 🏼
+		$'\xF0\x9F\x8F\xBD',  # 🏽
+		$'\xF0\x9F\x8F\xBE',  # 🏾
+		$'\xF0\x9F\x8F\xBF',  # 🏿
 	],
 	$noMatches: [
-		$'\U43B01',  # 񃬁
-		$'\U48863',  # 񈡣
-		$'\U66515',  # 񦔕
-		$'\U87707',  # 򇜇
-		$'\U8B82C',  # 򋠬
-		$'\UA8727',  # 򨜧
-		$'\UAD916',  # 򭤖
-		$'\UCE070',  # 󎁰
-		$'\UDEF99',  # 󞾙
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x81',  # 񃬁
+		$'\xF1\x88\xA1\xA3',  # 񈡣
+		$'\xF1\xA6\x94\x95',  # 񦔕
+		$'\xF2\x87\x9C\x87',  # 򇜇
+		$'\xF2\x8B\xA0\xAC',  # 򋠬
+		$'\xF2\xA8\x9C\xA7',  # 򨜧
+		$'\xF2\xAD\xA4\x96',  # 򭤖
+		$'\xF3\x8E\x81\xB0',  # 󎁰
+		$'\xF3\x9E\xBE\x99',  # 󞾙
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{EMod}]$/u,
 	$matches: [
-		$'\U1F3FB',  # 🏻
-		$'\U1F3FC',  # 🏼
-		$'\U1F3FD',  # 🏽
-		$'\U1F3FE',  # 🏾
-		$'\U1F3FF',  # 🏿
+		$'\xF0\x9F\x8F\xBB',  # 🏻
+		$'\xF0\x9F\x8F\xBC',  # 🏼
+		$'\xF0\x9F\x8F\xBD',  # 🏽
+		$'\xF0\x9F\x8F\xBE',  # 🏾
+		$'\xF0\x9F\x8F\xBF',  # 🏿
 	],
 	$noMatches: [
-		$'\U43B01',  # 񃬁
-		$'\U48863',  # 񈡣
-		$'\U66515',  # 񦔕
-		$'\U87707',  # 򇜇
-		$'\U8B82C',  # 򋠬
-		$'\UA8727',  # 򨜧
-		$'\UAD916',  # 򭤖
-		$'\UCE070',  # 󎁰
-		$'\UDEF99',  # 󞾙
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x81',  # 񃬁
+		$'\xF1\x88\xA1\xA3',  # 񈡣
+		$'\xF1\xA6\x94\x95',  # 񦔕
+		$'\xF2\x87\x9C\x87',  # 򇜇
+		$'\xF2\x8B\xA0\xAC',  # 򋠬
+		$'\xF2\xA8\x9C\xA7',  # 򨜧
+		$'\xF2\xAD\xA4\x96',  # 򭤖
+		$'\xF3\x8E\x81\xB0',  # 󎁰
+		$'\xF3\x9E\xBE\x99',  # 󞾙
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Emoji_Modifier_Base}]$/u,
 	$matches: [
-		$'\U1F46C',  # 👬
-		$'\U1F46F',  # 👯
-		$'\U1F486',  # 💆
-		$'\U1F64D',  # 🙍
-		$'\U1F64F',  # 🙏
-		$'\U1F91E',  # 🤞
-		$'\U1F926',  # 🤦
-		$'\U1F9B8',  # 🦸
-		$'\U1F9D3',  # 🧓
-		$'\U1FAF5',  # 🫵
+		$'\xF0\x9F\x91\xAC',  # 👬
+		$'\xF0\x9F\x91\xAF',  # 👯
+		$'\xF0\x9F\x92\x86',  # 💆
+		$'\xF0\x9F\x99\x8D',  # 🙍
+		$'\xF0\x9F\x99\x8F',  # 🙏
+		$'\xF0\x9F\xA4\x9E',  # 🤞
+		$'\xF0\x9F\xA4\xA6',  # 🤦
+		$'\xF0\x9F\xA6\xB8',  # 🦸
+		$'\xF0\x9F\xA7\x93',  # 🧓
+		$'\xF0\x9F\xAB\xB5',  # 🫵
 	],
 	$noMatches: [
-		$'\U43B63',  # 񃭣
-		$'\U488C3',  # 񈣃
-		$'\U66566',  # 񦕦
-		$'\U87748',  # 򇝈
-		$'\U8B86C',  # 򋡬
-		$'\UA8759',  # 򨝙
-		$'\UAD946',  # 򭥆
-		$'\UCE090',  # 󎂐
-		$'\UDEFB1',  # 󞾱
-		$'\U104596',  # 􄖖
+		$'\xF1\x83\xAD\xA3',  # 񃭣
+		$'\xF1\x88\xA3\x83',  # 񈣃
+		$'\xF1\xA6\x95\xA6',  # 񦕦
+		$'\xF2\x87\x9D\x88',  # 򇝈
+		$'\xF2\x8B\xA1\xAC',  # 򋡬
+		$'\xF2\xA8\x9D\x99',  # 򨝙
+		$'\xF2\xAD\xA5\x86',  # 򭥆
+		$'\xF3\x8E\x82\x90',  # 󎂐
+		$'\xF3\x9E\xBE\xB1',  # 󞾱
+		$'\xF4\x84\x96\x96',  # 􄖖
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{EBase}]$/u,
 	$matches: [
-		$'\U1F46C',  # 👬
-		$'\U1F46F',  # 👯
-		$'\U1F486',  # 💆
-		$'\U1F64D',  # 🙍
-		$'\U1F64F',  # 🙏
-		$'\U1F91E',  # 🤞
-		$'\U1F926',  # 🤦
-		$'\U1F9B8',  # 🦸
-		$'\U1F9D3',  # 🧓
-		$'\U1FAF5',  # 🫵
+		$'\xF0\x9F\x91\xAC',  # 👬
+		$'\xF0\x9F\x91\xAF',  # 👯
+		$'\xF0\x9F\x92\x86',  # 💆
+		$'\xF0\x9F\x99\x8D',  # 🙍
+		$'\xF0\x9F\x99\x8F',  # 🙏
+		$'\xF0\x9F\xA4\x9E',  # 🤞
+		$'\xF0\x9F\xA4\xA6',  # 🤦
+		$'\xF0\x9F\xA6\xB8',  # 🦸
+		$'\xF0\x9F\xA7\x93',  # 🧓
+		$'\xF0\x9F\xAB\xB5',  # 🫵
 	],
 	$noMatches: [
-		$'\U43B63',  # 񃭣
-		$'\U488C3',  # 񈣃
-		$'\U66566',  # 񦕦
-		$'\U87748',  # 򇝈
-		$'\U8B86C',  # 򋡬
-		$'\UA8759',  # 򨝙
-		$'\UAD946',  # 򭥆
-		$'\UCE090',  # 󎂐
-		$'\UDEFB1',  # 󞾱
-		$'\U104596',  # 􄖖
+		$'\xF1\x83\xAD\xA3',  # 񃭣
+		$'\xF1\x88\xA3\x83',  # 񈣃
+		$'\xF1\xA6\x95\xA6',  # 񦕦
+		$'\xF2\x87\x9D\x88',  # 򇝈
+		$'\xF2\x8B\xA1\xAC',  # 򋡬
+		$'\xF2\xA8\x9D\x99',  # 򨝙
+		$'\xF2\xAD\xA5\x86',  # 򭥆
+		$'\xF3\x8E\x82\x90',  # 󎂐
+		$'\xF3\x9E\xBE\xB1',  # 󞾱
+		$'\xF4\x84\x96\x96',  # 􄖖
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Emoji_Presentation}]$/u,
 	$matches: [
-		$'\U1F3EB',  # 🏫
-		$'\U1F407',  # 🐇
-		$'\U1F48F',  # 💏
-		$'\U1F527',  # 🔧
-		$'\U1F539',  # 🔹
-		$'\U1F689',  # 🚉
-		$'\U1F6A0',  # 🚠
-		$'\U1F956',  # 🥖
-		$'\U1F9A2',  # 🦢
-		$'\U1FABE',  # 🪾
+		$'\xF0\x9F\x8F\xAB',  # 🏫
+		$'\xF0\x9F\x90\x87',  # 🐇
+		$'\xF0\x9F\x92\x8F',  # 💏
+		$'\xF0\x9F\x94\xA7',  # 🔧
+		$'\xF0\x9F\x94\xB9',  # 🔹
+		$'\xF0\x9F\x9A\x89',  # 🚉
+		$'\xF0\x9F\x9A\xA0',  # 🚠
+		$'\xF0\x9F\xA5\x96',  # 🥖
+		$'\xF0\x9F\xA6\xA2',  # 🦢
+		$'\xF0\x9F\xAA\xBE',  # 🪾
 	],
 	$noMatches: [
-		$'\U43E97',  # 񃺗
-		$'\U48BE4',  # 񈯤
-		$'\U66810',  # 񦠐
-		$'\U8796D',  # 򇥭
-		$'\U8BA80',  # 򋪀
-		$'\UA88F9',  # 򨣹
-		$'\UADAD1',  # 򭫑
-		$'\UCE199',  # 󎆙
-		$'\UDF075',  # 󟁵
-		$'\U1045C5',  # 􄗅
+		$'\xF1\x83\xBA\x97',  # 񃺗
+		$'\xF1\x88\xAF\xA4',  # 񈯤
+		$'\xF1\xA6\xA0\x90',  # 񦠐
+		$'\xF2\x87\xA5\xAD',  # 򇥭
+		$'\xF2\x8B\xAA\x80',  # 򋪀
+		$'\xF2\xA8\xA3\xB9',  # 򨣹
+		$'\xF2\xAD\xAB\x91',  # 򭫑
+		$'\xF3\x8E\x86\x99',  # 󎆙
+		$'\xF3\x9F\x81\xB5',  # 󟁵
+		$'\xF4\x84\x97\x85',  # 􄗅
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{EPres}]$/u,
 	$matches: [
-		$'\U1F3EB',  # 🏫
-		$'\U1F407',  # 🐇
-		$'\U1F48F',  # 💏
-		$'\U1F527',  # 🔧
-		$'\U1F539',  # 🔹
-		$'\U1F689',  # 🚉
-		$'\U1F6A0',  # 🚠
-		$'\U1F956',  # 🥖
-		$'\U1F9A2',  # 🦢
-		$'\U1FABE',  # 🪾
+		$'\xF0\x9F\x8F\xAB',  # 🏫
+		$'\xF0\x9F\x90\x87',  # 🐇
+		$'\xF0\x9F\x92\x8F',  # 💏
+		$'\xF0\x9F\x94\xA7',  # 🔧
+		$'\xF0\x9F\x94\xB9',  # 🔹
+		$'\xF0\x9F\x9A\x89',  # 🚉
+		$'\xF0\x9F\x9A\xA0',  # 🚠
+		$'\xF0\x9F\xA5\x96',  # 🥖
+		$'\xF0\x9F\xA6\xA2',  # 🦢
+		$'\xF0\x9F\xAA\xBE',  # 🪾
 	],
 	$noMatches: [
-		$'\U43E97',  # 񃺗
-		$'\U48BE4',  # 񈯤
-		$'\U66810',  # 񦠐
-		$'\U8796D',  # 򇥭
-		$'\U8BA80',  # 򋪀
-		$'\UA88F9',  # 򨣹
-		$'\UADAD1',  # 򭫑
-		$'\UCE199',  # 󎆙
-		$'\UDF075',  # 󟁵
-		$'\U1045C5',  # 􄗅
+		$'\xF1\x83\xBA\x97',  # 񃺗
+		$'\xF1\x88\xAF\xA4',  # 񈯤
+		$'\xF1\xA6\xA0\x90',  # 񦠐
+		$'\xF2\x87\xA5\xAD',  # 򇥭
+		$'\xF2\x8B\xAA\x80',  # 򋪀
+		$'\xF2\xA8\xA3\xB9',  # 򨣹
+		$'\xF2\xAD\xAB\x91',  # 򭫑
+		$'\xF3\x8E\x86\x99',  # 󎆙
+		$'\xF3\x9F\x81\xB5',  # 󟁵
+		$'\xF4\x84\x97\x85',  # 􄗅
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Extended_Pictographic}]$/u,
 	$matches: [
-		$'\U1F3E8',  # 🏨
-		$'\U1F422',  # 🐢
-		$'\U1F565',  # 🕥
-		$'\U1F8FD',  # 🣽
-		$'\U1F933',  # 🤳
-		$'\U1FAC8',  # 🫈
-		$'\U1FAFD',  # 🫽
-		$'\U1FD4F',  # 🵏
-		$'\U1FDFF',  # 🷿
-		$'\U1FF84',  # 🾄
+		$'\xF0\x9F\x8F\xA8',  # 🏨
+		$'\xF0\x9F\x90\xA2',  # 🐢
+		$'\xF0\x9F\x95\xA5',  # 🕥
+		$'\xF0\x9F\xA3\xBD',  # 🣽
+		$'\xF0\x9F\xA4\xB3',  # 🤳
+		$'\xF0\x9F\xAB\x88',  # 🫈
+		$'\xF0\x9F\xAB\xBD',  # 🫽
+		$'\xF0\x9F\xB5\x8F',  # 🵏
+		$'\xF0\x9F\xB7\xBF',  # 🷿
+		$'\xF0\x9F\xBE\x84',  # 🾄
 	],
 	$noMatches: [
-		$'\U4434B',  # 񄍋
-		$'\U4907B',  # 񉁻
-		$'\U66BF7',  # 񦯷
-		$'\U87C91',  # 򇲑
-		$'\U8BD8D',  # 򋶍
-		$'\UA8B5B',  # 򨭛
-		$'\UADD15',  # 򭴕
-		$'\UCE31D',  # 󎌝
-		$'\UDF196',  # 󟆖
-		$'\U10460A',  # 􄘊
+		$'\xF1\x84\x8D\x8B',  # 񄍋
+		$'\xF1\x89\x81\xBB',  # 񉁻
+		$'\xF1\xA6\xAF\xB7',  # 񦯷
+		$'\xF2\x87\xB2\x91',  # 򇲑
+		$'\xF2\x8B\xB6\x8D',  # 򋶍
+		$'\xF2\xA8\xAD\x9B',  # 򨭛
+		$'\xF2\xAD\xB4\x95',  # 򭴕
+		$'\xF3\x8E\x8C\x9D',  # 󎌝
+		$'\xF3\x9F\x86\x96',  # 󟆖
+		$'\xF4\x84\x98\x8A',  # 􄘊
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{ExtPict}]$/u,
 	$matches: [
-		$'\U1F3E8',  # 🏨
-		$'\U1F422',  # 🐢
-		$'\U1F565',  # 🕥
-		$'\U1F8FD',  # 🣽
-		$'\U1F933',  # 🤳
-		$'\U1FAC8',  # 🫈
-		$'\U1FAFD',  # 🫽
-		$'\U1FD4F',  # 🵏
-		$'\U1FDFF',  # 🷿
-		$'\U1FF84',  # 🾄
+		$'\xF0\x9F\x8F\xA8',  # 🏨
+		$'\xF0\x9F\x90\xA2',  # 🐢
+		$'\xF0\x9F\x95\xA5',  # 🕥
+		$'\xF0\x9F\xA3\xBD',  # 🣽
+		$'\xF0\x9F\xA4\xB3',  # 🤳
+		$'\xF0\x9F\xAB\x88',  # 🫈
+		$'\xF0\x9F\xAB\xBD',  # 🫽
+		$'\xF0\x9F\xB5\x8F',  # 🵏
+		$'\xF0\x9F\xB7\xBF',  # 🷿
+		$'\xF0\x9F\xBE\x84',  # 🾄
 	],
 	$noMatches: [
-		$'\U4434B',  # 񄍋
-		$'\U4907B',  # 񉁻
-		$'\U66BF7',  # 񦯷
-		$'\U87C91',  # 򇲑
-		$'\U8BD8D',  # 򋶍
-		$'\UA8B5B',  # 򨭛
-		$'\UADD15',  # 򭴕
-		$'\UCE31D',  # 󎌝
-		$'\UDF196',  # 󟆖
-		$'\U10460A',  # 􄘊
+		$'\xF1\x84\x8D\x8B',  # 񄍋
+		$'\xF1\x89\x81\xBB',  # 񉁻
+		$'\xF1\xA6\xAF\xB7',  # 񦯷
+		$'\xF2\x87\xB2\x91',  # 򇲑
+		$'\xF2\x8B\xB6\x8D',  # 򋶍
+		$'\xF2\xA8\xAD\x9B',  # 򨭛
+		$'\xF2\xAD\xB4\x95',  # 򭴕
+		$'\xF3\x8E\x8C\x9D',  # 󎌝
+		$'\xF3\x9F\x86\x96',  # 󟆖
+		$'\xF4\x84\x98\x8A',  # 􄘊
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Extender}]$/u,
 	$matches: [
-		$'\U1C7B',  # ᱻ
-		$'\U3005',  # 々
-		$'\U309E',  # ゞ
-		$'\UAA70',  # ꩰ
-		$'\UAADD',  # ꫝ
-		$'\U10D6A',  # 𐵪
-		$'\U10D6F',  # 𐵯
-		$'\U115C8',  # 𑗈
-		$'\U16B43',  # 𖭃
-		$'\U1E944',  # 𞥄
+		$'\xE1\xB1\xBB',  # ᱻ
+		$'\xE3\x80\x85',  # 々
+		$'\xE3\x82\x9E',  # ゞ
+		$'\xEA\xA9\xB0',  # ꩰ
+		$'\xEA\xAB\x9D',  # ꫝ
+		$'\xF0\x90\xB5\xAA',  # 𐵪
+		$'\xF0\x90\xB5\xAF',  # 𐵯
+		$'\xF0\x91\x97\x88',  # 𑗈
+		$'\xF0\x96\xAD\x83',  # 𖭃
+		$'\xF0\x9E\xA5\x84',  # 𞥄
 	],
 	$noMatches: [
-		$'\U43B2C',  # 񃬬
-		$'\U4888D',  # 񈢍
-		$'\U66539',  # 񦔹
-		$'\U87724',  # 򇜤
-		$'\U8B849',  # 򋡉
-		$'\UA873D',  # 򨜽
-		$'\UAD92B',  # 򭤫
-		$'\UCE07E',  # 󎁾
-		$'\UDEFA4',  # 󞾤
-		$'\U104593',  # 􄖓
+		$'\xF1\x83\xAC\xAC',  # 񃬬
+		$'\xF1\x88\xA2\x8D',  # 񈢍
+		$'\xF1\xA6\x94\xB9',  # 񦔹
+		$'\xF2\x87\x9C\xA4',  # 򇜤
+		$'\xF2\x8B\xA1\x89',  # 򋡉
+		$'\xF2\xA8\x9C\xBD',  # 򨜽
+		$'\xF2\xAD\xA4\xAB',  # 򭤫
+		$'\xF3\x8E\x81\xBE',  # 󎁾
+		$'\xF3\x9E\xBE\xA4',  # 󞾤
+		$'\xF4\x84\x96\x93',  # 􄖓
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Ext}]$/u,
 	$matches: [
-		$'\U1C7B',  # ᱻ
-		$'\U3005',  # 々
-		$'\U309E',  # ゞ
-		$'\UAA70',  # ꩰ
-		$'\UAADD',  # ꫝ
-		$'\U10D6A',  # 𐵪
-		$'\U10D6F',  # 𐵯
-		$'\U115C8',  # 𑗈
-		$'\U16B43',  # 𖭃
-		$'\U1E944',  # 𞥄
+		$'\xE1\xB1\xBB',  # ᱻ
+		$'\xE3\x80\x85',  # 々
+		$'\xE3\x82\x9E',  # ゞ
+		$'\xEA\xA9\xB0',  # ꩰ
+		$'\xEA\xAB\x9D',  # ꫝ
+		$'\xF0\x90\xB5\xAA',  # 𐵪
+		$'\xF0\x90\xB5\xAF',  # 𐵯
+		$'\xF0\x91\x97\x88',  # 𑗈
+		$'\xF0\x96\xAD\x83',  # 𖭃
+		$'\xF0\x9E\xA5\x84',  # 𞥄
 	],
 	$noMatches: [
-		$'\U43B2C',  # 񃬬
-		$'\U4888D',  # 񈢍
-		$'\U66539',  # 񦔹
-		$'\U87724',  # 򇜤
-		$'\U8B849',  # 򋡉
-		$'\UA873D',  # 򨜽
-		$'\UAD92B',  # 򭤫
-		$'\UCE07E',  # 󎁾
-		$'\UDEFA4',  # 󞾤
-		$'\U104593',  # 􄖓
+		$'\xF1\x83\xAC\xAC',  # 񃬬
+		$'\xF1\x88\xA2\x8D',  # 񈢍
+		$'\xF1\xA6\x94\xB9',  # 񦔹
+		$'\xF2\x87\x9C\xA4',  # 򇜤
+		$'\xF2\x8B\xA1\x89',  # 򋡉
+		$'\xF2\xA8\x9C\xBD',  # 򨜽
+		$'\xF2\xAD\xA4\xAB',  # 򭤫
+		$'\xF3\x8E\x81\xBE',  # 󎁾
+		$'\xF3\x9E\xBE\xA4',  # 󞾤
+		$'\xF4\x84\x96\x93',  # 􄖓
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Grapheme_Base}]$/u,
 	$matches: [
-		$'\UAF1B',  # 꼛
-		$'\UBAF2',  # 뫲
-		$'\U13C60',  # 𓱠
-		$'\U202AF',  # 𠊯
-		$'\U20CA6',  # 𠲦
-		$'\U2537D',  # 𥍽
-		$'\U26006',  # 𦀆
-		$'\U2AF9D',  # 𪾝
-		$'\U2D91D',  # 𭤝
-		$'\U3DFB9',  # 𽾹
+		$'\xEA\xBC\x9B',  # 꼛
+		$'\xEB\xAB\xB2',  # 뫲
+		$'\xF0\x93\xB1\xA0',  # 𓱠
+		$'\xF0\xA0\x8A\xAF',  # 𠊯
+		$'\xF0\xA0\xB2\xA6',  # 𠲦
+		$'\xF0\xA5\x8D\xBD',  # 𥍽
+		$'\xF0\xA6\x80\x86',  # 𦀆
+		$'\xF0\xAA\xBE\x9D',  # 𪾝
+		$'\xF0\xAD\xA4\x9D',  # 𭤝
+		$'\xF0\xBD\xBE\xB9',  # 𽾹
 	],
 	$noMatches: [
-		$'\U62F29',  # 񢼩
-		$'\U670B4',  # 񧂴
-		$'\U80477',  # 򀑷
-		$'\U9C554',  # 򜕔
-		$'\U9FC82',  # 򟲂
-		$'\UB84A7',  # 򸒧
-		$'\UBCA0D',  # 򼨍
-		$'\UD81F0',  # 󘇰
-		$'\UE679D',  # 󦞝
-		$'\U106217',  # 􆈗
+		$'\xF1\xA2\xBC\xA9',  # 񢼩
+		$'\xF1\xA7\x82\xB4',  # 񧂴
+		$'\xF2\x80\x91\xB7',  # 򀑷
+		$'\xF2\x9C\x95\x94',  # 򜕔
+		$'\xF2\x9F\xB2\x82',  # 򟲂
+		$'\xF2\xB8\x92\xA7',  # 򸒧
+		$'\xF2\xBC\xA8\x8D',  # 򼨍
+		$'\xF3\x98\x87\xB0',  # 󘇰
+		$'\xF3\xA6\x9E\x9D',  # 󦞝
+		$'\xF4\x86\x88\x97',  # 􆈗
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Gr_Base}]$/u,
 	$matches: [
-		$'\UAF1B',  # 꼛
-		$'\UBAF2',  # 뫲
-		$'\U13C60',  # 𓱠
-		$'\U202AF',  # 𠊯
-		$'\U20CA6',  # 𠲦
-		$'\U2537D',  # 𥍽
-		$'\U26006',  # 𦀆
-		$'\U2AF9D',  # 𪾝
-		$'\U2D91D',  # 𭤝
-		$'\U3DFB9',  # 𽾹
+		$'\xEA\xBC\x9B',  # 꼛
+		$'\xEB\xAB\xB2',  # 뫲
+		$'\xF0\x93\xB1\xA0',  # 𓱠
+		$'\xF0\xA0\x8A\xAF',  # 𠊯
+		$'\xF0\xA0\xB2\xA6',  # 𠲦
+		$'\xF0\xA5\x8D\xBD',  # 𥍽
+		$'\xF0\xA6\x80\x86',  # 𦀆
+		$'\xF0\xAA\xBE\x9D',  # 𪾝
+		$'\xF0\xAD\xA4\x9D',  # 𭤝
+		$'\xF0\xBD\xBE\xB9',  # 𽾹
 	],
 	$noMatches: [
-		$'\U62F29',  # 񢼩
-		$'\U670B4',  # 񧂴
-		$'\U80477',  # 򀑷
-		$'\U9C554',  # 򜕔
-		$'\U9FC82',  # 򟲂
-		$'\UB84A7',  # 򸒧
-		$'\UBCA0D',  # 򼨍
-		$'\UD81F0',  # 󘇰
-		$'\UE679D',  # 󦞝
-		$'\U106217',  # 􆈗
+		$'\xF1\xA2\xBC\xA9',  # 񢼩
+		$'\xF1\xA7\x82\xB4',  # 񧂴
+		$'\xF2\x80\x91\xB7',  # 򀑷
+		$'\xF2\x9C\x95\x94',  # 򜕔
+		$'\xF2\x9F\xB2\x82',  # 򟲂
+		$'\xF2\xB8\x92\xA7',  # 򸒧
+		$'\xF2\xBC\xA8\x8D',  # 򼨍
+		$'\xF3\x98\x87\xB0',  # 󘇰
+		$'\xF3\xA6\x9E\x9D',  # 󦞝
+		$'\xF4\x86\x88\x97',  # 􆈗
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Grapheme_Extend}]$/u,
 	$matches: [
-		$'\U0F90',  # ྐ
-		$'\U0FB9',  # ྐྵ
-		$'\U1CDB',  # ᳛
-		$'\UFE0B',  # ︋
-		$'\U10A06',  # 𐨆
-		$'\U11728',  # 𑜨
-		$'\U11A37',  # 𑨷
-		$'\U1D1AD',  # 𝆭
-		$'\U1E003',  # 𞀃
-		$'\UE018E',  # 󠆎
+		$'\xE0\xBE\x90',  # ྐ
+		$'\xE0\xBE\xB9',  # ྐྵ
+		$'\xE1\xB3\x9B',  # ᳛
+		$'\xEF\xB8\x8B',  # ︋
+		$'\xF0\x90\xA8\x86',  # 𐨆
+		$'\xF0\x91\x9C\xA8',  # 𑜨
+		$'\xF0\x91\xA8\xB7',  # 𑨷
+		$'\xF0\x9D\x86\xAD',  # 𝆭
+		$'\xF0\x9E\x80\x83',  # 𞀃
+		$'\xF3\xA0\x86\x8E',  # 󠆎
 	],
 	$noMatches: [
-		$'\U44055',  # 񄁕
-		$'\U48D8F',  # 񈶏
-		$'\U66949',  # 񦥉
-		$'\U87A27',  # 򇨧
-		$'\U8BB2B',  # 򋬫
-		$'\UA8935',  # 򨤵
-		$'\UADAFA',  # 򭫺
-		$'\UCE145',  # 󎅅
-		$'\UDEFE1',  # 󞿡
-		$'\U1045F2',  # 􄗲
+		$'\xF1\x84\x81\x95',  # 񄁕
+		$'\xF1\x88\xB6\x8F',  # 񈶏
+		$'\xF1\xA6\xA5\x89',  # 񦥉
+		$'\xF2\x87\xA8\xA7',  # 򇨧
+		$'\xF2\x8B\xAC\xAB',  # 򋬫
+		$'\xF2\xA8\xA4\xB5',  # 򨤵
+		$'\xF2\xAD\xAB\xBA',  # 򭫺
+		$'\xF3\x8E\x85\x85',  # 󎅅
+		$'\xF3\x9E\xBF\xA1',  # 󞿡
+		$'\xF4\x84\x97\xB2',  # 􄗲
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Gr_Ext}]$/u,
 	$matches: [
-		$'\U0F90',  # ྐ
-		$'\U0FB9',  # ྐྵ
-		$'\U1CDB',  # ᳛
-		$'\UFE0B',  # ︋
-		$'\U10A06',  # 𐨆
-		$'\U11728',  # 𑜨
-		$'\U11A37',  # 𑨷
-		$'\U1D1AD',  # 𝆭
-		$'\U1E003',  # 𞀃
-		$'\UE018E',  # 󠆎
+		$'\xE0\xBE\x90',  # ྐ
+		$'\xE0\xBE\xB9',  # ྐྵ
+		$'\xE1\xB3\x9B',  # ᳛
+		$'\xEF\xB8\x8B',  # ︋
+		$'\xF0\x90\xA8\x86',  # 𐨆
+		$'\xF0\x91\x9C\xA8',  # 𑜨
+		$'\xF0\x91\xA8\xB7',  # 𑨷
+		$'\xF0\x9D\x86\xAD',  # 𝆭
+		$'\xF0\x9E\x80\x83',  # 𞀃
+		$'\xF3\xA0\x86\x8E',  # 󠆎
 	],
 	$noMatches: [
-		$'\U44055',  # 񄁕
-		$'\U48D8F',  # 񈶏
-		$'\U66949',  # 񦥉
-		$'\U87A27',  # 򇨧
-		$'\U8BB2B',  # 򋬫
-		$'\UA8935',  # 򨤵
-		$'\UADAFA',  # 򭫺
-		$'\UCE145',  # 󎅅
-		$'\UDEFE1',  # 󞿡
-		$'\U1045F2',  # 􄗲
+		$'\xF1\x84\x81\x95',  # 񄁕
+		$'\xF1\x88\xB6\x8F',  # 񈶏
+		$'\xF1\xA6\xA5\x89',  # 񦥉
+		$'\xF2\x87\xA8\xA7',  # 򇨧
+		$'\xF2\x8B\xAC\xAB',  # 򋬫
+		$'\xF2\xA8\xA4\xB5',  # 򨤵
+		$'\xF2\xAD\xAB\xBA',  # 򭫺
+		$'\xF3\x8E\x85\x85',  # 󎅅
+		$'\xF3\x9E\xBF\xA1',  # 󞿡
+		$'\xF4\x84\x97\xB2',  # 􄗲
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Hex_Digit}]$/u,
 	$matches: [
-		$'\U0041',  # A
-		$'\U0042',  # B
-		$'\U0061',  # a
-		$'\U0066',  # f
-		$'\UFF10',  # ０
-		$'\UFF15',  # ５
-		$'\UFF16',  # ６
-		$'\UFF22',  # Ｂ
-		$'\UFF25',  # Ｅ
-		$'\UFF45',  # ｅ
+		$'\x41',  # A
+		$'\x42',  # B
+		$'\x61',  # a
+		$'\x66',  # f
+		$'\xEF\xBC\x90',  # ０
+		$'\xEF\xBC\x95',  # ５
+		$'\xEF\xBC\x96',  # ６
+		$'\xEF\xBC\xA2',  # Ｂ
+		$'\xEF\xBC\xA5',  # Ｅ
+		$'\xEF\xBD\x85',  # ｅ
 	],
 	$noMatches: [
-		$'\U43B1E',  # 񃬞
-		$'\U4887F',  # 񈡿
-		$'\U6652D',  # 񦔭
-		$'\U8771A',  # 򇜚
-		$'\U8B83F',  # 򋠿
-		$'\UA8736',  # 򨜶
-		$'\UAD924',  # 򭤤
-		$'\UCE079',  # 󎁹
-		$'\UDEFA0',  # 󞾠
-		$'\U104593',  # 􄖓
+		$'\xF1\x83\xAC\x9E',  # 񃬞
+		$'\xF1\x88\xA1\xBF',  # 񈡿
+		$'\xF1\xA6\x94\xAD',  # 񦔭
+		$'\xF2\x87\x9C\x9A',  # 򇜚
+		$'\xF2\x8B\xA0\xBF',  # 򋠿
+		$'\xF2\xA8\x9C\xB6',  # 򨜶
+		$'\xF2\xAD\xA4\xA4',  # 򭤤
+		$'\xF3\x8E\x81\xB9',  # 󎁹
+		$'\xF3\x9E\xBE\xA0',  # 󞾠
+		$'\xF4\x84\x96\x93',  # 􄖓
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Hex}]$/u,
 	$matches: [
-		$'\U0041',  # A
-		$'\U0042',  # B
-		$'\U0061',  # a
-		$'\U0066',  # f
-		$'\UFF10',  # ０
-		$'\UFF15',  # ５
-		$'\UFF16',  # ６
-		$'\UFF22',  # Ｂ
-		$'\UFF25',  # Ｅ
-		$'\UFF45',  # ｅ
+		$'\x41',  # A
+		$'\x42',  # B
+		$'\x61',  # a
+		$'\x66',  # f
+		$'\xEF\xBC\x90',  # ０
+		$'\xEF\xBC\x95',  # ５
+		$'\xEF\xBC\x96',  # ６
+		$'\xEF\xBC\xA2',  # Ｂ
+		$'\xEF\xBC\xA5',  # Ｅ
+		$'\xEF\xBD\x85',  # ｅ
 	],
 	$noMatches: [
-		$'\U43B1E',  # 񃬞
-		$'\U4887F',  # 񈡿
-		$'\U6652D',  # 񦔭
-		$'\U8771A',  # 򇜚
-		$'\U8B83F',  # 򋠿
-		$'\UA8736',  # 򨜶
-		$'\UAD924',  # 򭤤
-		$'\UCE079',  # 󎁹
-		$'\UDEFA0',  # 󞾠
-		$'\U104593',  # 􄖓
+		$'\xF1\x83\xAC\x9E',  # 񃬞
+		$'\xF1\x88\xA1\xBF',  # 񈡿
+		$'\xF1\xA6\x94\xAD',  # 񦔭
+		$'\xF2\x87\x9C\x9A',  # 򇜚
+		$'\xF2\x8B\xA0\xBF',  # 򋠿
+		$'\xF2\xA8\x9C\xB6',  # 򨜶
+		$'\xF2\xAD\xA4\xA4',  # 򭤤
+		$'\xF3\x8E\x81\xB9',  # 󎁹
+		$'\xF3\x9E\xBE\xA0',  # 󞾠
+		$'\xF4\x84\x96\x93',  # 􄖓
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{IDS_Binary_Operator}]$/u,
 	$matches: [
-		$'\U2FF0',  # ⿰
-		$'\U2FF1',  # ⿱
-		$'\U2FF4',  # ⿴
-		$'\U2FF5',  # ⿵
-		$'\U2FF7',  # ⿷
-		$'\U2FF9',  # ⿹
-		$'\U2FFB',  # ⿻
-		$'\U2FFC',  # ⿼
-		$'\U2FFD',  # ⿽
-		$'\U31EF',  # ㇯
+		$'\xE2\xBF\xB0',  # ⿰
+		$'\xE2\xBF\xB1',  # ⿱
+		$'\xE2\xBF\xB4',  # ⿴
+		$'\xE2\xBF\xB5',  # ⿵
+		$'\xE2\xBF\xB7',  # ⿷
+		$'\xE2\xBF\xB9',  # ⿹
+		$'\xE2\xBF\xBB',  # ⿻
+		$'\xE2\xBF\xBC',  # ⿼
+		$'\xE2\xBF\xBD',  # ⿽
+		$'\xE3\x87\xAF',  # ㇯
 	],
 	$noMatches: [
-		$'\U43B07',  # 񃬇
-		$'\U48869',  # 񈡩
-		$'\U6651A',  # 񦔚
-		$'\U8770B',  # 򇜋
-		$'\U8B830',  # 򋠰
-		$'\UA872A',  # 򨜪
-		$'\UAD919',  # 򭤙
-		$'\UCE072',  # 󎁲
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x87',  # 񃬇
+		$'\xF1\x88\xA1\xA9',  # 񈡩
+		$'\xF1\xA6\x94\x9A',  # 񦔚
+		$'\xF2\x87\x9C\x8B',  # 򇜋
+		$'\xF2\x8B\xA0\xB0',  # 򋠰
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x99',  # 򭤙
+		$'\xF3\x8E\x81\xB2',  # 󎁲
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{IDSB}]$/u,
 	$matches: [
-		$'\U2FF0',  # ⿰
-		$'\U2FF1',  # ⿱
-		$'\U2FF4',  # ⿴
-		$'\U2FF5',  # ⿵
-		$'\U2FF7',  # ⿷
-		$'\U2FF9',  # ⿹
-		$'\U2FFB',  # ⿻
-		$'\U2FFC',  # ⿼
-		$'\U2FFD',  # ⿽
-		$'\U31EF',  # ㇯
+		$'\xE2\xBF\xB0',  # ⿰
+		$'\xE2\xBF\xB1',  # ⿱
+		$'\xE2\xBF\xB4',  # ⿴
+		$'\xE2\xBF\xB5',  # ⿵
+		$'\xE2\xBF\xB7',  # ⿷
+		$'\xE2\xBF\xB9',  # ⿹
+		$'\xE2\xBF\xBB',  # ⿻
+		$'\xE2\xBF\xBC',  # ⿼
+		$'\xE2\xBF\xBD',  # ⿽
+		$'\xE3\x87\xAF',  # ㇯
 	],
 	$noMatches: [
-		$'\U43B07',  # 񃬇
-		$'\U48869',  # 񈡩
-		$'\U6651A',  # 񦔚
-		$'\U8770B',  # 򇜋
-		$'\U8B830',  # 򋠰
-		$'\UA872A',  # 򨜪
-		$'\UAD919',  # 򭤙
-		$'\UCE072',  # 󎁲
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x87',  # 񃬇
+		$'\xF1\x88\xA1\xA9',  # 񈡩
+		$'\xF1\xA6\x94\x9A',  # 񦔚
+		$'\xF2\x87\x9C\x8B',  # 򇜋
+		$'\xF2\x8B\xA0\xB0',  # 򋠰
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x99',  # 򭤙
+		$'\xF3\x8E\x81\xB2',  # 󎁲
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{IDS_Trinary_Operator}]$/u,
 	$matches: [
-		$'\U2FF2',  # ⿲
-		$'\U2FF3',  # ⿳
+		$'\xE2\xBF\xB2',  # ⿲
+		$'\xE2\xBF\xB3',  # ⿳
 	],
 	$noMatches: [
-		$'\U43AFF',  # 񃫿
-		$'\U48861',  # 񈡡
-		$'\U66513',  # 񦔓
-		$'\U87705',  # 򇜅
-		$'\U8B82B',  # 򋠫
-		$'\UA8726',  # 򨜦
-		$'\UAD915',  # 򭤕
-		$'\UCE06F',  # 󎁯
-		$'\UDEF99',  # 󞾙
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAB\xBF',  # 񃫿
+		$'\xF1\x88\xA1\xA1',  # 񈡡
+		$'\xF1\xA6\x94\x93',  # 񦔓
+		$'\xF2\x87\x9C\x85',  # 򇜅
+		$'\xF2\x8B\xA0\xAB',  # 򋠫
+		$'\xF2\xA8\x9C\xA6',  # 򨜦
+		$'\xF2\xAD\xA4\x95',  # 򭤕
+		$'\xF3\x8E\x81\xAF',  # 󎁯
+		$'\xF3\x9E\xBE\x99',  # 󞾙
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{IDST}]$/u,
 	$matches: [
-		$'\U2FF2',  # ⿲
-		$'\U2FF3',  # ⿳
+		$'\xE2\xBF\xB2',  # ⿲
+		$'\xE2\xBF\xB3',  # ⿳
 	],
 	$noMatches: [
-		$'\U43AFF',  # 񃫿
-		$'\U48861',  # 񈡡
-		$'\U66513',  # 񦔓
-		$'\U87705',  # 򇜅
-		$'\U8B82B',  # 򋠫
-		$'\UA8726',  # 򨜦
-		$'\UAD915',  # 򭤕
-		$'\UCE06F',  # 󎁯
-		$'\UDEF99',  # 󞾙
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAB\xBF',  # 񃫿
+		$'\xF1\x88\xA1\xA1',  # 񈡡
+		$'\xF1\xA6\x94\x93',  # 񦔓
+		$'\xF2\x87\x9C\x85',  # 򇜅
+		$'\xF2\x8B\xA0\xAB',  # 򋠫
+		$'\xF2\xA8\x9C\xA6',  # 򨜦
+		$'\xF2\xAD\xA4\x95',  # 򭤕
+		$'\xF3\x8E\x81\xAF',  # 󎁯
+		$'\xF3\x9E\xBE\x99',  # 󞾙
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{ID_Continue}]$/u,
 	$matches: [
-		$'\UB4B9',  # 뒹
-		$'\UBFFB',  # 뿻
-		$'\U13F7E',  # 𓽾
-		$'\U21406',  # 𡐆
-		$'\U21D81',  # 𡶁
-		$'\U260DD',  # 𦃝
-		$'\U26CC9',  # 𦳉
-		$'\U2B87B',  # 𫡻
-		$'\U2DFF1',  # 𭿱
-		$'\U3E20F',  # 𾈏
+		$'\xEB\x92\xB9',  # 뒹
+		$'\xEB\xBF\xBB',  # 뿻
+		$'\xF0\x93\xBD\xBE',  # 𓽾
+		$'\xF0\xA1\x90\x86',  # 𡐆
+		$'\xF0\xA1\xB6\x81',  # 𡶁
+		$'\xF0\xA6\x83\x9D',  # 𦃝
+		$'\xF0\xA6\xB3\x89',  # 𦳉
+		$'\xF0\xAB\xA1\xBB',  # 𫡻
+		$'\xF0\xAD\xBF\xB1',  # 𭿱
+		$'\xF0\xBE\x88\x8F',  # 𾈏
 	],
 	$noMatches: [
-		$'\U615AF',  # 񡖯
-		$'\U657CE',  # 񥟎
-		$'\U7EF25',  # 񾼥
-		$'\U9B3FD',  # 򛏽
-		$'\U9EBA8',  # 򞮨
-		$'\UB7747',  # 򷝇
-		$'\UBBD4A',  # 򻵊
-		$'\UD7914',  # 󗤔
-		$'\UE61B9',  # 󦆹
-		$'\U1060B1',  # 􆂱
+		$'\xF1\xA1\x96\xAF',  # 񡖯
+		$'\xF1\xA5\x9F\x8E',  # 񥟎
+		$'\xF1\xBE\xBC\xA5',  # 񾼥
+		$'\xF2\x9B\x8F\xBD',  # 򛏽
+		$'\xF2\x9E\xAE\xA8',  # 򞮨
+		$'\xF2\xB7\x9D\x87',  # 򷝇
+		$'\xF2\xBB\xB5\x8A',  # 򻵊
+		$'\xF3\x97\xA4\x94',  # 󗤔
+		$'\xF3\xA6\x86\xB9',  # 󦆹
+		$'\xF4\x86\x82\xB1',  # 􆂱
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{IDC}]$/u,
 	$matches: [
-		$'\UB4B9',  # 뒹
-		$'\UBFFB',  # 뿻
-		$'\U13F7E',  # 𓽾
-		$'\U21406',  # 𡐆
-		$'\U21D81',  # 𡶁
-		$'\U260DD',  # 𦃝
-		$'\U26CC9',  # 𦳉
-		$'\U2B87B',  # 𫡻
-		$'\U2DFF1',  # 𭿱
-		$'\U3E20F',  # 𾈏
+		$'\xEB\x92\xB9',  # 뒹
+		$'\xEB\xBF\xBB',  # 뿻
+		$'\xF0\x93\xBD\xBE',  # 𓽾
+		$'\xF0\xA1\x90\x86',  # 𡐆
+		$'\xF0\xA1\xB6\x81',  # 𡶁
+		$'\xF0\xA6\x83\x9D',  # 𦃝
+		$'\xF0\xA6\xB3\x89',  # 𦳉
+		$'\xF0\xAB\xA1\xBB',  # 𫡻
+		$'\xF0\xAD\xBF\xB1',  # 𭿱
+		$'\xF0\xBE\x88\x8F',  # 𾈏
 	],
 	$noMatches: [
-		$'\U615AF',  # 񡖯
-		$'\U657CE',  # 񥟎
-		$'\U7EF25',  # 񾼥
-		$'\U9B3FD',  # 򛏽
-		$'\U9EBA8',  # 򞮨
-		$'\UB7747',  # 򷝇
-		$'\UBBD4A',  # 򻵊
-		$'\UD7914',  # 󗤔
-		$'\UE61B9',  # 󦆹
-		$'\U1060B1',  # 􆂱
+		$'\xF1\xA1\x96\xAF',  # 񡖯
+		$'\xF1\xA5\x9F\x8E',  # 񥟎
+		$'\xF1\xBE\xBC\xA5',  # 񾼥
+		$'\xF2\x9B\x8F\xBD',  # 򛏽
+		$'\xF2\x9E\xAE\xA8',  # 򞮨
+		$'\xF2\xB7\x9D\x87',  # 򷝇
+		$'\xF2\xBB\xB5\x8A',  # 򻵊
+		$'\xF3\x97\xA4\x94',  # 󗤔
+		$'\xF3\xA6\x86\xB9',  # 󦆹
+		$'\xF4\x86\x82\xB1',  # 􆂱
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{ID_Start}]$/u,
 	$matches: [
-		$'\UB821',  # 렡
-		$'\UC327',  # 쌧
-		$'\U14480',  # 𔒀
-		$'\U219AD',  # 𡦭
-		$'\U222F6',  # 𢋶
-		$'\U264ED',  # 𦓭
-		$'\U27099',  # 𧂙
-		$'\U2BABA',  # 𫪺
-		$'\U2E15E',  # 𮅞
-		$'\U3E1AF',  # 𾆯
+		$'\xEB\xA0\xA1',  # 렡
+		$'\xEC\x8C\xA7',  # 쌧
+		$'\xF0\x94\x92\x80',  # 𔒀
+		$'\xF0\xA1\xA6\xAD',  # 𡦭
+		$'\xF0\xA2\x8B\xB6',  # 𢋶
+		$'\xF0\xA6\x93\xAD',  # 𦓭
+		$'\xF0\xA7\x82\x99',  # 𧂙
+		$'\xF0\xAB\xAA\xBA',  # 𫪺
+		$'\xF0\xAE\x85\x9E',  # 𮅞
+		$'\xF0\xBE\x86\xAF',  # 𾆯
 	],
 	$noMatches: [
-		$'\U60CC2',  # 񠳂
-		$'\U64F1E',  # 񤼞
-		$'\U7E7E4',  # 񾟤
-		$'\U9AE55',  # 򚹕
-		$'\U9E633',  # 򞘳
-		$'\UB7337',  # 򷌷
-		$'\UBB97A',  # 򻥺
-		$'\UD76D4',  # 󗛔
-		$'\UE5F5B',  # 󥽛
-		$'\U106021',  # 􆀡
+		$'\xF1\xA0\xB3\x82',  # 񠳂
+		$'\xF1\xA4\xBC\x9E',  # 񤼞
+		$'\xF1\xBE\x9F\xA4',  # 񾟤
+		$'\xF2\x9A\xB9\x95',  # 򚹕
+		$'\xF2\x9E\x98\xB3',  # 򞘳
+		$'\xF2\xB7\x8C\xB7',  # 򷌷
+		$'\xF2\xBB\xA5\xBA',  # 򻥺
+		$'\xF3\x97\x9B\x94',  # 󗛔
+		$'\xF3\xA5\xBD\x9B',  # 󥽛
+		$'\xF4\x86\x80\xA1',  # 􆀡
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{IDS}]$/u,
 	$matches: [
-		$'\UB821',  # 렡
-		$'\UC327',  # 쌧
-		$'\U14480',  # 𔒀
-		$'\U219AD',  # 𡦭
-		$'\U222F6',  # 𢋶
-		$'\U264ED',  # 𦓭
-		$'\U27099',  # 𧂙
-		$'\U2BABA',  # 𫪺
-		$'\U2E15E',  # 𮅞
-		$'\U3E1AF',  # 𾆯
+		$'\xEB\xA0\xA1',  # 렡
+		$'\xEC\x8C\xA7',  # 쌧
+		$'\xF0\x94\x92\x80',  # 𔒀
+		$'\xF0\xA1\xA6\xAD',  # 𡦭
+		$'\xF0\xA2\x8B\xB6',  # 𢋶
+		$'\xF0\xA6\x93\xAD',  # 𦓭
+		$'\xF0\xA7\x82\x99',  # 𧂙
+		$'\xF0\xAB\xAA\xBA',  # 𫪺
+		$'\xF0\xAE\x85\x9E',  # 𮅞
+		$'\xF0\xBE\x86\xAF',  # 𾆯
 	],
 	$noMatches: [
-		$'\U60CC2',  # 񠳂
-		$'\U64F1E',  # 񤼞
-		$'\U7E7E4',  # 񾟤
-		$'\U9AE55',  # 򚹕
-		$'\U9E633',  # 򞘳
-		$'\UB7337',  # 򷌷
-		$'\UBB97A',  # 򻥺
-		$'\UD76D4',  # 󗛔
-		$'\UE5F5B',  # 󥽛
-		$'\U106021',  # 􆀡
+		$'\xF1\xA0\xB3\x82',  # 񠳂
+		$'\xF1\xA4\xBC\x9E',  # 񤼞
+		$'\xF1\xBE\x9F\xA4',  # 񾟤
+		$'\xF2\x9A\xB9\x95',  # 򚹕
+		$'\xF2\x9E\x98\xB3',  # 򞘳
+		$'\xF2\xB7\x8C\xB7',  # 򷌷
+		$'\xF2\xBB\xA5\xBA',  # 򻥺
+		$'\xF3\x97\x9B\x94',  # 󗛔
+		$'\xF3\xA5\xBD\x9B',  # 󥽛
+		$'\xF4\x86\x80\xA1',  # 􆀡
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Ideographic}]$/u,
 	$matches: [
-		$'\U17A21',  # 𗨡
-		$'\U182B0',  # 𘊰
-		$'\U224AB',  # 𢒫
-		$'\U25F4A',  # 𥽊
-		$'\U2667F',  # 𦙿
-		$'\U299B6',  # 𩦶
-		$'\U2A2C6',  # 𪋆
-		$'\U2DC5D',  # 𭱝
-		$'\U309EF',  # 𰧯
-		$'\U3E7A0',  # 𾞠
+		$'\xF0\x97\xA8\xA1',  # 𗨡
+		$'\xF0\x98\x8A\xB0',  # 𘊰
+		$'\xF0\xA2\x92\xAB',  # 𢒫
+		$'\xF0\xA5\xBD\x8A',  # 𥽊
+		$'\xF0\xA6\x99\xBF',  # 𦙿
+		$'\xF0\xA9\xA6\xB6',  # 𩦶
+		$'\xF0\xAA\x8B\x86',  # 𪋆
+		$'\xF0\xAD\xB1\x9D',  # 𭱝
+		$'\xF0\xB0\xA7\xAF',  # 𰧯
+		$'\xF0\xBE\x9E\xA0',  # 𾞠
 	],
 	$noMatches: [
-		$'\U5A49C',  # 񚒜
-		$'\U5E96F',  # 񞥯
-		$'\U79165',  # 񹅥
-		$'\U968B8',  # 򖢸
-		$'\U9A2A9',  # 򚊩
-		$'\UB3E6E',  # 򳹮
-		$'\UB874C',  # 򸝌
-		$'\UD5533',  # 󕔳
-		$'\UE465E',  # 󤙞
-		$'\U105A30',  # 􅨰
+		$'\xF1\x9A\x92\x9C',  # 񚒜
+		$'\xF1\x9E\xA5\xAF',  # 񞥯
+		$'\xF1\xB9\x85\xA5',  # 񹅥
+		$'\xF2\x96\xA2\xB8',  # 򖢸
+		$'\xF2\x9A\x8A\xA9',  # 򚊩
+		$'\xF2\xB3\xB9\xAE',  # 򳹮
+		$'\xF2\xB8\x9D\x8C',  # 򸝌
+		$'\xF3\x95\x94\xB3',  # 󕔳
+		$'\xF3\xA4\x99\x9E',  # 󤙞
+		$'\xF4\x85\xA8\xB0',  # 􅨰
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Ideo}]$/u,
 	$matches: [
-		$'\U17A21',  # 𗨡
-		$'\U182B0',  # 𘊰
-		$'\U224AB',  # 𢒫
-		$'\U25F4A',  # 𥽊
-		$'\U2667F',  # 𦙿
-		$'\U299B6',  # 𩦶
-		$'\U2A2C6',  # 𪋆
-		$'\U2DC5D',  # 𭱝
-		$'\U309EF',  # 𰧯
-		$'\U3E7A0',  # 𾞠
+		$'\xF0\x97\xA8\xA1',  # 𗨡
+		$'\xF0\x98\x8A\xB0',  # 𘊰
+		$'\xF0\xA2\x92\xAB',  # 𢒫
+		$'\xF0\xA5\xBD\x8A',  # 𥽊
+		$'\xF0\xA6\x99\xBF',  # 𦙿
+		$'\xF0\xA9\xA6\xB6',  # 𩦶
+		$'\xF0\xAA\x8B\x86',  # 𪋆
+		$'\xF0\xAD\xB1\x9D',  # 𭱝
+		$'\xF0\xB0\xA7\xAF',  # 𰧯
+		$'\xF0\xBE\x9E\xA0',  # 𾞠
 	],
 	$noMatches: [
-		$'\U5A49C',  # 񚒜
-		$'\U5E96F',  # 񞥯
-		$'\U79165',  # 񹅥
-		$'\U968B8',  # 򖢸
-		$'\U9A2A9',  # 򚊩
-		$'\UB3E6E',  # 򳹮
-		$'\UB874C',  # 򸝌
-		$'\UD5533',  # 󕔳
-		$'\UE465E',  # 󤙞
-		$'\U105A30',  # 􅨰
+		$'\xF1\x9A\x92\x9C',  # 񚒜
+		$'\xF1\x9E\xA5\xAF',  # 񞥯
+		$'\xF1\xB9\x85\xA5',  # 񹅥
+		$'\xF2\x96\xA2\xB8',  # 򖢸
+		$'\xF2\x9A\x8A\xA9',  # 򚊩
+		$'\xF2\xB3\xB9\xAE',  # 򳹮
+		$'\xF2\xB8\x9D\x8C',  # 򸝌
+		$'\xF3\x95\x94\xB3',  # 󕔳
+		$'\xF3\xA4\x99\x9E',  # 󤙞
+		$'\xF4\x85\xA8\xB0',  # 􅨰
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Join_Control}]$/u,
 	$matches: [
-		$'\U200C',  # ‌
-		$'\U200D',  # ‍
+		$'\xE2\x80\x8C',  # ‌
+		$'\xE2\x80\x8D',  # ‍
 	],
 	$noMatches: [
-		$'\U43AFF',  # 񃫿
-		$'\U48861',  # 񈡡
-		$'\U66513',  # 񦔓
-		$'\U87705',  # 򇜅
-		$'\U8B82B',  # 򋠫
-		$'\UA8726',  # 򨜦
-		$'\UAD915',  # 򭤕
-		$'\UCE06F',  # 󎁯
-		$'\UDEF99',  # 󞾙
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAB\xBF',  # 񃫿
+		$'\xF1\x88\xA1\xA1',  # 񈡡
+		$'\xF1\xA6\x94\x93',  # 񦔓
+		$'\xF2\x87\x9C\x85',  # 򇜅
+		$'\xF2\x8B\xA0\xAB',  # 򋠫
+		$'\xF2\xA8\x9C\xA6',  # 򨜦
+		$'\xF2\xAD\xA4\x95',  # 򭤕
+		$'\xF3\x8E\x81\xAF',  # 󎁯
+		$'\xF3\x9E\xBE\x99',  # 󞾙
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Join_C}]$/u,
 	$matches: [
-		$'\U200C',  # ‌
-		$'\U200D',  # ‍
+		$'\xE2\x80\x8C',  # ‌
+		$'\xE2\x80\x8D',  # ‍
 	],
 	$noMatches: [
-		$'\U43AFF',  # 񃫿
-		$'\U48861',  # 񈡡
-		$'\U66513',  # 񦔓
-		$'\U87705',  # 򇜅
-		$'\U8B82B',  # 򋠫
-		$'\UA8726',  # 򨜦
-		$'\UAD915',  # 򭤕
-		$'\UCE06F',  # 󎁯
-		$'\UDEF99',  # 󞾙
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAB\xBF',  # 񃫿
+		$'\xF1\x88\xA1\xA1',  # 񈡡
+		$'\xF1\xA6\x94\x93',  # 񦔓
+		$'\xF2\x87\x9C\x85',  # 򇜅
+		$'\xF2\x8B\xA0\xAB',  # 򋠫
+		$'\xF2\xA8\x9C\xA6',  # 򨜦
+		$'\xF2\xAD\xA4\x95',  # 򭤕
+		$'\xF3\x8E\x81\xAF',  # 󎁯
+		$'\xF3\x9E\xBE\x99',  # 󞾙
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Logical_Order_Exception}]$/u,
 	$matches: [
-		$'\U0E40',  # เ
-		$'\U0E41',  # แ
-		$'\U0E42',  # โ
-		$'\U0E43',  # ใ
-		$'\U0EC1',  # ແ
-		$'\U0EC3',  # ໃ
-		$'\U19B5',  # ᦵ
-		$'\U19BA',  # ᦺ
-		$'\UAAB9',  # ꪹ
-		$'\UAABB',  # ꪻ
+		$'\xE0\xB9\x80',  # เ
+		$'\xE0\xB9\x81',  # แ
+		$'\xE0\xB9\x82',  # โ
+		$'\xE0\xB9\x83',  # ใ
+		$'\xE0\xBB\x81',  # ແ
+		$'\xE0\xBB\x83',  # ໃ
+		$'\xE1\xA6\xB5',  # ᦵ
+		$'\xE1\xA6\xBA',  # ᦺ
+		$'\xEA\xAA\xB9',  # ꪹ
+		$'\xEA\xAA\xBB',  # ꪻ
 	],
 	$noMatches: [
-		$'\U43B0B',  # 񃬋
-		$'\U4886D',  # 񈡭
-		$'\U6651D',  # 񦔝
-		$'\U8770E',  # 򇜎
-		$'\U8B833',  # 򋠳
-		$'\UA872D',  # 򨜭
-		$'\UAD91B',  # 򭤛
-		$'\UCE073',  # 󎁳
-		$'\UDEF9C',  # 󞾜
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x8B',  # 񃬋
+		$'\xF1\x88\xA1\xAD',  # 񈡭
+		$'\xF1\xA6\x94\x9D',  # 񦔝
+		$'\xF2\x87\x9C\x8E',  # 򇜎
+		$'\xF2\x8B\xA0\xB3',  # 򋠳
+		$'\xF2\xA8\x9C\xAD',  # 򨜭
+		$'\xF2\xAD\xA4\x9B',  # 򭤛
+		$'\xF3\x8E\x81\xB3',  # 󎁳
+		$'\xF3\x9E\xBE\x9C',  # 󞾜
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{LOE}]$/u,
 	$matches: [
-		$'\U0E40',  # เ
-		$'\U0E41',  # แ
-		$'\U0E42',  # โ
-		$'\U0E43',  # ใ
-		$'\U0EC1',  # ແ
-		$'\U0EC3',  # ໃ
-		$'\U19B5',  # ᦵ
-		$'\U19BA',  # ᦺ
-		$'\UAAB9',  # ꪹ
-		$'\UAABB',  # ꪻ
+		$'\xE0\xB9\x80',  # เ
+		$'\xE0\xB9\x81',  # แ
+		$'\xE0\xB9\x82',  # โ
+		$'\xE0\xB9\x83',  # ใ
+		$'\xE0\xBB\x81',  # ແ
+		$'\xE0\xBB\x83',  # ໃ
+		$'\xE1\xA6\xB5',  # ᦵ
+		$'\xE1\xA6\xBA',  # ᦺ
+		$'\xEA\xAA\xB9',  # ꪹ
+		$'\xEA\xAA\xBB',  # ꪻ
 	],
 	$noMatches: [
-		$'\U43B0B',  # 񃬋
-		$'\U4886D',  # 񈡭
-		$'\U6651D',  # 񦔝
-		$'\U8770E',  # 򇜎
-		$'\U8B833',  # 򋠳
-		$'\UA872D',  # 򨜭
-		$'\UAD91B',  # 򭤛
-		$'\UCE073',  # 󎁳
-		$'\UDEF9C',  # 󞾜
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x8B',  # 񃬋
+		$'\xF1\x88\xA1\xAD',  # 񈡭
+		$'\xF1\xA6\x94\x9D',  # 񦔝
+		$'\xF2\x87\x9C\x8E',  # 򇜎
+		$'\xF2\x8B\xA0\xB3',  # 򋠳
+		$'\xF2\xA8\x9C\xAD',  # 򨜭
+		$'\xF2\xAD\xA4\x9B',  # 򭤛
+		$'\xF3\x8E\x81\xB3',  # 󎁳
+		$'\xF3\x9E\xBE\x9C',  # 󞾜
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Lowercase}]$/u,
 	$matches: [
-		$'\U1D19',  # ᴙ
-		$'\U1D4A',  # ᵊ
-		$'\U1F66',  # ὦ
-		$'\UA68B',  # ꚋ
-		$'\UA75D',  # ꝝ
-		$'\U104DF',  # 𐓟
-		$'\U105AF',  # 𐖯
-		$'\U1D4C9',  # 𝓉
-		$'\U1D62A',  # 𝘪
-		$'\U1DFEA',  # 𝿪
+		$'\xE1\xB4\x99',  # ᴙ
+		$'\xE1\xB5\x8A',  # ᵊ
+		$'\xE1\xBD\xA6',  # ὦ
+		$'\xEA\x9A\x8B',  # ꚋ
+		$'\xEA\x9D\x9D',  # ꝝ
+		$'\xF0\x90\x93\x9F',  # 𐓟
+		$'\xF0\x90\x96\xAF',  # 𐖯
+		$'\xF0\x9D\x93\x89',  # 𝓉
+		$'\xF0\x9D\x98\xAA',  # 𝘪
+		$'\xF0\x9D\xBF\xAA',  # 𝿪
 	],
 	$noMatches: [
-		$'\U44307',  # 񄌇
-		$'\U49039',  # 񉀹
-		$'\U66BBF',  # 񦮿
-		$'\U87C64',  # 򇱤
-		$'\U8BD61',  # 򋵡
-		$'\UA8B39',  # 򨬹
-		$'\UADCF4',  # 򭳴
-		$'\UCE307',  # 󎌇
-		$'\UDF186',  # 󟆆
-		$'\U104606',  # 􄘆
+		$'\xF1\x84\x8C\x87',  # 񄌇
+		$'\xF1\x89\x80\xB9',  # 񉀹
+		$'\xF1\xA6\xAE\xBF',  # 񦮿
+		$'\xF2\x87\xB1\xA4',  # 򇱤
+		$'\xF2\x8B\xB5\xA1',  # 򋵡
+		$'\xF2\xA8\xAC\xB9',  # 򨬹
+		$'\xF2\xAD\xB3\xB4',  # 򭳴
+		$'\xF3\x8E\x8C\x87',  # 󎌇
+		$'\xF3\x9F\x86\x86',  # 󟆆
+		$'\xF4\x84\x98\x86',  # 􄘆
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Lower}]$/u,
 	$matches: [
-		$'\U1D19',  # ᴙ
-		$'\U1D4A',  # ᵊ
-		$'\U1F66',  # ὦ
-		$'\UA68B',  # ꚋ
-		$'\UA75D',  # ꝝ
-		$'\U104DF',  # 𐓟
-		$'\U105AF',  # 𐖯
-		$'\U1D4C9',  # 𝓉
-		$'\U1D62A',  # 𝘪
-		$'\U1DFEA',  # 𝿪
+		$'\xE1\xB4\x99',  # ᴙ
+		$'\xE1\xB5\x8A',  # ᵊ
+		$'\xE1\xBD\xA6',  # ὦ
+		$'\xEA\x9A\x8B',  # ꚋ
+		$'\xEA\x9D\x9D',  # ꝝ
+		$'\xF0\x90\x93\x9F',  # 𐓟
+		$'\xF0\x90\x96\xAF',  # 𐖯
+		$'\xF0\x9D\x93\x89',  # 𝓉
+		$'\xF0\x9D\x98\xAA',  # 𝘪
+		$'\xF0\x9D\xBF\xAA',  # 𝿪
 	],
 	$noMatches: [
-		$'\U44307',  # 񄌇
-		$'\U49039',  # 񉀹
-		$'\U66BBF',  # 񦮿
-		$'\U87C64',  # 򇱤
-		$'\U8BD61',  # 򋵡
-		$'\UA8B39',  # 򨬹
-		$'\UADCF4',  # 򭳴
-		$'\UCE307',  # 󎌇
-		$'\UDF186',  # 󟆆
-		$'\U104606',  # 􄘆
+		$'\xF1\x84\x8C\x87',  # 񄌇
+		$'\xF1\x89\x80\xB9',  # 񉀹
+		$'\xF1\xA6\xAE\xBF',  # 񦮿
+		$'\xF2\x87\xB1\xA4',  # 򇱤
+		$'\xF2\x8B\xB5\xA1',  # 򋵡
+		$'\xF2\xA8\xAC\xB9',  # 򨬹
+		$'\xF2\xAD\xB3\xB4',  # 򭳴
+		$'\xF3\x8E\x8C\x87',  # 󎌇
+		$'\xF3\x9F\x86\x86',  # 󟆆
+		$'\xF4\x84\x98\x86',  # 􄘆
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Math}]$/u,
 	$matches: [
-		$'\U27EE',  # ⟮
-		$'\U2918',  # ⤘
-		$'\U2A1D',  # ⨝
-		$'\U1CEFB',  # 𜻻
-		$'\U1D420',  # 𝐠
-		$'\U1D52F',  # 𝔯
-		$'\U1D563',  # 𝕣
-		$'\U1D67F',  # 𝙿
-		$'\U1D715',  # 𝜕
-		$'\U1EE5F',  # 𞹟
+		$'\xE2\x9F\xAE',  # ⟮
+		$'\xE2\xA4\x98',  # ⤘
+		$'\xE2\xA8\x9D',  # ⨝
+		$'\xF0\x9C\xBB\xBB',  # 𜻻
+		$'\xF0\x9D\x90\xA0',  # 𝐠
+		$'\xF0\x9D\x94\xAF',  # 𝔯
+		$'\xF0\x9D\x95\xA3',  # 𝕣
+		$'\xF0\x9D\x99\xBF',  # 𝙿
+		$'\xF0\x9D\x9C\x95',  # 𝜕
+		$'\xF0\x9E\xB9\x9F',  # 𞹟
 	],
 	$noMatches: [
-		$'\U441FC',  # 񄇼
-		$'\U48F33',  # 񈼳
-		$'\U66AE1',  # 񦫡
-		$'\U87BB1',  # 򇮱
-		$'\U8BCB3',  # 򋲳
-		$'\UA8AB1',  # 򨪱
-		$'\UADC73',  # 򭱳
-		$'\UCE2B1',  # 󎊱
-		$'\UDF146',  # 󟅆
-		$'\U1045F7',  # 􄗷
+		$'\xF1\x84\x87\xBC',  # 񄇼
+		$'\xF1\x88\xBC\xB3',  # 񈼳
+		$'\xF1\xA6\xAB\xA1',  # 񦫡
+		$'\xF2\x87\xAE\xB1',  # 򇮱
+		$'\xF2\x8B\xB2\xB3',  # 򋲳
+		$'\xF2\xA8\xAA\xB1',  # 򨪱
+		$'\xF2\xAD\xB1\xB3',  # 򭱳
+		$'\xF3\x8E\x8A\xB1',  # 󎊱
+		$'\xF3\x9F\x85\x86',  # 󟅆
+		$'\xF4\x84\x97\xB7',  # 􄗷
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Noncharacter_Code_Point}]$/u,
 	$matches: [
-		$'\UFDE0',  # ﷠
-		$'\UFDE1',  # ﷡
-		$'\UFDE8',  # ﷨
-		$'\UFFFE',  # ￾
-		$'\UFFFF',  # ￿
-		$'\U4FFFE',  # 񏿾
-		$'\U5FFFE',  # 񟿾
-		$'\U8FFFF',  # 򏿿
-		$'\UBFFFE',  # 򿿾
-		$'\UFFFFF',  # 󿿿
+		$'\xEF\xB7\xA0',  # ﷠
+		$'\xEF\xB7\xA1',  # ﷡
+		$'\xEF\xB7\xA8',  # ﷨
+		$'\xEF\xBF\xBE',  # ￾
+		$'\xEF\xBF\xBF',  # ￿
+		$'\xF1\x8F\xBF\xBE',  # 񏿾
+		$'\xF1\x9F\xBF\xBE',  # 񟿾
+		$'\xF2\x8F\xBF\xBF',  # 򏿿
+		$'\xF2\xBF\xBF\xBE',  # 򿿾
+		$'\xF3\xBF\xBF\xBF',  # 󿿿
 	],
 	$noMatches: [
-		$'\U43B15',  # 񃬕
-		$'\U48876',  # 񈡶
-		$'\U66525',  # 񦔥
-		$'\U87713',  # 򇜓
-		$'\U8B838',  # 򋠸
-		$'\UA8731',  # 򨜱
-		$'\UAD91E',  # 򭤞
-		$'\UCE075',  # 󎁵
-		$'\UDEF9C',  # 󞾜
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x95',  # 񃬕
+		$'\xF1\x88\xA1\xB6',  # 񈡶
+		$'\xF1\xA6\x94\xA5',  # 񦔥
+		$'\xF2\x87\x9C\x93',  # 򇜓
+		$'\xF2\x8B\xA0\xB8',  # 򋠸
+		$'\xF2\xA8\x9C\xB1',  # 򨜱
+		$'\xF2\xAD\xA4\x9E',  # 򭤞
+		$'\xF3\x8E\x81\xB5',  # 󎁵
+		$'\xF3\x9E\xBE\x9C',  # 󞾜
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{NChar}]$/u,
 	$matches: [
-		$'\UFDE0',  # ﷠
-		$'\UFDE1',  # ﷡
-		$'\UFDE8',  # ﷨
-		$'\UFFFE',  # ￾
-		$'\UFFFF',  # ￿
-		$'\U4FFFE',  # 񏿾
-		$'\U5FFFE',  # 񟿾
-		$'\U8FFFF',  # 򏿿
-		$'\UBFFFE',  # 򿿾
-		$'\UFFFFF',  # 󿿿
+		$'\xEF\xB7\xA0',  # ﷠
+		$'\xEF\xB7\xA1',  # ﷡
+		$'\xEF\xB7\xA8',  # ﷨
+		$'\xEF\xBF\xBE',  # ￾
+		$'\xEF\xBF\xBF',  # ￿
+		$'\xF1\x8F\xBF\xBE',  # 񏿾
+		$'\xF1\x9F\xBF\xBE',  # 񟿾
+		$'\xF2\x8F\xBF\xBF',  # 򏿿
+		$'\xF2\xBF\xBF\xBE',  # 򿿾
+		$'\xF3\xBF\xBF\xBF',  # 󿿿
 	],
 	$noMatches: [
-		$'\U43B15',  # 񃬕
-		$'\U48876',  # 񈡶
-		$'\U66525',  # 񦔥
-		$'\U87713',  # 򇜓
-		$'\U8B838',  # 򋠸
-		$'\UA8731',  # 򨜱
-		$'\UAD91E',  # 򭤞
-		$'\UCE075',  # 󎁵
-		$'\UDEF9C',  # 󞾜
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x95',  # 񃬕
+		$'\xF1\x88\xA1\xB6',  # 񈡶
+		$'\xF1\xA6\x94\xA5',  # 񦔥
+		$'\xF2\x87\x9C\x93',  # 򇜓
+		$'\xF2\x8B\xA0\xB8',  # 򋠸
+		$'\xF2\xA8\x9C\xB1',  # 򨜱
+		$'\xF2\xAD\xA4\x9E',  # 򭤞
+		$'\xF3\x8E\x81\xB5',  # 󎁵
+		$'\xF3\x9E\xBE\x9C',  # 󞾜
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Pattern_Syntax}]$/u,
 	$matches: [
-		$'\U23C9',  # ⏉
-		$'\U23FA',  # ⏺
-		$'\U25C9',  # ◉
-		$'\U2719',  # ✙
-		$'\U2742',  # ❂
-		$'\U2886',  # ⢆
-		$'\U28BA',  # ⢺
-		$'\U2A03',  # ⨃
-		$'\U2AAF',  # ⪯
-		$'\U2E2A',  # ⸪
+		$'\xE2\x8F\x89',  # ⏉
+		$'\xE2\x8F\xBA',  # ⏺
+		$'\xE2\x97\x89',  # ◉
+		$'\xE2\x9C\x99',  # ✙
+		$'\xE2\x9D\x82',  # ❂
+		$'\xE2\xA2\x86',  # ⢆
+		$'\xE2\xA2\xBA',  # ⢺
+		$'\xE2\xA8\x83',  # ⨃
+		$'\xE2\xAA\xAF',  # ⪯
+		$'\xE2\xB8\xAA',  # ⸪
 	],
 	$noMatches: [
-		$'\U44316',  # 񄌖
-		$'\U49047',  # 񉁇
-		$'\U66BCB',  # 񦯋
-		$'\U87C6E',  # 򇱮
-		$'\U8BD6A',  # 򋵪
-		$'\UA8B40',  # 򨭀
-		$'\UADCFB',  # 򭳻
-		$'\UCE30C',  # 󎌌
-		$'\UDF18A',  # 󟆊
-		$'\U104607',  # 􄘇
+		$'\xF1\x84\x8C\x96',  # 񄌖
+		$'\xF1\x89\x81\x87',  # 񉁇
+		$'\xF1\xA6\xAF\x8B',  # 񦯋
+		$'\xF2\x87\xB1\xAE',  # 򇱮
+		$'\xF2\x8B\xB5\xAA',  # 򋵪
+		$'\xF2\xA8\xAD\x80',  # 򨭀
+		$'\xF2\xAD\xB3\xBB',  # 򭳻
+		$'\xF3\x8E\x8C\x8C',  # 󎌌
+		$'\xF3\x9F\x86\x8A',  # 󟆊
+		$'\xF4\x84\x98\x87',  # 􄘇
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Pat_Syn}]$/u,
 	$matches: [
-		$'\U23C9',  # ⏉
-		$'\U23FA',  # ⏺
-		$'\U25C9',  # ◉
-		$'\U2719',  # ✙
-		$'\U2742',  # ❂
-		$'\U2886',  # ⢆
-		$'\U28BA',  # ⢺
-		$'\U2A03',  # ⨃
-		$'\U2AAF',  # ⪯
-		$'\U2E2A',  # ⸪
+		$'\xE2\x8F\x89',  # ⏉
+		$'\xE2\x8F\xBA',  # ⏺
+		$'\xE2\x97\x89',  # ◉
+		$'\xE2\x9C\x99',  # ✙
+		$'\xE2\x9D\x82',  # ❂
+		$'\xE2\xA2\x86',  # ⢆
+		$'\xE2\xA2\xBA',  # ⢺
+		$'\xE2\xA8\x83',  # ⨃
+		$'\xE2\xAA\xAF',  # ⪯
+		$'\xE2\xB8\xAA',  # ⸪
 	],
 	$noMatches: [
-		$'\U44316',  # 񄌖
-		$'\U49047',  # 񉁇
-		$'\U66BCB',  # 񦯋
-		$'\U87C6E',  # 򇱮
-		$'\U8BD6A',  # 򋵪
-		$'\UA8B40',  # 򨭀
-		$'\UADCFB',  # 򭳻
-		$'\UCE30C',  # 󎌌
-		$'\UDF18A',  # 󟆊
-		$'\U104607',  # 􄘇
+		$'\xF1\x84\x8C\x96',  # 񄌖
+		$'\xF1\x89\x81\x87',  # 񉁇
+		$'\xF1\xA6\xAF\x8B',  # 񦯋
+		$'\xF2\x87\xB1\xAE',  # 򇱮
+		$'\xF2\x8B\xB5\xAA',  # 򋵪
+		$'\xF2\xA8\xAD\x80',  # 򨭀
+		$'\xF2\xAD\xB3\xBB',  # 򭳻
+		$'\xF3\x8E\x8C\x8C',  # 󎌌
+		$'\xF3\x9F\x86\x8A',  # 󟆊
+		$'\xF4\x84\x98\x87',  # 􄘇
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Pattern_White_Space}]$/u,
 	$matches: [
-		$'\U0009',  # 	
-		$'\U000A',  # 
+		$'\x09',  # 	
+		$'\x0A',  # 
 
-		$'\U000B',  # 
-		$'\U000C',  # 
-		$'\U000D',  # 
-		$'\U0020',  #  
-		$'\U200E',  # ‎
-		$'\U200F',  # ‏
-		$'\U2028',  #  
-		$'\U2029',  #  
+		$'\x0B',  # 
+		$'\x0C',  # 
+		$'\x0D',  # 
+		$'\x20',  #  
+		$'\xE2\x80\x8E',  # ‎
+		$'\xE2\x80\x8F',  # ‏
+		$'\xE2\x80\xA8',  #  
+		$'\xE2\x80\xA9',  #  
 	],
 	$noMatches: [
-		$'\U43B05',  # 񃬅
-		$'\U48867',  # 񈡧
-		$'\U66518',  # 񦔘
-		$'\U8770A',  # 򇜊
-		$'\U8B82F',  # 򋠯
-		$'\UA872A',  # 򨜪
-		$'\UAD918',  # 򭤘
-		$'\UCE071',  # 󎁱
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x85',  # 񃬅
+		$'\xF1\x88\xA1\xA7',  # 񈡧
+		$'\xF1\xA6\x94\x98',  # 񦔘
+		$'\xF2\x87\x9C\x8A',  # 򇜊
+		$'\xF2\x8B\xA0\xAF',  # 򋠯
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x98',  # 򭤘
+		$'\xF3\x8E\x81\xB1',  # 󎁱
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Pat_WS}]$/u,
 	$matches: [
-		$'\U0009',  # 	
-		$'\U000A',  # 
+		$'\x09',  # 	
+		$'\x0A',  # 
 
-		$'\U000B',  # 
-		$'\U000C',  # 
-		$'\U000D',  # 
-		$'\U0020',  #  
-		$'\U200E',  # ‎
-		$'\U200F',  # ‏
-		$'\U2028',  #  
-		$'\U2029',  #  
+		$'\x0B',  # 
+		$'\x0C',  # 
+		$'\x0D',  # 
+		$'\x20',  #  
+		$'\xE2\x80\x8E',  # ‎
+		$'\xE2\x80\x8F',  # ‏
+		$'\xE2\x80\xA8',  #  
+		$'\xE2\x80\xA9',  #  
 	],
 	$noMatches: [
-		$'\U43B05',  # 񃬅
-		$'\U48867',  # 񈡧
-		$'\U66518',  # 񦔘
-		$'\U8770A',  # 򇜊
-		$'\U8B82F',  # 򋠯
-		$'\UA872A',  # 򨜪
-		$'\UAD918',  # 򭤘
-		$'\UCE071',  # 󎁱
-		$'\UDEF9A',  # 󞾚
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAC\x85',  # 񃬅
+		$'\xF1\x88\xA1\xA7',  # 񈡧
+		$'\xF1\xA6\x94\x98',  # 񦔘
+		$'\xF2\x87\x9C\x8A',  # 򇜊
+		$'\xF2\x8B\xA0\xAF',  # 򋠯
+		$'\xF2\xA8\x9C\xAA',  # 򨜪
+		$'\xF2\xAD\xA4\x98',  # 򭤘
+		$'\xF3\x8E\x81\xB1',  # 󎁱
+		$'\xF3\x9E\xBE\x9A',  # 󞾚
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Quotation_Mark}]$/u,
 	$matches: [
-		$'\U0027',  # '
-		$'\U201B',  # ‛
-		$'\U201F',  # ‟
-		$'\U2E42',  # ⹂
-		$'\U300C',  # 「
-		$'\U300F',  # 』
-		$'\U301D',  # 〝
-		$'\UFE41',  # ﹁
-		$'\UFE43',  # ﹃
-		$'\UFF62',  # ｢
+		$'\x27',  # '
+		$'\xE2\x80\x9B',  # ‛
+		$'\xE2\x80\x9F',  # ‟
+		$'\xE2\xB9\x82',  # ⹂
+		$'\xE3\x80\x8C',  # 「
+		$'\xE3\x80\x8F',  # 』
+		$'\xE3\x80\x9D',  # 〝
+		$'\xEF\xB9\x81',  # ﹁
+		$'\xEF\xB9\x83',  # ﹃
+		$'\xEF\xBD\xA2',  # ｢
 	],
 	$noMatches: [
-		$'\U43B14',  # 񃬔
-		$'\U48875',  # 񈡵
-		$'\U66524',  # 񦔤
-		$'\U87713',  # 򇜓
-		$'\U8B839',  # 򋠹
-		$'\UA8731',  # 򨜱
-		$'\UAD91F',  # 򭤟
-		$'\UCE076',  # 󎁶
-		$'\UDEF9E',  # 󞾞
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x94',  # 񃬔
+		$'\xF1\x88\xA1\xB5',  # 񈡵
+		$'\xF1\xA6\x94\xA4',  # 񦔤
+		$'\xF2\x87\x9C\x93',  # 򇜓
+		$'\xF2\x8B\xA0\xB9',  # 򋠹
+		$'\xF2\xA8\x9C\xB1',  # 򨜱
+		$'\xF2\xAD\xA4\x9F',  # 򭤟
+		$'\xF3\x8E\x81\xB6',  # 󎁶
+		$'\xF3\x9E\xBE\x9E',  # 󞾞
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{QMark}]$/u,
 	$matches: [
-		$'\U0027',  # '
-		$'\U201B',  # ‛
-		$'\U201F',  # ‟
-		$'\U2E42',  # ⹂
-		$'\U300C',  # 「
-		$'\U300F',  # 』
-		$'\U301D',  # 〝
-		$'\UFE41',  # ﹁
-		$'\UFE43',  # ﹃
-		$'\UFF62',  # ｢
+		$'\x27',  # '
+		$'\xE2\x80\x9B',  # ‛
+		$'\xE2\x80\x9F',  # ‟
+		$'\xE2\xB9\x82',  # ⹂
+		$'\xE3\x80\x8C',  # 「
+		$'\xE3\x80\x8F',  # 』
+		$'\xE3\x80\x9D',  # 〝
+		$'\xEF\xB9\x81',  # ﹁
+		$'\xEF\xB9\x83',  # ﹃
+		$'\xEF\xBD\xA2',  # ｢
 	],
 	$noMatches: [
-		$'\U43B14',  # 񃬔
-		$'\U48875',  # 񈡵
-		$'\U66524',  # 񦔤
-		$'\U87713',  # 򇜓
-		$'\U8B839',  # 򋠹
-		$'\UA8731',  # 򨜱
-		$'\UAD91F',  # 򭤟
-		$'\UCE076',  # 󎁶
-		$'\UDEF9E',  # 󞾞
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x94',  # 񃬔
+		$'\xF1\x88\xA1\xB5',  # 񈡵
+		$'\xF1\xA6\x94\xA4',  # 񦔤
+		$'\xF2\x87\x9C\x93',  # 򇜓
+		$'\xF2\x8B\xA0\xB9',  # 򋠹
+		$'\xF2\xA8\x9C\xB1',  # 򨜱
+		$'\xF2\xAD\xA4\x9F',  # 򭤟
+		$'\xF3\x8E\x81\xB6',  # 󎁶
+		$'\xF3\x9E\xBE\x9E',  # 󞾞
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Radical}]$/u,
 	$matches: [
-		$'\U2ED2',  # ⻒
-		$'\U2ED8',  # ⻘
-		$'\U2F08',  # ⼈
-		$'\U2F30',  # ⼰
-		$'\U2F35',  # ⼵
-		$'\U2F58',  # ⽘
-		$'\U2F5E',  # ⽞
-		$'\U2F86',  # ⾆
-		$'\U2F9A',  # ⾚
-		$'\U2FC7',  # ⿇
+		$'\xE2\xBB\x92',  # ⻒
+		$'\xE2\xBB\x98',  # ⻘
+		$'\xE2\xBC\x88',  # ⼈
+		$'\xE2\xBC\xB0',  # ⼰
+		$'\xE2\xBC\xB5',  # ⼵
+		$'\xE2\xBD\x98',  # ⽘
+		$'\xE2\xBD\x9E',  # ⽞
+		$'\xE2\xBE\x86',  # ⾆
+		$'\xE2\xBE\x9A',  # ⾚
+		$'\xE2\xBF\x87',  # ⿇
 	],
 	$noMatches: [
-		$'\U43BF4',  # 񃯴
-		$'\U48950',  # 񈥐
-		$'\U665DF',  # 񦗟
-		$'\U877A9',  # 򇞩
-		$'\U8B8CA',  # 򋣊
-		$'\UA87A3',  # 򨞣
-		$'\UAD98C',  # 򭦌
-		$'\UCE0BE',  # 󎂾
-		$'\UDEFD3',  # 󞿓
-		$'\U10459F',  # 􄖟
+		$'\xF1\x83\xAF\xB4',  # 񃯴
+		$'\xF1\x88\xA5\x90',  # 񈥐
+		$'\xF1\xA6\x97\x9F',  # 񦗟
+		$'\xF2\x87\x9E\xA9',  # 򇞩
+		$'\xF2\x8B\xA3\x8A',  # 򋣊
+		$'\xF2\xA8\x9E\xA3',  # 򨞣
+		$'\xF2\xAD\xA6\x8C',  # 򭦌
+		$'\xF3\x8E\x82\xBE',  # 󎂾
+		$'\xF3\x9E\xBF\x93',  # 󞿓
+		$'\xF4\x84\x96\x9F',  # 􄖟
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Regional_Indicator}]$/u,
 	$matches: [
-		$'\U1F1E7',  # 🇧
-		$'\U1F1EB',  # 🇫
-		$'\U1F1EC',  # 🇬
-		$'\U1F1EF',  # 🇯
-		$'\U1F1F2',  # 🇲
-		$'\U1F1F3',  # 🇳
-		$'\U1F1F6',  # 🇶
-		$'\U1F1F9',  # 🇹
-		$'\U1F1FB',  # 🇻
-		$'\U1F1FE',  # 🇾
+		$'\xF0\x9F\x87\xA7',  # 🇧
+		$'\xF0\x9F\x87\xAB',  # 🇫
+		$'\xF0\x9F\x87\xAC',  # 🇬
+		$'\xF0\x9F\x87\xAF',  # 🇯
+		$'\xF0\x9F\x87\xB2',  # 🇲
+		$'\xF0\x9F\x87\xB3',  # 🇳
+		$'\xF0\x9F\x87\xB6',  # 🇶
+		$'\xF0\x9F\x87\xB9',  # 🇹
+		$'\xF0\x9F\x87\xBB',  # 🇻
+		$'\xF0\x9F\x87\xBE',  # 🇾
 	],
 	$noMatches: [
-		$'\U43B11',  # 񃬑
-		$'\U48872',  # 񈡲
-		$'\U66522',  # 񦔢
-		$'\U87711',  # 򇜑
-		$'\U8B837',  # 򋠷
-		$'\UA872F',  # 򨜯
-		$'\UAD91E',  # 򭤞
-		$'\UCE075',  # 󎁵
-		$'\UDEF9D',  # 󞾝
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x91',  # 񃬑
+		$'\xF1\x88\xA1\xB2',  # 񈡲
+		$'\xF1\xA6\x94\xA2',  # 񦔢
+		$'\xF2\x87\x9C\x91',  # 򇜑
+		$'\xF2\x8B\xA0\xB7',  # 򋠷
+		$'\xF2\xA8\x9C\xAF',  # 򨜯
+		$'\xF2\xAD\xA4\x9E',  # 򭤞
+		$'\xF3\x8E\x81\xB5',  # 󎁵
+		$'\xF3\x9E\xBE\x9D',  # 󞾝
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{RI}]$/u,
 	$matches: [
-		$'\U1F1E7',  # 🇧
-		$'\U1F1EB',  # 🇫
-		$'\U1F1EC',  # 🇬
-		$'\U1F1EF',  # 🇯
-		$'\U1F1F2',  # 🇲
-		$'\U1F1F3',  # 🇳
-		$'\U1F1F6',  # 🇶
-		$'\U1F1F9',  # 🇹
-		$'\U1F1FB',  # 🇻
-		$'\U1F1FE',  # 🇾
+		$'\xF0\x9F\x87\xA7',  # 🇧
+		$'\xF0\x9F\x87\xAB',  # 🇫
+		$'\xF0\x9F\x87\xAC',  # 🇬
+		$'\xF0\x9F\x87\xAF',  # 🇯
+		$'\xF0\x9F\x87\xB2',  # 🇲
+		$'\xF0\x9F\x87\xB3',  # 🇳
+		$'\xF0\x9F\x87\xB6',  # 🇶
+		$'\xF0\x9F\x87\xB9',  # 🇹
+		$'\xF0\x9F\x87\xBB',  # 🇻
+		$'\xF0\x9F\x87\xBE',  # 🇾
 	],
 	$noMatches: [
-		$'\U43B11',  # 񃬑
-		$'\U48872',  # 񈡲
-		$'\U66522',  # 񦔢
-		$'\U87711',  # 򇜑
-		$'\U8B837',  # 򋠷
-		$'\UA872F',  # 򨜯
-		$'\UAD91E',  # 򭤞
-		$'\UCE075',  # 󎁵
-		$'\UDEF9D',  # 󞾝
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x91',  # 񃬑
+		$'\xF1\x88\xA1\xB2',  # 񈡲
+		$'\xF1\xA6\x94\xA2',  # 񦔢
+		$'\xF2\x87\x9C\x91',  # 򇜑
+		$'\xF2\x8B\xA0\xB7',  # 򋠷
+		$'\xF2\xA8\x9C\xAF',  # 򨜯
+		$'\xF2\xAD\xA4\x9E',  # 򭤞
+		$'\xF3\x8E\x81\xB5',  # 󎁵
+		$'\xF3\x9E\xBE\x9D',  # 󞾝
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Sentence_Terminal}]$/u,
 	$matches: [
-		$'\U1B7D',  # ᭽
-		$'\U1C3B',  # ᰻
-		$'\U3002',  # 。
-		$'\UFE16',  # ︖
-		$'\UFE57',  # ﹗
-		$'\U110BE',  # 𑂾
-		$'\U110C1',  # 𑃁
-		$'\U115CA',  # 𑗊
-		$'\U115D4',  # 𑗔
-		$'\U16B37',  # 𖬷
+		$'\xE1\xAD\xBD',  # ᭽
+		$'\xE1\xB0\xBB',  # ᰻
+		$'\xE3\x80\x82',  # 。
+		$'\xEF\xB8\x96',  # ︖
+		$'\xEF\xB9\x97',  # ﹗
+		$'\xF0\x91\x82\xBE',  # 𑂾
+		$'\xF0\x91\x83\x81',  # 𑃁
+		$'\xF0\x91\x97\x8A',  # 𑗊
+		$'\xF0\x91\x97\x94',  # 𑗔
+		$'\xF0\x96\xAC\xB7',  # 𖬷
 	],
 	$noMatches: [
-		$'\U43B7E',  # 񃭾
-		$'\U488DD',  # 񈣝
-		$'\U6657D',  # 񦕽
-		$'\U8775A',  # 򇝚
-		$'\U8B87E',  # 򋡾
-		$'\UA8767',  # 򨝧
-		$'\UAD953',  # 򭥓
-		$'\UCE098',  # 󎂘
-		$'\UDEFB7',  # 󞾷
-		$'\U104598',  # 􄖘
+		$'\xF1\x83\xAD\xBE',  # 񃭾
+		$'\xF1\x88\xA3\x9D',  # 񈣝
+		$'\xF1\xA6\x95\xBD',  # 񦕽
+		$'\xF2\x87\x9D\x9A',  # 򇝚
+		$'\xF2\x8B\xA1\xBE',  # 򋡾
+		$'\xF2\xA8\x9D\xA7',  # 򨝧
+		$'\xF2\xAD\xA5\x93',  # 򭥓
+		$'\xF3\x8E\x82\x98',  # 󎂘
+		$'\xF3\x9E\xBE\xB7',  # 󞾷
+		$'\xF4\x84\x96\x98',  # 􄖘
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{STerm}]$/u,
 	$matches: [
-		$'\U1B7D',  # ᭽
-		$'\U1C3B',  # ᰻
-		$'\U3002',  # 。
-		$'\UFE16',  # ︖
-		$'\UFE57',  # ﹗
-		$'\U110BE',  # 𑂾
-		$'\U110C1',  # 𑃁
-		$'\U115CA',  # 𑗊
-		$'\U115D4',  # 𑗔
-		$'\U16B37',  # 𖬷
+		$'\xE1\xAD\xBD',  # ᭽
+		$'\xE1\xB0\xBB',  # ᰻
+		$'\xE3\x80\x82',  # 。
+		$'\xEF\xB8\x96',  # ︖
+		$'\xEF\xB9\x97',  # ﹗
+		$'\xF0\x91\x82\xBE',  # 𑂾
+		$'\xF0\x91\x83\x81',  # 𑃁
+		$'\xF0\x91\x97\x8A',  # 𑗊
+		$'\xF0\x91\x97\x94',  # 𑗔
+		$'\xF0\x96\xAC\xB7',  # 𖬷
 	],
 	$noMatches: [
-		$'\U43B7E',  # 񃭾
-		$'\U488DD',  # 񈣝
-		$'\U6657D',  # 񦕽
-		$'\U8775A',  # 򇝚
-		$'\U8B87E',  # 򋡾
-		$'\UA8767',  # 򨝧
-		$'\UAD953',  # 򭥓
-		$'\UCE098',  # 󎂘
-		$'\UDEFB7',  # 󞾷
-		$'\U104598',  # 􄖘
+		$'\xF1\x83\xAD\xBE',  # 񃭾
+		$'\xF1\x88\xA3\x9D',  # 񈣝
+		$'\xF1\xA6\x95\xBD',  # 񦕽
+		$'\xF2\x87\x9D\x9A',  # 򇝚
+		$'\xF2\x8B\xA1\xBE',  # 򋡾
+		$'\xF2\xA8\x9D\xA7',  # 򨝧
+		$'\xF2\xAD\xA5\x93',  # 򭥓
+		$'\xF3\x8E\x82\x98',  # 󎂘
+		$'\xF3\x9E\xBE\xB7',  # 󞾷
+		$'\xF4\x84\x96\x98',  # 􄖘
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Soft_Dotted}]$/u,
 	$matches: [
-		$'\U1DA8',  # ᶨ
-		$'\U1E2D',  # ḭ
-		$'\U1D422',  # 𝐢
-		$'\U1D4BE',  # 𝒾
-		$'\U1D4BF',  # 𝒿
-		$'\U1D55B',  # 𝕛
-		$'\U1D58E',  # 𝖎
-		$'\U1D62A',  # 𝘪
-		$'\U1D692',  # 𝚒
-		$'\U1E04C',  # 𞁌
+		$'\xE1\xB6\xA8',  # ᶨ
+		$'\xE1\xB8\xAD',  # ḭ
+		$'\xF0\x9D\x90\xA2',  # 𝐢
+		$'\xF0\x9D\x92\xBE',  # 𝒾
+		$'\xF0\x9D\x92\xBF',  # 𝒿
+		$'\xF0\x9D\x95\x9B',  # 𝕛
+		$'\xF0\x9D\x96\x8E',  # 𝖎
+		$'\xF0\x9D\x98\xAA',  # 𝘪
+		$'\xF0\x9D\x9A\x92',  # 𝚒
+		$'\xF0\x9E\x81\x8C',  # 𞁌
 	],
 	$noMatches: [
-		$'\U43B26',  # 񃬦
-		$'\U48887',  # 񈢇
-		$'\U66533',  # 񦔳
-		$'\U8771F',  # 򇜟
-		$'\U8B844',  # 򋡄
-		$'\UA873A',  # 򨜺
-		$'\UAD928',  # 򭤨
-		$'\UCE07C',  # 󎁼
-		$'\UDEFA2',  # 󞾢
-		$'\U104593',  # 􄖓
+		$'\xF1\x83\xAC\xA6',  # 񃬦
+		$'\xF1\x88\xA2\x87',  # 񈢇
+		$'\xF1\xA6\x94\xB3',  # 񦔳
+		$'\xF2\x87\x9C\x9F',  # 򇜟
+		$'\xF2\x8B\xA1\x84',  # 򋡄
+		$'\xF2\xA8\x9C\xBA',  # 򨜺
+		$'\xF2\xAD\xA4\xA8',  # 򭤨
+		$'\xF3\x8E\x81\xBC',  # 󎁼
+		$'\xF3\x9E\xBE\xA2',  # 󞾢
+		$'\xF4\x84\x96\x93',  # 􄖓
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{SD}]$/u,
 	$matches: [
-		$'\U1DA8',  # ᶨ
-		$'\U1E2D',  # ḭ
-		$'\U1D422',  # 𝐢
-		$'\U1D4BE',  # 𝒾
-		$'\U1D4BF',  # 𝒿
-		$'\U1D55B',  # 𝕛
-		$'\U1D58E',  # 𝖎
-		$'\U1D62A',  # 𝘪
-		$'\U1D692',  # 𝚒
-		$'\U1E04C',  # 𞁌
+		$'\xE1\xB6\xA8',  # ᶨ
+		$'\xE1\xB8\xAD',  # ḭ
+		$'\xF0\x9D\x90\xA2',  # 𝐢
+		$'\xF0\x9D\x92\xBE',  # 𝒾
+		$'\xF0\x9D\x92\xBF',  # 𝒿
+		$'\xF0\x9D\x95\x9B',  # 𝕛
+		$'\xF0\x9D\x96\x8E',  # 𝖎
+		$'\xF0\x9D\x98\xAA',  # 𝘪
+		$'\xF0\x9D\x9A\x92',  # 𝚒
+		$'\xF0\x9E\x81\x8C',  # 𞁌
 	],
 	$noMatches: [
-		$'\U43B26',  # 񃬦
-		$'\U48887',  # 񈢇
-		$'\U66533',  # 񦔳
-		$'\U8771F',  # 򇜟
-		$'\U8B844',  # 򋡄
-		$'\UA873A',  # 򨜺
-		$'\UAD928',  # 򭤨
-		$'\UCE07C',  # 󎁼
-		$'\UDEFA2',  # 󞾢
-		$'\U104593',  # 􄖓
+		$'\xF1\x83\xAC\xA6',  # 񃬦
+		$'\xF1\x88\xA2\x87',  # 񈢇
+		$'\xF1\xA6\x94\xB3',  # 񦔳
+		$'\xF2\x87\x9C\x9F',  # 򇜟
+		$'\xF2\x8B\xA1\x84',  # 򋡄
+		$'\xF2\xA8\x9C\xBA',  # 򨜺
+		$'\xF2\xAD\xA4\xA8',  # 򭤨
+		$'\xF3\x8E\x81\xBC',  # 󎁼
+		$'\xF3\x9E\xBE\xA2',  # 󞾢
+		$'\xF4\x84\x96\x93',  # 􄖓
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Terminal_Punctuation}]$/u,
 	$matches: [
-		$'\U17D4',  # ។
-		$'\U1804',  # ᠄
-		$'\U2049',  # ⁉
-		$'\UAA5E',  # ꩞
-		$'\UABEB',  # ꯫
-		$'\U10B3A',  # 𐬺
-		$'\U10B3F',  # 𐬿
-		$'\U1123A',  # 𑈺
-		$'\U115CD',  # 𑗍
-		$'\U16B37',  # 𖬷
+		$'\xE1\x9F\x94',  # ។
+		$'\xE1\xA0\x84',  # ᠄
+		$'\xE2\x81\x89',  # ⁉
+		$'\xEA\xA9\x9E',  # ꩞
+		$'\xEA\xAF\xAB',  # ꯫
+		$'\xF0\x90\xAC\xBA',  # 𐬺
+		$'\xF0\x90\xAC\xBF',  # 𐬿
+		$'\xF0\x91\x88\xBA',  # 𑈺
+		$'\xF0\x91\x97\x8D',  # 𑗍
+		$'\xF0\x96\xAC\xB7',  # 𖬷
 	],
 	$noMatches: [
-		$'\U43BD9',  # 񃯙
-		$'\U48936',  # 񈤶
-		$'\U665C8',  # 񦗈
-		$'\U87797',  # 򇞗
-		$'\U8B8B9',  # 򋢹
-		$'\UA8795',  # 򨞕
-		$'\UAD97F',  # 򭥿
-		$'\UCE0B6',  # 󎂶
-		$'\UDEFCD',  # 󞿍
-		$'\U10459D',  # 􄖝
+		$'\xF1\x83\xAF\x99',  # 񃯙
+		$'\xF1\x88\xA4\xB6',  # 񈤶
+		$'\xF1\xA6\x97\x88',  # 񦗈
+		$'\xF2\x87\x9E\x97',  # 򇞗
+		$'\xF2\x8B\xA2\xB9',  # 򋢹
+		$'\xF2\xA8\x9E\x95',  # 򨞕
+		$'\xF2\xAD\xA5\xBF',  # 򭥿
+		$'\xF3\x8E\x82\xB6',  # 󎂶
+		$'\xF3\x9E\xBF\x8D',  # 󞿍
+		$'\xF4\x84\x96\x9D',  # 􄖝
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Term}]$/u,
 	$matches: [
-		$'\U17D4',  # ។
-		$'\U1804',  # ᠄
-		$'\U2049',  # ⁉
-		$'\UAA5E',  # ꩞
-		$'\UABEB',  # ꯫
-		$'\U10B3A',  # 𐬺
-		$'\U10B3F',  # 𐬿
-		$'\U1123A',  # 𑈺
-		$'\U115CD',  # 𑗍
-		$'\U16B37',  # 𖬷
+		$'\xE1\x9F\x94',  # ។
+		$'\xE1\xA0\x84',  # ᠄
+		$'\xE2\x81\x89',  # ⁉
+		$'\xEA\xA9\x9E',  # ꩞
+		$'\xEA\xAF\xAB',  # ꯫
+		$'\xF0\x90\xAC\xBA',  # 𐬺
+		$'\xF0\x90\xAC\xBF',  # 𐬿
+		$'\xF0\x91\x88\xBA',  # 𑈺
+		$'\xF0\x91\x97\x8D',  # 𑗍
+		$'\xF0\x96\xAC\xB7',  # 𖬷
 	],
 	$noMatches: [
-		$'\U43BD9',  # 񃯙
-		$'\U48936',  # 񈤶
-		$'\U665C8',  # 񦗈
-		$'\U87797',  # 򇞗
-		$'\U8B8B9',  # 򋢹
-		$'\UA8795',  # 򨞕
-		$'\UAD97F',  # 򭥿
-		$'\UCE0B6',  # 󎂶
-		$'\UDEFCD',  # 󞿍
-		$'\U10459D',  # 􄖝
+		$'\xF1\x83\xAF\x99',  # 񃯙
+		$'\xF1\x88\xA4\xB6',  # 񈤶
+		$'\xF1\xA6\x97\x88',  # 񦗈
+		$'\xF2\x87\x9E\x97',  # 򇞗
+		$'\xF2\x8B\xA2\xB9',  # 򋢹
+		$'\xF2\xA8\x9E\x95',  # 򨞕
+		$'\xF2\xAD\xA5\xBF',  # 򭥿
+		$'\xF3\x8E\x82\xB6',  # 󎂶
+		$'\xF3\x9E\xBF\x8D',  # 󞿍
+		$'\xF4\x84\x96\x9D',  # 􄖝
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Unified_Ideograph}]$/u,
 	$matches: [
-		$'\U9765',  # 靥
-		$'\U9E7B',  # 鹻
-		$'\U22A13',  # 𢨓
-		$'\U25A97',  # 𥪗
-		$'\U2608E',  # 𦂎
-		$'\U28AF1',  # 𨫱
-		$'\U29271',  # 𩉱
-		$'\U2C21E',  # 𬈞
-		$'\U2DAF4',  # 𭫴
-		$'\U32368',  # 𲍨
+		$'\xE9\x9D\xA5',  # 靥
+		$'\xE9\xB9\xBB',  # 鹻
+		$'\xF0\xA2\xA8\x93',  # 𢨓
+		$'\xF0\xA5\xAA\x97',  # 𥪗
+		$'\xF0\xA6\x82\x8E',  # 𦂎
+		$'\xF0\xA8\xAB\xB1',  # 𨫱
+		$'\xF0\xA9\x89\xB1',  # 𩉱
+		$'\xF0\xAC\x88\x9E',  # 𬈞
+		$'\xF0\xAD\xAB\xB4',  # 𭫴
+		$'\xF0\xB2\x8D\xA8',  # 𲍨
 	],
 	$noMatches: [
-		$'\U56644',  # 񖙄
-		$'\U5AC91',  # 񚲑
-		$'\U75D9F',  # 񵶟
-		$'\U93F0D',  # 򓼍
-		$'\U97A3C',  # 򗨼
-		$'\UB1ED5',  # 򱻕
-		$'\UB6944',  # 򶥄
-		$'\UD4112',  # 󔄒
-		$'\UE3768',  # 󣝨
-		$'\U1056A2',  # 􅚢
+		$'\xF1\x96\x99\x84',  # 񖙄
+		$'\xF1\x9A\xB2\x91',  # 񚲑
+		$'\xF1\xB5\xB6\x9F',  # 񵶟
+		$'\xF2\x93\xBC\x8D',  # 򓼍
+		$'\xF2\x97\xA8\xBC',  # 򗨼
+		$'\xF2\xB1\xBB\x95',  # 򱻕
+		$'\xF2\xB6\xA5\x84',  # 򶥄
+		$'\xF3\x94\x84\x92',  # 󔄒
+		$'\xF3\xA3\x9D\xA8',  # 󣝨
+		$'\xF4\x85\x9A\xA2',  # 􅚢
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{UIdeo}]$/u,
 	$matches: [
-		$'\U9765',  # 靥
-		$'\U9E7B',  # 鹻
-		$'\U22A13',  # 𢨓
-		$'\U25A97',  # 𥪗
-		$'\U2608E',  # 𦂎
-		$'\U28AF1',  # 𨫱
-		$'\U29271',  # 𩉱
-		$'\U2C21E',  # 𬈞
-		$'\U2DAF4',  # 𭫴
-		$'\U32368',  # 𲍨
+		$'\xE9\x9D\xA5',  # 靥
+		$'\xE9\xB9\xBB',  # 鹻
+		$'\xF0\xA2\xA8\x93',  # 𢨓
+		$'\xF0\xA5\xAA\x97',  # 𥪗
+		$'\xF0\xA6\x82\x8E',  # 𦂎
+		$'\xF0\xA8\xAB\xB1',  # 𨫱
+		$'\xF0\xA9\x89\xB1',  # 𩉱
+		$'\xF0\xAC\x88\x9E',  # 𬈞
+		$'\xF0\xAD\xAB\xB4',  # 𭫴
+		$'\xF0\xB2\x8D\xA8',  # 𲍨
 	],
 	$noMatches: [
-		$'\U56644',  # 񖙄
-		$'\U5AC91',  # 񚲑
-		$'\U75D9F',  # 񵶟
-		$'\U93F0D',  # 򓼍
-		$'\U97A3C',  # 򗨼
-		$'\UB1ED5',  # 򱻕
-		$'\UB6944',  # 򶥄
-		$'\UD4112',  # 󔄒
-		$'\UE3768',  # 󣝨
-		$'\U1056A2',  # 􅚢
+		$'\xF1\x96\x99\x84',  # 񖙄
+		$'\xF1\x9A\xB2\x91',  # 񚲑
+		$'\xF1\xB5\xB6\x9F',  # 񵶟
+		$'\xF2\x93\xBC\x8D',  # 򓼍
+		$'\xF2\x97\xA8\xBC',  # 򗨼
+		$'\xF2\xB1\xBB\x95',  # 򱻕
+		$'\xF2\xB6\xA5\x84',  # 򶥄
+		$'\xF3\x94\x84\x92',  # 󔄒
+		$'\xF3\xA3\x9D\xA8',  # 󣝨
+		$'\xF4\x85\x9A\xA2',  # 􅚢
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Uppercase}]$/u,
 	$matches: [
-		$'\U10C4',  # Ⴤ
-		$'\U13C0',  # Ꮐ
-		$'\U1EFA',  # Ỻ
-		$'\U2CD0',  # Ⳑ
-		$'\UA664',  # Ꙥ
-		$'\U104D1',  # 𐓑
-		$'\U10C80',  # 𐲀
-		$'\U1D49F',  # 𝒟
-		$'\U1D5B2',  # 𝖲
-		$'\U1E919',  # 𞤙
+		$'\xE1\x83\x84',  # Ⴤ
+		$'\xE1\x8F\x80',  # Ꮐ
+		$'\xE1\xBB\xBA',  # Ỻ
+		$'\xE2\xB3\x90',  # Ⳑ
+		$'\xEA\x99\xA4',  # Ꙥ
+		$'\xF0\x90\x93\x91',  # 𐓑
+		$'\xF0\x90\xB2\x80',  # 𐲀
+		$'\xF0\x9D\x92\x9F',  # 𝒟
+		$'\xF0\x9D\x96\xB2',  # 𝖲
+		$'\xF0\x9E\xA4\x99',  # 𞤙
 	],
 	$noMatches: [
-		$'\U440EF',  # 񄃯
-		$'\U48E2D',  # 񈸭
-		$'\U66A01',  # 񦨁
-		$'\U87AFD',  # 򇫽
-		$'\U8BC05',  # 򋰅
-		$'\UA8A29',  # 򨨩
-		$'\UADBF2',  # 򭯲
-		$'\UCE25A',  # 󎉚
-		$'\UDF105',  # 󟄅
-		$'\U1045E7',  # 􄗧
+		$'\xF1\x84\x83\xAF',  # 񄃯
+		$'\xF1\x88\xB8\xAD',  # 񈸭
+		$'\xF1\xA6\xA8\x81',  # 񦨁
+		$'\xF2\x87\xAB\xBD',  # 򇫽
+		$'\xF2\x8B\xB0\x85',  # 򋰅
+		$'\xF2\xA8\xA8\xA9',  # 򨨩
+		$'\xF2\xAD\xAF\xB2',  # 򭯲
+		$'\xF3\x8E\x89\x9A',  # 󎉚
+		$'\xF3\x9F\x84\x85',  # 󟄅
+		$'\xF4\x84\x97\xA7',  # 􄗧
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Upper}]$/u,
 	$matches: [
-		$'\U10C4',  # Ⴤ
-		$'\U13C0',  # Ꮐ
-		$'\U1EFA',  # Ỻ
-		$'\U2CD0',  # Ⳑ
-		$'\UA664',  # Ꙥ
-		$'\U104D1',  # 𐓑
-		$'\U10C80',  # 𐲀
-		$'\U1D49F',  # 𝒟
-		$'\U1D5B2',  # 𝖲
-		$'\U1E919',  # 𞤙
+		$'\xE1\x83\x84',  # Ⴤ
+		$'\xE1\x8F\x80',  # Ꮐ
+		$'\xE1\xBB\xBA',  # Ỻ
+		$'\xE2\xB3\x90',  # Ⳑ
+		$'\xEA\x99\xA4',  # Ꙥ
+		$'\xF0\x90\x93\x91',  # 𐓑
+		$'\xF0\x90\xB2\x80',  # 𐲀
+		$'\xF0\x9D\x92\x9F',  # 𝒟
+		$'\xF0\x9D\x96\xB2',  # 𝖲
+		$'\xF0\x9E\xA4\x99',  # 𞤙
 	],
 	$noMatches: [
-		$'\U440EF',  # 񄃯
-		$'\U48E2D',  # 񈸭
-		$'\U66A01',  # 񦨁
-		$'\U87AFD',  # 򇫽
-		$'\U8BC05',  # 򋰅
-		$'\UA8A29',  # 򨨩
-		$'\UADBF2',  # 򭯲
-		$'\UCE25A',  # 󎉚
-		$'\UDF105',  # 󟄅
-		$'\U1045E7',  # 􄗧
+		$'\xF1\x84\x83\xAF',  # 񄃯
+		$'\xF1\x88\xB8\xAD',  # 񈸭
+		$'\xF1\xA6\xA8\x81',  # 񦨁
+		$'\xF2\x87\xAB\xBD',  # 򇫽
+		$'\xF2\x8B\xB0\x85',  # 򋰅
+		$'\xF2\xA8\xA8\xA9',  # 򨨩
+		$'\xF2\xAD\xAF\xB2',  # 򭯲
+		$'\xF3\x8E\x89\x9A',  # 󎉚
+		$'\xF3\x9F\x84\x85',  # 󟄅
+		$'\xF4\x84\x97\xA7',  # 􄗧
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Variation_Selector}]$/u,
 	$matches: [
-		$'\UE012C',  # 󠄬
-		$'\UE0131',  # 󠄱
-		$'\UE014D',  # 󠅍
-		$'\UE016D',  # 󠅭
-		$'\UE0171',  # 󠅱
-		$'\UE018D',  # 󠆍
-		$'\UE0191',  # 󠆑
-		$'\UE01B0',  # 󠆰
-		$'\UE01C1',  # 󠇁
-		$'\UE01E4',  # 󠇤
+		$'\xF3\xA0\x84\xAC',  # 󠄬
+		$'\xF3\xA0\x84\xB1',  # 󠄱
+		$'\xF3\xA0\x85\x8D',  # 󠅍
+		$'\xF3\xA0\x85\xAD',  # 󠅭
+		$'\xF3\xA0\x85\xB1',  # 󠅱
+		$'\xF3\xA0\x86\x8D',  # 󠆍
+		$'\xF3\xA0\x86\x91',  # 󠆑
+		$'\xF3\xA0\x86\xB0',  # 󠆰
+		$'\xF3\xA0\x87\x81',  # 󠇁
+		$'\xF3\xA0\x87\xA4',  # 󠇤
 	],
 	$noMatches: [
-		$'\U43AD0',  # 񃫐
-		$'\U4882E',  # 񈠮
-		$'\U664C4',  # 񦓄
-		$'\U87697',  # 򇚗
-		$'\U8B7B9',  # 򋞹
-		$'\UA8698',  # 򨚘
-		$'\UAD883',  # 򭢃
-		$'\UCDFBE',  # 󍾾
-		$'\UDEED7',  # 󞻗
-		$'\U10459C',  # 􄖜
+		$'\xF1\x83\xAB\x90',  # 񃫐
+		$'\xF1\x88\xA0\xAE',  # 񈠮
+		$'\xF1\xA6\x93\x84',  # 񦓄
+		$'\xF2\x87\x9A\x97',  # 򇚗
+		$'\xF2\x8B\x9E\xB9',  # 򋞹
+		$'\xF2\xA8\x9A\x98',  # 򨚘
+		$'\xF2\xAD\xA2\x83',  # 򭢃
+		$'\xF3\x8D\xBE\xBE',  # 󍾾
+		$'\xF3\x9E\xBB\x97',  # 󞻗
+		$'\xF4\x84\x96\x9C',  # 􄖜
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{VS}]$/u,
 	$matches: [
-		$'\UE012C',  # 󠄬
-		$'\UE0131',  # 󠄱
-		$'\UE014D',  # 󠅍
-		$'\UE016D',  # 󠅭
-		$'\UE0171',  # 󠅱
-		$'\UE018D',  # 󠆍
-		$'\UE0191',  # 󠆑
-		$'\UE01B0',  # 󠆰
-		$'\UE01C1',  # 󠇁
-		$'\UE01E4',  # 󠇤
+		$'\xF3\xA0\x84\xAC',  # 󠄬
+		$'\xF3\xA0\x84\xB1',  # 󠄱
+		$'\xF3\xA0\x85\x8D',  # 󠅍
+		$'\xF3\xA0\x85\xAD',  # 󠅭
+		$'\xF3\xA0\x85\xB1',  # 󠅱
+		$'\xF3\xA0\x86\x8D',  # 󠆍
+		$'\xF3\xA0\x86\x91',  # 󠆑
+		$'\xF3\xA0\x86\xB0',  # 󠆰
+		$'\xF3\xA0\x87\x81',  # 󠇁
+		$'\xF3\xA0\x87\xA4',  # 󠇤
 	],
 	$noMatches: [
-		$'\U43AD0',  # 񃫐
-		$'\U4882E',  # 񈠮
-		$'\U664C4',  # 񦓄
-		$'\U87697',  # 򇚗
-		$'\U8B7B9',  # 򋞹
-		$'\UA8698',  # 򨚘
-		$'\UAD883',  # 򭢃
-		$'\UCDFBE',  # 󍾾
-		$'\UDEED7',  # 󞻗
-		$'\U10459C',  # 􄖜
+		$'\xF1\x83\xAB\x90',  # 񃫐
+		$'\xF1\x88\xA0\xAE',  # 񈠮
+		$'\xF1\xA6\x93\x84',  # 񦓄
+		$'\xF2\x87\x9A\x97',  # 򇚗
+		$'\xF2\x8B\x9E\xB9',  # 򋞹
+		$'\xF2\xA8\x9A\x98',  # 򨚘
+		$'\xF2\xAD\xA2\x83',  # 򭢃
+		$'\xF3\x8D\xBE\xBE',  # 󍾾
+		$'\xF3\x9E\xBB\x97',  # 󞻗
+		$'\xF4\x84\x96\x9C',  # 􄖜
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{White_Space}]$/u,
 	$matches: [
-		$'\U000A',  # 
+		$'\x0A',  # 
 
-		$'\U000D',  # 
-		$'\U0085',  # 
-		$'\U2000',  #  
-		$'\U2003',  #  
-		$'\U2006',  #  
-		$'\U2007',  #  
-		$'\U2009',  #  
-		$'\U2028',  #  
-		$'\U205F',  #  
+		$'\x0D',  # 
+		$'\xC2\x85',  # 
+		$'\xE2\x80\x80',  #  
+		$'\xE2\x80\x83',  #  
+		$'\xE2\x80\x86',  #  
+		$'\xE2\x80\x87',  #  
+		$'\xE2\x80\x89',  #  
+		$'\xE2\x80\xA8',  #  
+		$'\xE2\x81\x9F',  #  
 	],
 	$noMatches: [
-		$'\U43B10',  # 񃬐
-		$'\U48871',  # 񈡱
-		$'\U66521',  # 񦔡
-		$'\U87711',  # 򇜑
-		$'\U8B836',  # 򋠶
-		$'\UA872F',  # 򨜯
-		$'\UAD91E',  # 򭤞
-		$'\UCE075',  # 󎁵
-		$'\UDEF9D',  # 󞾝
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x90',  # 񃬐
+		$'\xF1\x88\xA1\xB1',  # 񈡱
+		$'\xF1\xA6\x94\xA1',  # 񦔡
+		$'\xF2\x87\x9C\x91',  # 򇜑
+		$'\xF2\x8B\xA0\xB6',  # 򋠶
+		$'\xF2\xA8\x9C\xAF',  # 򨜯
+		$'\xF2\xAD\xA4\x9E',  # 򭤞
+		$'\xF3\x8E\x81\xB5',  # 󎁵
+		$'\xF3\x9E\xBE\x9D',  # 󞾝
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{space}]$/u,
 	$matches: [
-		$'\U000A',  # 
+		$'\x0A',  # 
 
-		$'\U000D',  # 
-		$'\U0085',  # 
-		$'\U2000',  #  
-		$'\U2003',  #  
-		$'\U2006',  #  
-		$'\U2007',  #  
-		$'\U2009',  #  
-		$'\U2028',  #  
-		$'\U205F',  #  
+		$'\x0D',  # 
+		$'\xC2\x85',  # 
+		$'\xE2\x80\x80',  #  
+		$'\xE2\x80\x83',  #  
+		$'\xE2\x80\x86',  #  
+		$'\xE2\x80\x87',  #  
+		$'\xE2\x80\x89',  #  
+		$'\xE2\x80\xA8',  #  
+		$'\xE2\x81\x9F',  #  
 	],
 	$noMatches: [
-		$'\U43B10',  # 񃬐
-		$'\U48871',  # 񈡱
-		$'\U66521',  # 񦔡
-		$'\U87711',  # 򇜑
-		$'\U8B836',  # 򋠶
-		$'\UA872F',  # 򨜯
-		$'\UAD91E',  # 򭤞
-		$'\UCE075',  # 󎁵
-		$'\UDEF9D',  # 󞾝
-		$'\U104592',  # 􄖒
+		$'\xF1\x83\xAC\x90',  # 񃬐
+		$'\xF1\x88\xA1\xB1',  # 񈡱
+		$'\xF1\xA6\x94\xA1',  # 񦔡
+		$'\xF2\x87\x9C\x91',  # 򇜑
+		$'\xF2\x8B\xA0\xB6',  # 򋠶
+		$'\xF2\xA8\x9C\xAF',  # 򨜯
+		$'\xF2\xAD\xA4\x9E',  # 򭤞
+		$'\xF3\x8E\x81\xB5',  # 󎁵
+		$'\xF3\x9E\xBE\x9D',  # 󞾝
+		$'\xF4\x84\x96\x92',  # 􄖒
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{XID_Continue}]$/u,
 	$matches: [
-		$'\UB4B7',  # 뒷
-		$'\UBFF9',  # 뿹
-		$'\U13F8A',  # 𓾊
-		$'\U2140F',  # 𡐏
-		$'\U21D8A',  # 𡶊
-		$'\U260E5',  # 𦃥
-		$'\U26CD0',  # 𦳐
-		$'\U2B87F',  # 𫡿
-		$'\U2DFF4',  # 𭿴
-		$'\U3E210',  # 𾈐
+		$'\xEB\x92\xB7',  # 뒷
+		$'\xEB\xBF\xB9',  # 뿹
+		$'\xF0\x93\xBE\x8A',  # 𓾊
+		$'\xF0\xA1\x90\x8F',  # 𡐏
+		$'\xF0\xA1\xB6\x8A',  # 𡶊
+		$'\xF0\xA6\x83\xA5',  # 𦃥
+		$'\xF0\xA6\xB3\x90',  # 𦳐
+		$'\xF0\xAB\xA1\xBF',  # 𫡿
+		$'\xF0\xAD\xBF\xB4',  # 𭿴
+		$'\xF0\xBE\x88\x90',  # 𾈐
 	],
 	$noMatches: [
-		$'\U615A0',  # 񡖠
-		$'\U657C0',  # 񥟀
-		$'\U7EF19',  # 񾼙
-		$'\U9B3F3',  # 򛏳
-		$'\U9EB9F',  # 򞮟
-		$'\UB773F',  # 򷜿
-		$'\UBBD43',  # 򻵃
-		$'\UD790F',  # 󗤏
-		$'\UE61B6',  # 󦆶
-		$'\U1060B0',  # 􆂰
+		$'\xF1\xA1\x96\xA0',  # 񡖠
+		$'\xF1\xA5\x9F\x80',  # 񥟀
+		$'\xF1\xBE\xBC\x99',  # 񾼙
+		$'\xF2\x9B\x8F\xB3',  # 򛏳
+		$'\xF2\x9E\xAE\x9F',  # 򞮟
+		$'\xF2\xB7\x9C\xBF',  # 򷜿
+		$'\xF2\xBB\xB5\x83',  # 򻵃
+		$'\xF3\x97\xA4\x8F',  # 󗤏
+		$'\xF3\xA6\x86\xB6',  # 󦆶
+		$'\xF4\x86\x82\xB0',  # 􆂰
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{XIDC}]$/u,
 	$matches: [
-		$'\UB4B7',  # 뒷
-		$'\UBFF9',  # 뿹
-		$'\U13F8A',  # 𓾊
-		$'\U2140F',  # 𡐏
-		$'\U21D8A',  # 𡶊
-		$'\U260E5',  # 𦃥
-		$'\U26CD0',  # 𦳐
-		$'\U2B87F',  # 𫡿
-		$'\U2DFF4',  # 𭿴
-		$'\U3E210',  # 𾈐
+		$'\xEB\x92\xB7',  # 뒷
+		$'\xEB\xBF\xB9',  # 뿹
+		$'\xF0\x93\xBE\x8A',  # 𓾊
+		$'\xF0\xA1\x90\x8F',  # 𡐏
+		$'\xF0\xA1\xB6\x8A',  # 𡶊
+		$'\xF0\xA6\x83\xA5',  # 𦃥
+		$'\xF0\xA6\xB3\x90',  # 𦳐
+		$'\xF0\xAB\xA1\xBF',  # 𫡿
+		$'\xF0\xAD\xBF\xB4',  # 𭿴
+		$'\xF0\xBE\x88\x90',  # 𾈐
 	],
 	$noMatches: [
-		$'\U615A0',  # 񡖠
-		$'\U657C0',  # 񥟀
-		$'\U7EF19',  # 񾼙
-		$'\U9B3F3',  # 򛏳
-		$'\U9EB9F',  # 򞮟
-		$'\UB773F',  # 򷜿
-		$'\UBBD43',  # 򻵃
-		$'\UD790F',  # 󗤏
-		$'\UE61B6',  # 󦆶
-		$'\U1060B0',  # 􆂰
+		$'\xF1\xA1\x96\xA0',  # 񡖠
+		$'\xF1\xA5\x9F\x80',  # 񥟀
+		$'\xF1\xBE\xBC\x99',  # 񾼙
+		$'\xF2\x9B\x8F\xB3',  # 򛏳
+		$'\xF2\x9E\xAE\x9F',  # 򞮟
+		$'\xF2\xB7\x9C\xBF',  # 򷜿
+		$'\xF2\xBB\xB5\x83',  # 򻵃
+		$'\xF3\x97\xA4\x8F',  # 󗤏
+		$'\xF3\xA6\x86\xB6',  # 󦆶
+		$'\xF4\x86\x82\xB0',  # 􆂰
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{XID_Start}]$/u,
 	$matches: [
-		$'\UB820',  # 렠
-		$'\UC326',  # 쌦
-		$'\U1448E',  # 𔒎
-		$'\U219B9',  # 𡦹
-		$'\U22301',  # 𢌁
-		$'\U264F6',  # 𦓶
-		$'\U270A2',  # 𧂢
-		$'\U2BABF',  # 𫪿
-		$'\U2E163',  # 𮅣
-		$'\U3E1B0',  # 𾆰
+		$'\xEB\xA0\xA0',  # 렠
+		$'\xEC\x8C\xA6',  # 쌦
+		$'\xF0\x94\x92\x8E',  # 𔒎
+		$'\xF0\xA1\xA6\xB9',  # 𡦹
+		$'\xF0\xA2\x8C\x81',  # 𢌁
+		$'\xF0\xA6\x93\xB6',  # 𦓶
+		$'\xF0\xA7\x82\xA2',  # 𧂢
+		$'\xF0\xAB\xAA\xBF',  # 𫪿
+		$'\xF0\xAE\x85\xA3',  # 𮅣
+		$'\xF0\xBE\x86\xB0',  # 𾆰
 	],
 	$noMatches: [
-		$'\U60CB1',  # 񠲱
-		$'\U64F0D',  # 񤼍
-		$'\U7E7D6',  # 񾟖
-		$'\U9AE4A',  # 򚹊
-		$'\U9E628',  # 򞘨
-		$'\UB732E',  # 򷌮
-		$'\UBB971',  # 򻥱
-		$'\UD76CF',  # 󗛏
-		$'\UE5F57',  # 󥽗
-		$'\U106020',  # 􆀠
+		$'\xF1\xA0\xB2\xB1',  # 񠲱
+		$'\xF1\xA4\xBC\x8D',  # 񤼍
+		$'\xF1\xBE\x9F\x96',  # 񾟖
+		$'\xF2\x9A\xB9\x8A',  # 򚹊
+		$'\xF2\x9E\x98\xA8',  # 򞘨
+		$'\xF2\xB7\x8C\xAE',  # 򷌮
+		$'\xF2\xBB\xA5\xB1',  # 򻥱
+		$'\xF3\x97\x9B\x8F',  # 󗛏
+		$'\xF3\xA5\xBD\x97',  # 󥽗
+		$'\xF4\x86\x80\xA0',  # 􆀠
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{XIDS}]$/u,
 	$matches: [
-		$'\UB820',  # 렠
-		$'\UC326',  # 쌦
-		$'\U1448E',  # 𔒎
-		$'\U219B9',  # 𡦹
-		$'\U22301',  # 𢌁
-		$'\U264F6',  # 𦓶
-		$'\U270A2',  # 𧂢
-		$'\U2BABF',  # 𫪿
-		$'\U2E163',  # 𮅣
-		$'\U3E1B0',  # 𾆰
+		$'\xEB\xA0\xA0',  # 렠
+		$'\xEC\x8C\xA6',  # 쌦
+		$'\xF0\x94\x92\x8E',  # 𔒎
+		$'\xF0\xA1\xA6\xB9',  # 𡦹
+		$'\xF0\xA2\x8C\x81',  # 𢌁
+		$'\xF0\xA6\x93\xB6',  # 𦓶
+		$'\xF0\xA7\x82\xA2',  # 𧂢
+		$'\xF0\xAB\xAA\xBF',  # 𫪿
+		$'\xF0\xAE\x85\xA3',  # 𮅣
+		$'\xF0\xBE\x86\xB0',  # 𾆰
 	],
 	$noMatches: [
-		$'\U60CB1',  # 񠲱
-		$'\U64F0D',  # 񤼍
-		$'\U7E7D6',  # 񾟖
-		$'\U9AE4A',  # 򚹊
-		$'\U9E628',  # 򞘨
-		$'\UB732E',  # 򷌮
-		$'\UBB971',  # 򻥱
-		$'\UD76CF',  # 󗛏
-		$'\UE5F57',  # 󥽗
-		$'\U106020',  # 􆀠
+		$'\xF1\xA0\xB2\xB1',  # 񠲱
+		$'\xF1\xA4\xBC\x8D',  # 񤼍
+		$'\xF1\xBE\x9F\x96',  # 񾟖
+		$'\xF2\x9A\xB9\x8A',  # 򚹊
+		$'\xF2\x9E\x98\xA8',  # 򞘨
+		$'\xF2\xB7\x8C\xAE',  # 򷌮
+		$'\xF2\xBB\xA5\xB1',  # 򻥱
+		$'\xF3\x97\x9B\x8F',  # 󗛏
+		$'\xF3\xA5\xBD\x97',  # 󥽗
+		$'\xF4\x86\x80\xA0',  # 􆀠
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Emoji_Presentation}\p{XID_Start}]$/u,
 	$matches: [
-		$'\UB915',  # 뤕
-		$'\UC431',  # 쐱
-		$'\U14620',  # 𔘠
-		$'\U21750',  # 𡝐
-		$'\U220AB',  # 𢂫
-		$'\U26322',  # 𦌢
-		$'\U26EE5',  # 𦻥
-		$'\U2B996',  # 𫦖
-		$'\U2E085',  # 𮂅
-		$'\U3E17C',  # 𾅼
+		$'\xEB\xA4\x95',  # 뤕
+		$'\xEC\x90\xB1',  # 쐱
+		$'\xF0\x94\x98\xA0',  # 𔘠
+		$'\xF0\xA1\x9D\x90',  # 𡝐
+		$'\xF0\xA2\x82\xAB',  # 𢂫
+		$'\xF0\xA6\x8C\xA2',  # 𦌢
+		$'\xF0\xA6\xBB\xA5',  # 𦻥
+		$'\xF0\xAB\xA6\x96',  # 𫦖
+		$'\xF0\xAE\x82\x85',  # 𮂅
+		$'\xF0\xBE\x85\xBC',  # 𾅼
 	],
 	$noMatches: [
-		$'\U6104B',  # 񡁋
-		$'\U65291',  # 񥊑
-		$'\U7EAD4',  # 񾫔
-		$'\U9B0B2',  # 򛂲
-		$'\U9E87E',  # 򞡾
-		$'\UB7502',  # 򷔂
-		$'\UBBB2E',  # 򻬮
-		$'\UD77F9',  # 󗟹
-		$'\UE6034',  # 󦀴
-		$'\U106054',  # 􆁔
+		$'\xF1\xA1\x81\x8B',  # 񡁋
+		$'\xF1\xA5\x8A\x91',  # 񥊑
+		$'\xF1\xBE\xAB\x94',  # 񾫔
+		$'\xF2\x9B\x82\xB2',  # 򛂲
+		$'\xF2\x9E\xA1\xBE',  # 򞡾
+		$'\xF2\xB7\x94\x82',  # 򷔂
+		$'\xF2\xBB\xAC\xAE',  # 򻬮
+		$'\xF3\x97\x9F\xB9',  # 󗟹
+		$'\xF3\xA6\x80\xB4',  # 󦀴
+		$'\xF4\x86\x81\x94',  # 􆁔
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Extended_Pictographic}\p{Changes_When_Casemapped}]$/u,
 	$matches: [
-		$'\U1F06',  # ἆ
-		$'\U1F7B',  # ύ
-		$'\UA652',  # Ꙓ
-		$'\U10D61',  # 𐵡
-		$'\U118DD',  # 𑣝
-		$'\U1F368',  # 🍨
-		$'\U1F3DC',  # 🏜
-		$'\U1F8F1',  # 🣱
-		$'\U1FAD5',  # 🫕
-		$'\U1FF00',  # 🼀
+		$'\xE1\xBC\x86',  # ἆ
+		$'\xE1\xBD\xBB',  # ύ
+		$'\xEA\x99\x92',  # Ꙓ
+		$'\xF0\x90\xB5\xA1',  # 𐵡
+		$'\xF0\x91\xA3\x9D',  # 𑣝
+		$'\xF0\x9F\x8D\xA8',  # 🍨
+		$'\xF0\x9F\x8F\x9C',  # 🏜
+		$'\xF0\x9F\xA3\xB1',  # 🣱
+		$'\xF0\x9F\xAB\x95',  # 🫕
+		$'\xF0\x9F\xBC\x80',  # 🼀
 	],
 	$noMatches: [
-		$'\U44C52',  # 񄱒
-		$'\U4994B',  # 񉥋
-		$'\U67377',  # 񧍷
-		$'\U8829A',  # 򈊚
-		$'\U8C367',  # 򌍧
-		$'\UA8FEE',  # 򨿮
-		$'\UAE16E',  # 򮅮
-		$'\UCE607',  # 󎘇
-		$'\UDF3C1',  # 󟏁
-		$'\U10468E',  # 􄚎
+		$'\xF1\x84\xB1\x92',  # 񄱒
+		$'\xF1\x89\xA5\x8B',  # 񉥋
+		$'\xF1\xA7\x8D\xB7',  # 񧍷
+		$'\xF2\x88\x8A\x9A',  # 򈊚
+		$'\xF2\x8C\x8D\xA7',  # 򌍧
+		$'\xF2\xA8\xBF\xAE',  # 򨿮
+		$'\xF2\xAE\x85\xAE',  # 򮅮
+		$'\xF3\x8E\x98\x87',  # 󎘇
+		$'\xF3\x9F\x8F\x81',  # 󟏁
+		$'\xF4\x84\x9A\x8E',  # 􄚎
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Quotation_Mark}\p{ASCII}]$/u,
 	$matches: [
-		$'\U0026',  # &
-		$'\U0029',  # )
-		$'\U003A',  # :
-		$'\U004D',  # M
-		$'\U0050',  # P
-		$'\U0060',  # `
-		$'\U0063',  # c
-		$'\U0076',  # v
-		$'\U007F',  # 
-		$'\UFE42',  # ﹂
+		$'\x26',  # &
+		$'\x29',  # )
+		$'\x3A',  # :
+		$'\x4D',  # M
+		$'\x50',  # P
+		$'\x60',  # `
+		$'\x63',  # c
+		$'\x76',  # v
+		$'\x7F',  # 
+		$'\xEF\xB9\x82',  # ﹂
 	],
 	$noMatches: [
-		$'\U43B72',  # 񃭲
-		$'\U488D2',  # 񈣒
-		$'\U66573',  # 񦕳
-		$'\U87752',  # 򇝒
-		$'\U8B876',  # 򋡶
-		$'\UA8761',  # 򨝡
-		$'\UAD94D',  # 򭥍
-		$'\UCE094',  # 󎂔
-		$'\UDEFB4',  # 󞾴
-		$'\U104597',  # 􄖗
+		$'\xF1\x83\xAD\xB2',  # 񃭲
+		$'\xF1\x88\xA3\x92',  # 񈣒
+		$'\xF1\xA6\x95\xB3',  # 񦕳
+		$'\xF2\x87\x9D\x92',  # 򇝒
+		$'\xF2\x8B\xA1\xB6',  # 򋡶
+		$'\xF2\xA8\x9D\xA1',  # 򨝡
+		$'\xF2\xAD\xA5\x8D',  # 򭥍
+		$'\xF3\x8E\x82\x94',  # 󎂔
+		$'\xF3\x9E\xBE\xB4',  # 󞾴
+		$'\xF4\x84\x96\x97',  # 􄖗
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Uppercase}\p{Changes_When_Titlecased}]$/u,
 	$matches: [
-		$'\U0527',  # ԧ
-		$'\U0571',  # ձ
-		$'\U1EB1',  # ằ
-		$'\U2C2F',  # Ⱟ
-		$'\U2C64',  # Ɽ
-		$'\UA7BF',  # ꞿ
-		$'\UAB8C',  # ꮌ
-		$'\U10CE2',  # 𐳢
-		$'\U16EC3',  # 𖻃
-		$'\U1DF7A',  # 𝽺
+		$'\xD4\xA7',  # ԧ
+		$'\xD5\xB1',  # ձ
+		$'\xE1\xBA\xB1',  # ằ
+		$'\xE2\xB0\xAF',  # Ⱟ
+		$'\xE2\xB1\xA4',  # Ɽ
+		$'\xEA\x9E\xBF',  # ꞿ
+		$'\xEA\xAE\x8C',  # ꮌ
+		$'\xF0\x90\xB3\xA2',  # 𐳢
+		$'\xF0\x96\xBB\x83',  # 𖻃
+		$'\xF0\x9D\xBD\xBA',  # 𝽺
 	],
 	$noMatches: [
-		$'\U44568',  # 񄕨
-		$'\U4928B',  # 񉊋
-		$'\U66DB8',  # 񦶸
-		$'\U87DFA',  # 򇷺
-		$'\U8BEEB',  # 򋻫
-		$'\UA8C6D',  # 򨱭
-		$'\UADE19',  # 򭸙
-		$'\UCE3CC',  # 󎏌
-		$'\UDF218',  # 󟈘
-		$'\U104629',  # 􄘩
+		$'\xF1\x84\x95\xA8',  # 񄕨
+		$'\xF1\x89\x8A\x8B',  # 񉊋
+		$'\xF1\xA6\xB6\xB8',  # 񦶸
+		$'\xF2\x87\xB7\xBA',  # 򇷺
+		$'\xF2\x8B\xBB\xAB',  # 򋻫
+		$'\xF2\xA8\xB1\xAD',  # 򨱭
+		$'\xF2\xAD\xB8\x99',  # 򭸙
+		$'\xF3\x8E\x8F\x8C',  # 󎏌
+		$'\xF3\x9F\x88\x98',  # 󟈘
+		$'\xF4\x84\x98\xA9',  # 􄘩
 	],
 )
 $assertRegex(
 	$pattern: $/^[\p{Any}\p{Diacritic}]$/u,
 	$matches: [
-		$'\U43AFD',  # 񃫽
-		$'\U4885F',  # 񈡟
-		$'\U66512',  # 񦔒
-		$'\U87704',  # 򇜄
-		$'\U8B82A',  # 򋠪
-		$'\UA8725',  # 򨜥
-		$'\UAD914',  # 򭤔
-		$'\UCE06F',  # 󎁯
-		$'\UDEF98',  # 󞾘
-		$'\U104591',  # 􄖑
+		$'\xF1\x83\xAB\xBD',  # 񃫽
+		$'\xF1\x88\xA1\x9F',  # 񈡟
+		$'\xF1\xA6\x94\x92',  # 񦔒
+		$'\xF2\x87\x9C\x84',  # 򇜄
+		$'\xF2\x8B\xA0\xAA',  # 򋠪
+		$'\xF2\xA8\x9C\xA5',  # 򨜥
+		$'\xF2\xAD\xA4\x94',  # 򭤔
+		$'\xF3\x8E\x81\xAF',  # 󎁯
+		$'\xF3\x9E\xBE\x98',  # 󞾘
+		$'\xF4\x84\x96\x91',  # 􄖑
 	],
 	$noMatches: new [String](),
 )

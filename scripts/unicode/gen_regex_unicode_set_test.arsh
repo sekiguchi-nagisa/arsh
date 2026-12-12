@@ -14,14 +14,26 @@ function codesToLiteral(codes: [Int]): String {
     return "\$'" + $reply['var'] + "'"
 }
 
-function codesToUTF8(codes: [Int]): String? {
+function codesToWTF8(codes: [Int]): String? {
     var literal = $codesToLiteral($codes)
     return try { $MODULE._func($literal)()! as String as String?; } catch e { $none; }
 }
 
-function escapeUTF8(str: String): String {
-    assert $str.validate()
-    return $codesToLiteral($str.codes())
+function escapedWTF8Literal(escaped: String): String {
+    return "\$'" + $escaped + "'"
+}
+
+function unescapeWTF8Literal(escaped: String): String {
+    if !$escaped.startsWith("$'") && !$escaped.endsWith("'") {
+        $escaped = "\$'$escaped'"
+    }
+    return try { $MODULE._func($escaped)()! as String; } 
+        catch e { throw new Error("invalid escaped literal: ${escaped}"); }
+}
+
+function escapeWTF8(str: String): String {
+    printf -v var '\x%02X' ${$str.bytes()}
+    return $escapedWTF8Literal($reply['var'])
 }
 
 let _rand8 = {
@@ -60,7 +72,7 @@ type StrSet {
 function sample(limit: Int): [(String, String)] for StrSet {
     var ret: [(String, String)]
     for k,_ in $this._map {
-        $ret.add(($escapeUTF8($k), $k))
+        $ret.add(($escapeWTF8($k), $k))
     }
     return $ret.shuffle(42).slice(0, $limit < 0 ? 0 : $limit)
 }
@@ -73,9 +85,9 @@ function sampleNoExists(limit: Int): [(String, String)] for StrSet {
         var codes = $n.codes()
         do {
             $mutateCodes($codes)
-            $n = $codesToUTF8($codes) ?? continue
+            $n = $codesToWTF8($codes) ?? continue
         } while $this._map.get($n)
-        $ret[$i] = ($escapeUTF8($n), $n)
+        $ret[$i] = ($escapeWTF8($n), $n)
     }
     return $ret
 }
@@ -112,13 +124,11 @@ function sampleCodePoints(limit: Int): ([(String, String)], [(String, String)]) 
     assert $this.type == 'codepoint'
     var matches: [(String, String)]
     var noMatches: [(String, String)]
-    for e in <(guniset sample --seed 42 --limit $limit -- ${$this.ops[0]}) {
-        var codes = [$e.slice(2).toInt(16)!]
-        $matches.add(($codesToLiteral($codes), $codesToUTF8($codes) ?? {echo 1>&2 "[warn] ignore: $e"; continue; }))
+    for e in <(guniset sample --seed 42 --limit $limit --format=utf8escape -- ${$this.ops[0]}) {
+        $matches.add(($escapedWTF8Literal($e), $unescapeWTF8Literal($e)))
     }
-    for e in <(guniset sample --seed 42 --limit $limit -- "!(${$this.ops[0]})") {
-        var codes = [$e.slice(2).toInt(16)!]
-        $noMatches.add(($codesToLiteral($codes), $codesToUTF8($codes) ?? {echo 1>&2 "[warn] ignore: $e"; continue; }))
+    for e in <(guniset sample --seed 42 --limit $limit --format=utf8escape -- "!(${$this.ops[0]})") {
+        $noMatches.add(($escapedWTF8Literal($e), $unescapeWTF8Literal($e)))
     }
     return ($matches, $noMatches)
 }
