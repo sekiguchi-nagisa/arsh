@@ -15,8 +15,8 @@ assert $param.version == "latest" || $param.version =~ $/^\d+\.\d+\.\d+$/ : "inv
 let src = "$SCRIPT_DIR/../src".realpath()
 let test = "$SCRIPT_DIR/../test"
 
-mkdir -p unicode-temp && cd unicode-temp \
-    && rm -r ./*  # force clear old files
+test -e unicode-temp && rm -rf unicode-temp # remove old temp dir
+mkdir -p unicode-temp && cd unicode-temp
 
 ## prepare
 exportenv GUNISET_UNICODE_VERSION = $param.version

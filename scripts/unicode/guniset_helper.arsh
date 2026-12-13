@@ -47,18 +47,29 @@ install_guniset() {
     ./guniset download --rev=$GUNISET_UNICODE_VERSION ./
 }
 
-type CodePointSet() {
-    let bmp: [String]
+type CodePointSet(asciiSize_: Int, bmp_: [String]) {
+    let asciiSize = $asciiSize_
+    let bmp = $bmp_
     let packed: [String]
     let nonbmp: [String]
 }
 
 function createCodePointSet(setop: String, pack: Bool?): CodePointSet {
-    var ret = new CodePointSet()
+    var bmp : [String]
+    var asciiSize = 0
+
     # generate bmp
     for line in <(guniset generate --filter=bmp -- $setop) {
-        $ret.bmp.add($line)
+        # line: { 0x11111, 0x111111 },
+        var ss = $line.split(", ")
+        assert $ss.size() == 2
+        var first = $ss[0].slice(2).toInt()!
+        if $first <= 127 {
+            $asciiSize++
+        }
+        $bmp.add($line)
     }
+    var ret = new CodePointSet($asciiSize, $bmp)
     # generate non-bmp
     for line in <(guniset generate --filter=non-bmp -- $setop) { 
         # line: { 0x11111, 0x111111 },
@@ -107,17 +118,18 @@ function emit() for CodePointSet {
 
 type OffsetEntry {
     let offset: Int
+    let asciiSize: Int
     let bmpSize: Int
     let packedSize: Int
     let tableSize: Int
 }
 
 function toOffsetEntry(offset: Int): OffsetEntry for CodePointSet {
-    return new OffsetEntry($offset, $this.bmp.size(), $this.packed.size(), $this.tableSize())
+    return new OffsetEntry($offset, $this.asciiSize, $this.bmp.size(), $this.packed.size(), $this.tableSize())
 }
 
 function str(): String for OffsetEntry {
-    return "${this.offset}, ${this.bmpSize}, ${this.packedSize}, ${this.tableSize}"
+    return "${this.offset}, ${this.asciiSize}, ${this.bmpSize}, ${this.packedSize}, ${this.tableSize}"
 }
 
 

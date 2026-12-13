@@ -30,11 +30,65 @@ namespace arsh::ucp {
 #define PACKED(F, L) PackedNonBMPCodePointRange::pack(F, L)
 #define PROPERTY_SET_RANGE_TABLE_OFFSET OffsetEntry
 
-struct OffsetEntry {
-  unsigned short offset;
-  unsigned short bmpSize;
-  unsigned short packedSize;
-  unsigned short tableSize;
+class OffsetEntry {
+private:
+  unsigned short offset_;
+  unsigned short bmpSize_;
+  unsigned int meta; // | 7bit (ascii size, up to 64) | 12bit (packed size) | 13bit (table size) |
+
+public:
+  /**
+   *
+   * @param offset
+   * @param asciiSize
+   * unlike bmpSize, packedSize, overlap bmp code point (only count first codepoints)
+   *
+   * [ { 0x0023, 0x0025 }, { 0x006A, 0x0080 }, { 0x0082, 0x00AA }]
+   * => asciiSize: 2
+   *
+   * @param bmpSize
+   * @param packedSize
+   * @param tableSize
+   */
+  constexpr OffsetEntry(unsigned short offset, unsigned char asciiSize, unsigned short bmpSize,
+                        unsigned short packedSize, unsigned short tableSize)
+      : offset_(offset), bmpSize_(bmpSize), meta(concat(asciiSize, packedSize, tableSize)) {}
+
+  unsigned short offset() const { return this->offset_; }
+
+  unsigned char asciiSize() const { return static_cast<unsigned char>(this->meta >> 25u); }
+
+  unsigned short bmpSize() const { return this->bmpSize_; }
+
+  unsigned short packedSize() const {
+    constexpr unsigned int MASK = (1u << 12u) - 1;
+    return static_cast<unsigned short>((this->meta >> 13u) & MASK);
+  }
+
+  unsigned short tableSize() const {
+    constexpr unsigned int MASK = (1u << 13u) - 1;
+    return static_cast<unsigned short>(this->meta & MASK);
+  }
+
+private:
+  static constexpr unsigned int concat(unsigned char asciiSize, unsigned short packedSize,
+                                       unsigned short tableSize) {
+    constexpr unsigned char ASCII_SIZE_MAX = (1u << 7u) - 1;
+    constexpr unsigned short PACKED_SIZE_MAX = (1u << 12u) - 1;
+    constexpr unsigned short TABLE_SIZE_MAX = (1u << 13u) - 1;
+
+    if (asciiSize > ASCII_SIZE_MAX) {
+      throw 34;
+    }
+    if (packedSize > PACKED_SIZE_MAX) {
+      throw 56;
+    }
+    if (tableSize > TABLE_SIZE_MAX) {
+      throw 78;
+    }
+    return (static_cast<unsigned int>(asciiSize) << 25u) |
+           (static_cast<unsigned int>(packedSize) << 13u) | static_cast<unsigned int>(tableSize);
+  }
 };
 
 // ==============================
@@ -76,7 +130,7 @@ static constexpr unsigned int categoryTableSize() {
 static CodePointSetRef getCategoryTable(unsigned int index) {
   assert(index < categoryTableSize());
   const OffsetEntry &e = category_set_table_offset_except_Cn[index];
-  return {e.bmpSize, e.packedSize, category_set_table_except_Cn + e.offset, e.tableSize};
+  return {e.bmpSize(), e.packedSize(), category_set_table_except_Cn + e.offset(), e.tableSize()};
 }
 
 Optional<Category> getCategory(const int codePoint) {
@@ -208,7 +262,7 @@ static constexpr unsigned int scriptTableSize() {
 static CodePointSetRef getScriptTable(unsigned int index) {
   assert(index < scriptTableSize());
   const OffsetEntry &e = script_set_table_offset_except_Zzzz[index];
-  return {e.bmpSize, e.packedSize, script_set_table_except_Zzzz + e.offset, e.tableSize};
+  return {e.bmpSize(), e.packedSize(), script_set_table_except_Zzzz + e.offset(), e.tableSize()};
 }
 
 Optional<Script> getScript(const int codePoint) {
@@ -263,7 +317,7 @@ static bool getScriptSet(const Script script, BuilderOrSet out) {
 static bool getScriptXSet(const Script script, BuilderOrSet out) {
   CodePointSetRef ref;
   switch (script) {
-#define GEN_CASE(E, O, B, P, S)                                                                    \
+#define GEN_CASE(E, O, A, B, P, S)                                                                 \
   case Script::E:                                                                                  \
     ref = {B, P, scriptx_set_table + (O), S};                                                      \
     break;
@@ -327,7 +381,7 @@ constexpr unsigned int primeLoneTableSize() { return std::size(lone_set_prime_ta
 static CodePointSetRef getLonePrimeTable(unsigned int index) {
   assert(index < primeLoneTableSize());
   const OffsetEntry &e = lone_set_prime_table_offset[index];
-  return {e.bmpSize, e.packedSize, lone_set_prime_table + e.offset, e.tableSize};
+  return {e.bmpSize(), e.packedSize(), lone_set_prime_table + e.offset(), e.tableSize()};
 }
 
 static Optional<Lone> parseLone(const StringRef ref) {

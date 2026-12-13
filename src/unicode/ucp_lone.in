@@ -6172,65 +6172,65 @@ static constexpr PROPERTY_SET_RANGE lone_set_prime_table[] = {
 };
 
 static constexpr PROPERTY_SET_RANGE_TABLE_OFFSET lone_set_prime_table_offset[] = {
-    {0, 156, 104, 260}, // Other_Alphabetic
-    {260, 7, 3, 12}, // Other_Default_Ignorable_Code_Point
-    {272, 5, 2, 7}, // Prepended_Concatenation_Mark
-    {279, 28, 24, 52}, // Other_Grapheme_Extend
-    {331, 7, 0, 7}, // Other_ID_Continue
-    {338, 4, 0, 4}, // Other_ID_Start
-    {342, 25, 6, 31}, // Other_Lowercase
-    {373, 70, 66, 136}, // Other_Math
-    {509, 2, 3, 5}, // Other_Uppercase
-    {514, 14, 8, 22}, // InCB_Linker
-    {536, 54, 24, 78}, // InCB_Consonant
-    {614, 214, 169, 383}, // InCB_Extend
-    {997, 9, 0, 9}, // MidLetter
-    {1006, 6, 0, 6}, // MidNumLet
-    {1012, 1, 0, 1}, // Single_Quote
-    {1013, 12, 0, 12}, // XID_Continue_Delta
-    {1025, 15, 0, 15}, // XID_Start_Delta
-    {1040, 10, 0, 10}, // ESRegexClassSpace
-    {1050, 1, 0, 1}, // ESRegexClassDigit
-    {1051, 4, 0, 4}, // ESRegexClassWord
-    {1055, 6, 0, 6}, // ESRegexClassExtendWord
-    {1061, 1, 0, 1}, // ASCII
-    {1062, 3, 0, 3}, // ASCII_Hex_Digit
-    {1065, 1, 0, 3}, // Any
-    {1068, 4, 0, 4}, // Bidi_Control
-    {1072, 110, 10, 120}, // Bidi_Mirrored
-    {1192, 620, 29, 649}, // Changes_When_Casefolded
-    {1841, 115, 27, 142}, // Changes_When_Casemapped
-    {1983, 608, 28, 636}, // Changes_When_Lowercased
-    {2619, 765, 105, 872}, // Changes_When_NFKC_Casefolded
-    {3491, 623, 29, 652}, // Changes_When_Titlecased
-    {4143, 624, 29, 653}, // Changes_When_Uppercased
-    {4796, 22, 2, 24}, // Dash
-    {4820, 7, 1, 8}, // Deprecated
-    {4828, 146, 82, 228}, // Diacritic
-    {5056, 90, 60, 150}, // Emoji
-    {5206, 6, 4, 10}, // Emoji_Component
-    {5216, 0, 1, 1}, // Emoji_Modifier
-    {5217, 3, 37, 40}, // Emoji_Modifier_Base
-    {5257, 33, 47, 80}, // Emoji_Presentation
-    {5337, 87, 69, 156}, // Extended_Pictographic
-    {5493, 26, 17, 43}, // Extender
-    {5536, 6, 0, 6}, // Hex_Digit
-    {5542, 3, 0, 3}, // IDS_Binary_Operator
-    {5545, 1, 0, 1}, // IDS_Trinary_Operator
-    {5546, 7, 9, 32}, // Ideographic
-    {5578, 1, 0, 1}, // Join_Control
-    {5579, 7, 0, 7}, // Logical_Order_Exception
-    {5586, 2, 16, 18}, // Noncharacter_Code_Point
-    {5604, 28, 0, 28}, // Pattern_Syntax
-    {5632, 5, 0, 5}, // Pattern_White_Space
-    {5637, 13, 0, 13}, // Quotation_Mark
-    {5650, 3, 0, 3}, // Radical
-    {5653, 0, 1, 1}, // Regional_Indicator
-    {5654, 56, 33, 89}, // Sentence_Terminal
-    {5743, 18, 18, 36}, // Soft_Dotted
-    {5779, 74, 43, 117}, // Terminal_Punctuation
-    {5896, 9, 1, 22}, // Unified_Ideograph
-    {5918, 3, 1, 4}, // Variation_Selector
-    {5922, 10, 0, 10}, // White_Space
+    {0, 0, 156, 104, 260}, // Other_Alphabetic
+    {260, 0, 7, 3, 12}, // Other_Default_Ignorable_Code_Point
+    {272, 0, 5, 2, 7}, // Prepended_Concatenation_Mark
+    {279, 0, 28, 24, 52}, // Other_Grapheme_Extend
+    {331, 0, 7, 0, 7}, // Other_ID_Continue
+    {338, 0, 4, 0, 4}, // Other_ID_Start
+    {342, 0, 25, 6, 31}, // Other_Lowercase
+    {373, 1, 70, 66, 136}, // Other_Math
+    {509, 0, 2, 3, 5}, // Other_Uppercase
+    {514, 0, 14, 8, 22}, // InCB_Linker
+    {536, 0, 54, 24, 78}, // InCB_Consonant
+    {614, 0, 214, 169, 383}, // InCB_Extend
+    {997, 1, 9, 0, 9}, // MidLetter
+    {1006, 1, 6, 0, 6}, // MidNumLet
+    {1012, 1, 1, 0, 1}, // Single_Quote
+    {1013, 0, 12, 0, 12}, // XID_Continue_Delta
+    {1025, 0, 15, 0, 15}, // XID_Start_Delta
+    {1040, 2, 10, 0, 10}, // ESRegexClassSpace
+    {1050, 1, 1, 0, 1}, // ESRegexClassDigit
+    {1051, 4, 4, 0, 4}, // ESRegexClassWord
+    {1055, 4, 6, 0, 6}, // ESRegexClassExtendWord
+    {1061, 1, 1, 0, 1}, // ASCII
+    {1062, 3, 3, 0, 3}, // ASCII_Hex_Digit
+    {1065, 1, 1, 0, 3}, // Any
+    {1068, 0, 4, 0, 4}, // Bidi_Control
+    {1072, 7, 110, 10, 120}, // Bidi_Mirrored
+    {1192, 1, 620, 29, 649}, // Changes_When_Casefolded
+    {1841, 2, 115, 27, 142}, // Changes_When_Casemapped
+    {1983, 1, 608, 28, 636}, // Changes_When_Lowercased
+    {2619, 1, 765, 105, 872}, // Changes_When_NFKC_Casefolded
+    {3491, 1, 623, 29, 652}, // Changes_When_Titlecased
+    {4143, 1, 624, 29, 653}, // Changes_When_Uppercased
+    {4796, 1, 22, 2, 24}, // Dash
+    {4820, 0, 7, 1, 8}, // Deprecated
+    {4828, 2, 146, 82, 228}, // Diacritic
+    {5056, 3, 90, 60, 150}, // Emoji
+    {5206, 3, 6, 4, 10}, // Emoji_Component
+    {5216, 0, 0, 1, 1}, // Emoji_Modifier
+    {5217, 0, 3, 37, 40}, // Emoji_Modifier_Base
+    {5257, 0, 33, 47, 80}, // Emoji_Presentation
+    {5337, 0, 87, 69, 156}, // Extended_Pictographic
+    {5493, 0, 26, 17, 43}, // Extender
+    {5536, 3, 6, 0, 6}, // Hex_Digit
+    {5542, 0, 3, 0, 3}, // IDS_Binary_Operator
+    {5545, 0, 1, 0, 1}, // IDS_Trinary_Operator
+    {5546, 0, 7, 9, 32}, // Ideographic
+    {5578, 0, 1, 0, 1}, // Join_Control
+    {5579, 0, 7, 0, 7}, // Logical_Order_Exception
+    {5586, 0, 2, 16, 18}, // Noncharacter_Code_Point
+    {5604, 5, 28, 0, 28}, // Pattern_Syntax
+    {5632, 2, 5, 0, 5}, // Pattern_White_Space
+    {5637, 2, 13, 0, 13}, // Quotation_Mark
+    {5650, 0, 3, 0, 3}, // Radical
+    {5653, 0, 0, 1, 1}, // Regional_Indicator
+    {5654, 3, 56, 33, 89}, // Sentence_Terminal
+    {5743, 1, 18, 18, 36}, // Soft_Dotted
+    {5779, 5, 74, 43, 117}, // Terminal_Punctuation
+    {5896, 0, 9, 1, 22}, // Unified_Ideograph
+    {5918, 0, 3, 1, 4}, // Variation_Selector
+    {5922, 2, 10, 0, 10}, // White_Space
 };
 
