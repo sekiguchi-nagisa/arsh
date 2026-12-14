@@ -91,10 +91,14 @@ private:
    * | 56bit (bitset, 8~63 code point) | 8bit (MatcherType=ASCII)
    *
    * if MatcherType is *_CODE_POINT_SET
-   * | 16bit (bmpSize) | 16bit (packedBmpSize) | 24bit (size) | 8bit (MatcherType=*_CODE_POINT_SET)
+   * | 7bit (ascii size) | 16bit (bmpSize) | 12bit (packedBmpSize)
+   * | 21bit (size) | 8bit (MatcherType=*_CODE_POINT_SET)
    *
    * if MatcherType is RADIX_TREE
    * | 32bit (size) | 16bit (longestStringSize) | 8bit (dummy) | 8bit (MatcherType=RADIX_TREE)
+   *
+   * if MatcherType is STRING
+   * | 32bit (size) | 24bit (dummy) | 8bit (MatcherType=STRING)
    */
   uint64_t first;
   union {
@@ -111,8 +115,9 @@ public:
 
   explicit Matcher(CodePointSet &&set) noexcept {
     const bool owned = set.isOwned();
-    this->first = static_cast<uint64_t>(set.getBMPSize()) << 48u;
-    this->first |= static_cast<uint64_t>(set.getPackedNonBMPSize()) << 32u;
+    this->first = static_cast<uint64_t>(set.getAsciiSize()) << 57u;
+    this->first |= static_cast<uint64_t>(set.getBMPSize()) << 41u;
+    this->first |= static_cast<uint64_t>(set.getPackedNonBMPSize()) << 29u;
     this->first |= static_cast<uint64_t>(set.getSize()) << 8u;
     this->first |= toUnderlying(owned ? MatcherType::OWNED_CODE_POINT_SET
                                       : MatcherType::BORROWED_CODE_POINT_SET);
@@ -173,7 +178,8 @@ public:
   MatcherType type() const { return static_cast<MatcherType>(this->first & 0xFFu); }
 
   CodePointSetRef asCodePointSetRef() const {
-    return {this->getBMPSize(), this->getPackedBMPSize(), this->ptr, this->getSize()};
+    return {this->getAsciiSize(), this->getBMPSize(), this->getPackedBMPSize(), this->ptr,
+            this->getSize()};
   }
 
   AsciiSet asAsciiSet() const { return {this->first, this->second}; }
@@ -193,15 +199,21 @@ public:
 
 private:
   // for CodePointSetRef
+  unsigned char getAsciiSize() const { return static_cast<unsigned char>(this->first >> 57u); }
 
-  unsigned short getBMPSize() const { return static_cast<unsigned short>(this->first >> 48u); }
+  unsigned short getBMPSize() const {
+    constexpr uint64_t MASK = (1u << 16u) - 1;
+    return static_cast<unsigned short>((this->first >> 41u) & MASK);
+  }
 
   unsigned short getPackedBMPSize() const {
-    return static_cast<unsigned short>((this->first >> 32u) & 0xFFFFu);
+    constexpr uint64_t MASK = (1u << 12u) - 1;
+    return static_cast<unsigned short>((this->first >> 29u) & MASK);
   }
 
   unsigned int getSize() const {
-    return static_cast<unsigned int>((this->first >> 8u) & 0xFFFFFFu);
+    constexpr uint64_t MASK = (1u << 21u) - 1;
+    return static_cast<unsigned int>((this->first >> 8u) & MASK);
   }
 
   // for PackedRadixTree

@@ -121,28 +121,34 @@ private:
 
   const BMPCodePointRange *ptr{nullptr};
   unsigned short bmpSize{0};
-  unsigned short packedNonBmpSize{0};
-  unsigned int size{0};
+  unsigned short packedNonBmpSize{0}; // up to 12bit
+  unsigned int sizeWithMeta{0}; // | 8bit (ascii size, up to 7bit) | 24bit (size, up to 21bit) |
 
 public:
   constexpr CodePointSetRef() = default;
 
-  constexpr CodePointSetRef(unsigned short bmpSize, const BMPCodePointRange *ptr, unsigned int size)
-      : ptr(ptr), bmpSize(bmpSize), size(size) {}
+  constexpr CodePointSetRef(unsigned char asciiSize, unsigned short bmpSize,
+                            unsigned short packedSize, const BMPCodePointRange *ptr,
+                            unsigned int size)
+      : ptr(ptr), bmpSize(bmpSize), packedNonBmpSize(packedSize),
+        sizeWithMeta(size | (static_cast<unsigned int>(asciiSize) << 24u)) {}
 
-  constexpr CodePointSetRef(unsigned short bmpSize, unsigned short packedSize,
-                            const BMPCodePointRange *ptr, unsigned int size)
-      : ptr(ptr), bmpSize(bmpSize), packedNonBmpSize(packedSize), size(size) {}
-
-  explicit operator bool() const { return this->size > 0; }
+  explicit operator bool() const { return this->getSize() > 0; }
 
   const BMPCodePointRange *getPtr() const { return this->ptr; }
+
+  unsigned char getAsciiSize() const {
+    return static_cast<unsigned char>(this->sizeWithMeta >> 24u);
+  }
 
   unsigned short getBMPSize() const { return this->bmpSize; }
 
   unsigned short getPackedNonBMPSize() const { return this->packedNonBmpSize; }
 
-  unsigned int getSize() const { return this->size; }
+  unsigned int getSize() const {
+    constexpr unsigned int MASK = (1u << 24u) - 1;
+    return this->sizeWithMeta & MASK;
+  }
 
   ArrayRef<BMPCodePointRange> getBMPRanges() const { return {this->ptr, this->bmpSize}; }
 
@@ -152,9 +158,9 @@ public:
   }
 
   ArrayRef<NonBMPCodePointRange> getNonBMPRanges() const {
-    assert(this->bmpSize + this->packedNonBmpSize <= this->size);
-    assert((this->size - this->bmpSize - this->packedNonBmpSize) % 2 == 0);
-    unsigned int remainSize = (this->size - this->bmpSize - this->packedNonBmpSize) / 2;
+    assert(this->bmpSize + this->packedNonBmpSize <= this->getSize());
+    assert((this->getSize() - this->bmpSize - this->packedNonBmpSize) % 2 == 0);
+    unsigned int remainSize = (this->getSize() - this->bmpSize - this->packedNonBmpSize) / 2;
     auto *remain = static_cast<const NonBMPCodePointRange *>(this->ptr + this->bmpSize +
                                                              this->packedNonBmpSize);
     return {remain, remainSize};
@@ -165,8 +171,22 @@ public:
       return false;
     }
     if (codePoint <= UINT16_MAX) {
-      auto ranges = this->getBMPRanges();
-      return std::binary_search(ranges.begin(), ranges.end(), static_cast<uint16_t>(codePoint),
+      const auto ranges = this->getBMPRanges();
+      if (ranges.empty() || codePoint < ranges[0].firstBMP() ||
+          codePoint > ranges[ranges.size() - 1].lastBMP()) {
+        return false;
+      }
+      auto begin = ranges.begin();
+      auto end = ranges.end();
+      if (const auto asciiSize = this->getAsciiSize(); codePoint < 128) { // for ascii
+        end = begin + asciiSize;
+      } else if (asciiSize) {
+        /**
+         * skip ascii range (unlike bmpSize, asciiSize is overlapped with bmp range)
+         */
+        begin += asciiSize - 1;
+      }
+      return std::binary_search(begin, end, static_cast<uint16_t>(codePoint),
                                 BMPCodePointRange::SearchComp());
     }
     if (this->packedNonBmpSize) {
@@ -176,7 +196,11 @@ public:
         return true;
       }
     }
-    auto ranges = this->getNonBMPRanges();
+    const auto ranges = this->getNonBMPRanges();
+    if (ranges.empty() || codePoint < ranges[0].firstNonBMP() ||
+        codePoint > ranges[ranges.size() - 1].lastNonBMP()) {
+      return false;
+    }
     return std::binary_search(ranges.begin(), ranges.end(), codePoint,
                               NonBMPCodePointRange::SearchComp());
   }
@@ -186,37 +210,39 @@ class CodePointSet {
 private:
   BMPCodePointRange *ptr{nullptr};
   unsigned short bmpSize{0};
-  unsigned short packedNonBmpSize{0};
-  unsigned int sizeWithMeta{0}; // | 1bit (1:owned, 0:borrowed) | 31bit (set size, up to 21bit) |
+  unsigned short packedNonBmpSize{0}; // up to 12bit
 
-  CodePointSet(unsigned short bmpSize, unsigned short packedSize, BMPCodePointRange *ptr,
-               unsigned int size, bool borrowed)
+  /*
+   * | 1bit (1:owned, 0:borrowed) | 7bit (ascii size, up to 64) | 24bit (set size, up to 21bit) |
+   */
+  unsigned int sizeWithMeta{0};
+
+  CodePointSet(unsigned char asciiSize, unsigned short bmpSize, unsigned short packedSize,
+               BMPCodePointRange *ptr, unsigned int size, bool borrowed)
       : ptr(ptr), bmpSize(bmpSize), packedNonBmpSize(packedSize),
-        sizeWithMeta(size | ((borrowed ? 0u : 1u) << 31u)) {}
+        sizeWithMeta(size | ((borrowed ? 0u : 1u) << 31u) |
+                     (static_cast<unsigned int>(asciiSize) << 24u)) {
+    assert(asciiSize <= 64);
+    assert(packedSize <= ((1u << 12u) - 1));
+    assert(size <= ((1u << 21u) - 1));
+  }
 
 public:
-  static CodePointSet take(unsigned short bmpSize, unsigned short packedSize,
-                           FlexBuffer<BMPCodePointRange> &&buf) {
+  static CodePointSet take(unsigned char asciiSize, unsigned short bmpSize,
+                           unsigned short packedSize, FlexBuffer<BMPCodePointRange> &&buf) {
     unsigned int size = buf.size();
-    return {bmpSize, packedSize, buf.take(), size, false};
+    return {asciiSize, bmpSize, packedSize, buf.take(), size, false};
   }
 
-  static CodePointSet take(unsigned short bmpSize, FlexBuffer<BMPCodePointRange> &&buf) {
-    return take(bmpSize, 0, std::move(buf));
-  }
-
-  static CodePointSet borrow(unsigned short bmpSize, unsigned short packedSize,
-                             const BMPCodePointRange *ptr, unsigned int size) {
-    return {bmpSize, packedSize, const_cast<BMPCodePointRange *>(ptr), size, true};
-  }
-
-  static CodePointSet borrow(unsigned short bmpSize, const BMPCodePointRange *ptr,
+  static CodePointSet borrow(unsigned char asciiSize, unsigned short bmpSize,
+                             unsigned short packedSize, const BMPCodePointRange *ptr,
                              unsigned int size) {
-    return borrow(bmpSize, 0, ptr, size);
+    return {asciiSize, bmpSize, packedSize, const_cast<BMPCodePointRange *>(ptr), size, true};
   }
 
   static CodePointSet borrow(const CodePointSetRef ref) {
-    return borrow(ref.getBMPSize(), ref.getPackedNonBMPSize(), ref.getPtr(), ref.getSize());
+    return borrow(ref.getAsciiSize(), ref.getBMPSize(), ref.getPackedNonBMPSize(), ref.getPtr(),
+                  ref.getSize());
   }
 
   CodePointSet() = default;
@@ -248,7 +274,15 @@ public:
 
   bool isOwned() const { return (this->sizeWithMeta >> 31u) == 1; }
 
-  unsigned int getSize() const { return this->sizeWithMeta & ((1u << 31u) - 1); }
+  unsigned char getAsciiSize() const {
+    constexpr unsigned int MASK = (1u << 7u) - 1;
+    return static_cast<unsigned char>((this->sizeWithMeta >> 24u) & MASK);
+  }
+
+  unsigned int getSize() const {
+    constexpr unsigned int MASK = (1u << 24u) - 1;
+    return this->sizeWithMeta & MASK;
+  }
 
   unsigned short getBMPSize() const { return this->bmpSize; }
 
@@ -261,7 +295,8 @@ public:
   }
 
   CodePointSetRef ref() const {
-    return {this->bmpSize, this->packedNonBmpSize, this->ptr, this->getSize()};
+    return {this->getAsciiSize(), this->bmpSize, this->packedNonBmpSize, this->ptr,
+            this->getSize()};
   }
 };
 

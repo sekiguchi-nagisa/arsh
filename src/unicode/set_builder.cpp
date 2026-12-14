@@ -199,11 +199,15 @@ CodePointSet CodePointSetBuilder::build() {
   this->tryToSortAndCompact();
   FlexBuffer<BMPCodePointRange> tmp;
   tmp.reserve(this->codePointRanges.size() / 2);
+  unsigned char asciiSize = 0;
   unsigned short bmpSize = 0;
   unsigned int index = 0;
   for (; index < this->codePointRanges.size(); index++) {
     auto [first, last] = this->codePointRanges[index];
     if (UnicodeUtil::isBmpCodePoint(first)) {
+      if (first < 128) {
+        asciiSize++;
+      }
       if (UnicodeUtil::isBmpCodePoint(last)) {
         tmp.push_back({static_cast<uint16_t>(first), static_cast<uint16_t>(last)});
         bmpSize++;
@@ -217,6 +221,7 @@ CodePointSet CodePointSetBuilder::build() {
     }
     break;
   }
+  assert(asciiSize <= 64);
   for (; index < this->codePointRanges.size(); index++) {
     auto [first, last] = this->codePointRanges[index];
     assert(UnicodeUtil::isSupplementaryCodePoint(first));
@@ -224,7 +229,7 @@ CodePointSet CodePointSetBuilder::build() {
     tmp.push_back({static_cast<uint32_t>(first)});
     tmp.push_back({static_cast<uint32_t>(last)});
   }
-  return CodePointSet::take(bmpSize, std::move(tmp));
+  return CodePointSet::take(asciiSize, bmpSize, 0, std::move(tmp));
 }
 
 void CodePointSetBuilder::sortAndCompact() {

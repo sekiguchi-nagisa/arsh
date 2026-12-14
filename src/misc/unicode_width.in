@@ -733,6 +733,6 @@ static constexpr PROPERTY_SET_RANGE all_table[] = {
     { 0x100000 }, { 0x10FFFD },
 };
 
-constexpr PROPERTY_SET_RANGE_TABLE zero_width_table(218, 161, all_table + 0, 379);
-constexpr PROPERTY_SET_RANGE_TABLE two_width_table(60, 64, all_table + 379, 130);
-constexpr PROPERTY_SET_RANGE_TABLE ambiguous_width_table(168, 6, all_table + 509, 178);
+constexpr PROPERTY_SET_RANGE_TABLE zero_width_table(0, 218, 161, all_table + 0, 379);
+constexpr PROPERTY_SET_RANGE_TABLE two_width_table(0, 60, 64, all_table + 379, 130);
+constexpr PROPERTY_SET_RANGE_TABLE ambiguous_width_table(0, 168, 6, all_table + 509, 178);

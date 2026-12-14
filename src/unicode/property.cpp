@@ -130,7 +130,8 @@ static constexpr unsigned int categoryTableSize() {
 static CodePointSetRef getCategoryTable(unsigned int index) {
   assert(index < categoryTableSize());
   const OffsetEntry &e = category_set_table_offset_except_Cn[index];
-  return {e.bmpSize(), e.packedSize(), category_set_table_except_Cn + e.offset(), e.tableSize()};
+  return {e.asciiSize(), e.bmpSize(), e.packedSize(), category_set_table_except_Cn + e.offset(),
+          e.tableSize()};
 }
 
 Optional<Category> getCategory(const int codePoint) {
@@ -262,7 +263,8 @@ static constexpr unsigned int scriptTableSize() {
 static CodePointSetRef getScriptTable(unsigned int index) {
   assert(index < scriptTableSize());
   const OffsetEntry &e = script_set_table_offset_except_Zzzz[index];
-  return {e.bmpSize(), e.packedSize(), script_set_table_except_Zzzz + e.offset(), e.tableSize()};
+  return {e.asciiSize(), e.bmpSize(), e.packedSize(), script_set_table_except_Zzzz + e.offset(),
+          e.tableSize()};
 }
 
 Optional<Script> getScript(const int codePoint) {
@@ -319,7 +321,7 @@ static bool getScriptXSet(const Script script, BuilderOrSet out) {
   switch (script) {
 #define GEN_CASE(E, O, A, B, P, S)                                                                 \
   case Script::E:                                                                                  \
-    ref = {B, P, scriptx_set_table + (O), S};                                                      \
+    ref = {A, B, P, scriptx_set_table + (O), S};                                                   \
     break;
     EACH_UCP_SCRIPT_EXTENSION(GEN_CASE)
 #undef GEN_CASE
@@ -381,7 +383,8 @@ constexpr unsigned int primeLoneTableSize() { return std::size(lone_set_prime_ta
 static CodePointSetRef getLonePrimeTable(unsigned int index) {
   assert(index < primeLoneTableSize());
   const OffsetEntry &e = lone_set_prime_table_offset[index];
-  return {e.bmpSize(), e.packedSize(), lone_set_prime_table + e.offset(), e.tableSize()};
+  return {e.asciiSize(), e.bmpSize(), e.packedSize(), lone_set_prime_table + e.offset(),
+          e.tableSize()};
 }
 
 static Optional<Lone> parseLone(const StringRef ref) {

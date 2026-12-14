@@ -39,7 +39,7 @@ for target in $targets {
 write "};"
 write
 for n, e in $sizeMap {
-    write "constexpr PROPERTY_SET_RANGE_TABLE $n(${e.bmpSize}, ${e.packedSize}, all_table + ${e.offset}, ${e.tableSize});"
+    write "constexpr PROPERTY_SET_RANGE_TABLE $n(${e.asciiSize}, ${e.bmpSize}, ${e.packedSize}, all_table + ${e.offset}, ${e.tableSize});"
 }
 
 

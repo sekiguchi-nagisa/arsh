@@ -1125,6 +1125,7 @@ struct BMPCodePointRangeEntry {
 struct CharSetMatcherEntry {
   const char *pattern;
   const char *flag;
+  unsigned char asciiSize;
   unsigned short bmpSize;
   BMPCodePointRangeEntry entry;
 };
@@ -1151,9 +1152,9 @@ struct CharSetMatcherTest : public ::testing::TestWithParam<CharSetMatcherEntry>
 
     std::string expected;
     auto &param = GetParam();
-    toString(
-        regex::Matcher(CodePointSet::borrow(param.bmpSize, 0, param.entry.ptr, param.entry.size)),
-        expected, false);
+    toString(regex::Matcher(CodePointSet::borrow(param.asciiSize, param.bmpSize, 0, param.entry.ptr,
+                                                 param.entry.size)),
+             expected, false);
 
     std::string actual;
     toString(re.unwrap().getMatchers()[0], actual, false);

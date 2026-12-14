@@ -39,7 +39,7 @@ TEST(CodePointSetRefTest, base) {
       {0x12400},{0x1246E},
       // clang-format on
   };
-  CodePointSetRef setRef(7, 2, table, std::size(table));
+  CodePointSetRef setRef(0, 7, 2, table, std::size(table));
 
   // BMP
   const auto bmpRanges = setRef.getBMPRanges();
@@ -116,7 +116,7 @@ TEST(CodePointSetRefTest, bmpOnly) {
       { 0xA670, 0xA672 },
       // clang-format on
   };
-  CodePointSetRef setRef(5, table, std::size(table));
+  CodePointSetRef setRef(0, 5, 0, table, std::size(table));
 
   // BMP
   const auto bmpRanges = setRef.getBMPRanges();
@@ -187,7 +187,7 @@ TEST(CodePointSetRefTest, nonBmpOnly) {
       {0x10FFFE}, {0x10FFFF},
       // clang-format on
   };
-  constexpr CodePointSetRef setRef(0, table, std::size(table));
+  constexpr CodePointSetRef setRef(0, 0, 0, table, std::size(table));
 
   // BMP
   const auto bmpRanges = setRef.getBMPRanges();
@@ -332,6 +332,33 @@ static CodePointSet set(std::vector<std::pair<int, int>> &&ranges) {
   return builder.build();
 }
 
+TEST(SetBuilderTest, base) {
+  CodePointSetBuilder builder;
+  for (int i = 0; i < 500; i += 2) {
+    builder.addRange(i, i);
+  }
+  for (int i = UINT16_MAX - 10; i < UINT16_MAX + 10; i += 2) {
+    builder.addRange(i, i);
+  }
+  const auto set = builder.build();
+  ASSERT_EQ(64, set.getAsciiSize());
+  ASSERT_EQ(256, set.getBMPSize());
+  ASSERT_EQ(0, set.getPackedNonBMPSize());
+  ASSERT_EQ(264, set.getSize());
+
+  for (int i = 0; i < 500; i += 2) {
+    ASSERT_TRUE(set.ref().contains(i));
+    ASSERT_FALSE(set.ref().contains(i + 1));
+  }
+  for (int i = UINT16_MAX - 10; i < UINT16_MAX + 10; i += 2) {
+    ASSERT_TRUE(set.ref().contains(i));
+    ASSERT_FALSE(set.ref().contains(i + 1));
+  }
+  for (int i = UINT16_MAX + 10; i < UINT16_MAX + 1000; i++) {
+    ASSERT_FALSE(set.ref().contains(i));
+  }
+}
+
 TEST(SetBuilderTest, add) {
   static constexpr BMPCodePointRange table[] = {
       // clang-format off
@@ -342,7 +369,7 @@ TEST(SetBuilderTest, add) {
       {UINT16_MAX+1},{UINT16_MAX+100},
       // clang-format on
   };
-  CodePointSetRef ref(4, table, std::size(table));
+  CodePointSetRef ref(1, 4, 0, table, std::size(table));
 
   CodePointSetBuilder builder;
   builder.add(ref);
@@ -353,6 +380,7 @@ TEST(SetBuilderTest, add) {
   ASSERT_EQ(std::make_pair(UINT16_MAX - 100, UINT16_MAX + 100), builder.toCompactArrayRef()[3]);
   auto set = builder.build();
   ref = set.ref();
+  ASSERT_EQ(1, ref.getAsciiSize());
   ASSERT_EQ(4, ref.getBMPRanges().size());
   ASSERT_EQ(0, ref.getBMPRanges()[0].firstBMP());
   ASSERT_EQ(100, ref.getBMPRanges()[0].lastBMP());
@@ -378,7 +406,7 @@ TEST(SetBuilderTest, sub) {
       {UINT16_MAX+1},{UINT16_MAX+100},
       // clang-format on
   };
-  constexpr CodePointSetRef ref(4, table, std::size(table));
+  constexpr CodePointSetRef ref(1, 4, 0, table, std::size(table));
   ASSERT_TRUE(ref.contains(100));
   ASSERT_FALSE(ref.contains(101));
   ASSERT_FALSE(ref.contains(199));
@@ -430,7 +458,7 @@ TEST(SetBuilderTest, intersect) {
     {UINT16_MAX+1},{UINT16_MAX+100},
       // clang-format on
   };
-  constexpr CodePointSetRef ref(4, table, std::size(table));
+  constexpr CodePointSetRef ref(1, 4, 0, table, std::size(table));
 
   //
   CodePointSetBuilder builder;
@@ -486,7 +514,7 @@ TEST(SetBuilderTest, complement1) {
     {UINT16_MAX+51},{UINT16_MAX+100},
       // clang-format on
   };
-  constexpr CodePointSetRef ref(4, 1, table, std::size(table));
+  constexpr CodePointSetRef ref(1, 4, 1, table, std::size(table));
 
   //
   CodePointSetBuilder builder;

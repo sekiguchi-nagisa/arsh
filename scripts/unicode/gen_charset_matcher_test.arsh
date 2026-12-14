@@ -15,11 +15,13 @@ type CharSetTestCase {
     let pattern: String
     let flag: String
     let query: String
+    var asciiSize: Int?  # fill later
     var bmpSize: Int?   # fill later
 }
 
 function emitTable() for CharSetTestCase {
     var set = $createCodePointSet($this.query)
+    $this.asciiSize = $set.asciiSize
     $this.bmpSize = $set.bmp.size()
     echo "static constexpr BMPCodePointRange charset_test_table_${this.caseId}[] = {"
     $set.emit()
@@ -27,7 +29,7 @@ function emitTable() for CharSetTestCase {
 }
 
 function emitCase() for CharSetTestCase {
-    echo "      {R\"(${this.pattern})\", \"${this.flag}\", ${$this.bmpSize!}, charset_test_table_${this.caseId}},"
+    echo "      {R\"(${this.pattern})\", \"${this.flag}\",${$this.asciiSize!}, ${$this.bmpSize!}, charset_test_table_${this.caseId}},"
 }
 
 function create(args: [[String]]): [CharSetTestCase] {
