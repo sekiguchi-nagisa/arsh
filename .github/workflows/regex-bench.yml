@@ -34,12 +34,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       # libicu-dev is needed by the Hermes regex engine (Intl); clang is used for the clang++
-      # benchmark run. re2c is intentionally not installed so the build fetches the pinned 4.6
-      # release itself, like the other workflows
+      # benchmark run.
       - name: prepare
         run: |
           sudo apt update
-          sudo apt install language-pack-ja ninja-build libicu-dev clang
+          sudo apt install language-pack-ja ninja-build libicu-dev clang re2c
       # Restore the engine trees fetched/built by run.arsh --prepare. The key tracks run.arsh
       # because it pins the engine revisions; a cache hit therefore also freezes the engines
       # until that script changes. No restore-keys fallback is used on purpose: the existence
