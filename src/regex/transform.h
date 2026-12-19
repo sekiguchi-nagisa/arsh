@@ -17,8 +17,11 @@
 #ifndef ARSH_REGEX_TRANSFORM_H
 #define ARSH_REGEX_TRANSFORM_H
 
+#include <unordered_map>
+
 #include "misc/codepoint_set.hpp"
 #include "misc/inlined_stack.hpp"
+#include "misc/resource.hpp"
 #include "node.h"
 #include "unicode/radix_tree.h"
 
@@ -31,13 +34,35 @@ public:
   int getCodePoint() const { return static_cast<int>(this->u32); }
 };
 
-class CharSetNode : public NodeWithRtti<NodeKind::CharSet> {
+class CharSetEntry : public RefCount<CharSetEntry> {
 private:
+  Optional<unsigned short> matcherIndex{};
   CodePointSet set;
 
 public:
+  explicit CharSetEntry(CodePointSet &&set) : set(std::move(set)) {}
+
+  const auto &get() const { return this->set; }
+
+  CodePointSet take() { return std::move(this->set); }
+
+  Optional<unsigned short> getIndex() const { return this->matcherIndex; }
+
+  void setIndex(unsigned short index) { this->matcherIndex = index; }
+};
+
+class CharSetNode : public NodeWithRtti<NodeKind::CharSet> {
+private:
+  using Entry = IntrusivePtr<CharSetEntry>;
+
+  Entry entry;
+
+public:
   CharSetNode(Token token, bool invert, CodePointSet &&set, bool ignoreCase)
-      : NodeWithRtti(token), set(std::move(set)) {
+      : CharSetNode(token, invert, Entry::create(std::move(set)), ignoreCase) {}
+
+  CharSetNode(Token token, bool invert, Entry &&entry, bool ignoreCase)
+      : NodeWithRtti(token), entry(std::move(entry)) {
     this->u8 = invert ? 1 : 0;
     this->u16 = ignoreCase ? 1 : 0;
   }
@@ -46,9 +71,9 @@ public:
 
   bool isIgnoreCase() const { return this->u16 == 1; }
 
-  const auto &getSet() const { return this->set; }
+  const auto &getEntry() const { return this->entry; }
 
-  CodePointSet take() { return std::move(this->set); }
+  auto &refEntry() { return this->entry; }
 };
 
 class StrSetNode : public NodeWithRtti<NodeKind::StrSet> {
@@ -148,6 +173,15 @@ private:
   const NamedCaptureGroups &namedCaptureGroups;
   std::vector<CaptureState> resolvedCaptures;
 
+  /*
+   * cache generated character property
+   *
+   * key layout
+   * | 8bit (ignoreCase, unicodeSets) | 8bit (PropertyNode::Type)
+   * | 8bit (ucp::Property::Name)     | 8bit (ucp::Property::value) |
+   */
+  std::unordered_map<unsigned int, IntrusivePtr<CharSetEntry>> charPropertyMap;
+
 public:
   Lowering(Flag flag, unsigned int groupCount, const NamedCaptureGroups &namedCaptureGroups)
       : mode(flag.mode()), namedCaptureGroups(namedCaptureGroups) {
@@ -206,7 +240,7 @@ private:
 
   std::unique_ptr<Node> generateClassSet(const CharClassNode &node) const;
 
-  std::unique_ptr<Node> generateClassSet(const PropertyNode &node) const;
+  IntrusivePtr<CharSetEntry> generateCharProperty(const PropertyNode &node);
 
   void optimizeStrAlt(std::unique_ptr<Node> &node);
 };

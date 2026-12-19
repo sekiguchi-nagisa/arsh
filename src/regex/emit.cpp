@@ -149,11 +149,16 @@ bool CodeGen::generate(Node &node) {
     break;
   case NodeKind::CharSet: {
     auto &n = cast<CharSetNode>(node);
-    Optional<unsigned short> ret;
-    if (auto set = tryToGenerateAsciiSet(n.getSet().ref()); set.hasValue()) {
-      ret = this->emitMatcher(Matcher(set.unwrap()));
-    } else {
-      ret = this->emitMatcher(Matcher(n.take()));
+    Optional<unsigned short> ret = n.getEntry()->getIndex();
+    if (!ret.hasValue()) { // emit charset
+      if (auto set = tryToGenerateAsciiSet(n.getEntry()->get().ref()); set.hasValue()) {
+        ret = this->emitMatcher(Matcher(set.unwrap()));
+      } else {
+        ret = this->emitMatcher(Matcher(n.refEntry()->take()));
+      }
+      if (ret.hasValue()) {
+        n.refEntry()->setIndex(ret.unwrap()); // update
+      }
     }
     if (ret.hasValue()) {
       unsigned short matcherIndex = ret.unwrap();

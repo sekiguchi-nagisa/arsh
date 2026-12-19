@@ -539,16 +539,26 @@ std::unique_ptr<Node> Lowering::generateClassSet(const CharClassNode &node) cons
   return newNode;
 }
 
-std::unique_ptr<Node> Lowering::generateClassSet(const PropertyNode &node) const {
-  if (node.mayContainString()) {
-    assert(node.getNormalizedType() == PropertyNode::Type::EMOJI);
-    auto emoji = node.getEmojiSeq();
-    if (this->has(Modifier::IGNORE_CASE)) {
-      setFlag(emoji, ucp::RGIEmojiSeq::CASE_IGNORE);
-    }
-    return std::make_unique<StrSetNode>(node.getToken(), emoji, RadixTree(), nullptr,
-                                        this->has(Modifier::IGNORE_CASE));
+IntrusivePtr<CharSetEntry> Lowering::generateCharProperty(const PropertyNode &node) {
+  static_assert(sizeof(PropertyNode::Type) == 1);
+  static_assert(sizeof(ucp::Property) == 2);
+  static_assert(sizeof(ucp::Property::Name) == 1);
+  static_assert(sizeof(node.getUCP().getValue()) == 1);
+
+  unsigned int key = (static_cast<unsigned int>(toUnderlying(node.getType())) << 16u) |
+                     (static_cast<unsigned int>(toUnderlying(node.getUCP().getName())) << 8u) |
+                     static_cast<unsigned int>(node.getUCP().getValue());
+  if (this->mode == Mode::UNICODE_SET) {
+    setFlag(key, 1u << 24u);
   }
+  if (this->has(Modifier::IGNORE_CASE)) {
+    setFlag(key, 1u << 25u);
+  }
+
+  if (const auto iter = this->charPropertyMap.find(key); iter != this->charPropertyMap.end()) {
+    return iter->second;
+  }
+
   CodePointSet set;
   CodePointSetBuilder setBuilder;
   const bool useBuilder = node.isInvert() || this->has(Modifier::IGNORE_CASE);
@@ -563,8 +573,11 @@ std::unique_ptr<Node> Lowering::generateClassSet(const PropertyNode &node) const
     }
     set = setBuilder.build();
   }
-  return std::make_unique<CharSetNode>(node.getToken(), false, std::move(set),
-                                       this->has(Modifier::IGNORE_CASE));
+  auto entry = IntrusivePtr<CharSetEntry>::create(std::move(set));
+  auto pair = this->charPropertyMap.emplace(key, entry);
+  static_cast<void>(pair);
+  assert(pair.second);
+  return entry;
 }
 
 bool Lowering::checkBackRef(const BackRefNode &node) const {
@@ -638,7 +651,20 @@ void Lowering::visit(std::unique_ptr<Node> &node) {
   case NodeKind::Property:
     if (auto &property = cast<PropertyNode>(*node);
         property.getNormalizedType() != PropertyNode::Type::GRAPHEME) {
-      node = this->generateClassSet(property);
+      if (property.mayContainString()) {
+        assert(property.getNormalizedType() == PropertyNode::Type::EMOJI);
+        auto emoji = property.getEmojiSeq();
+        if (this->has(Modifier::IGNORE_CASE)) {
+          setFlag(emoji, ucp::RGIEmojiSeq::CASE_IGNORE);
+        }
+        node = std::make_unique<StrSetNode>(property.getToken(), emoji, RadixTree(), nullptr,
+                                            this->has(Modifier::IGNORE_CASE));
+      } else {
+        auto entry = this->generateCharProperty(property);
+        assert(entry);
+        node = std::make_unique<CharSetNode>(property.getToken(), false, std::move(entry),
+                                             this->has(Modifier::IGNORE_CASE));
+      }
     }
     break;
   case NodeKind::Boundary:
