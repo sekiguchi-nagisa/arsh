@@ -72,6 +72,12 @@ struct UnfoldEntry {
 
 ArrayRef<UnfoldEntry> doSimpleCaseUnfold(int codePoint);
 
+/**
+ * @return
+ * all simple case unfolding entries, sorted by fold code point
+ */
+ArrayRef<UnfoldEntry> getSimpleCaseUnfoldEntries();
+
 } // namespace arsh
 
 #endif // ARSH_CASE_FOLD_H

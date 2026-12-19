@@ -137,4 +137,8 @@ ArrayRef<UnfoldEntry> doSimpleCaseUnfold(const int codePoint) {
   return {};
 }
 
+ArrayRef<UnfoldEntry> getSimpleCaseUnfoldEntries() {
+  return {std::begin(simple_case_unfold_table), std::size(simple_case_unfold_table)};
+}
+
 } // namespace arsh

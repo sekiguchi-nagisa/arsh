@@ -16,6 +16,8 @@
 
 #include "prefilter.h"
 
+#include <algorithm>
+
 #include "capture.h"
 #include "input.h"
 #include "instruction.h"
@@ -34,36 +36,71 @@ namespace arsh::regex {
     }                                                                                              \
   } while (false)
 
-static void fill(const int codePoint, FirstBitSet &set, const bool fold) {
-  {
-    char buf[4];
-    UnicodeUtil::codePointToUtf8(codePoint, buf);
-    set.set(static_cast<unsigned char>(buf[0]), true);
+static void fillCodePointRange(const int first, const int last, FirstBitSet &set, const bool fold) {
+  const int rangeFirst = std::max(first, 0);
+  const int rangeLast = std::min(last, UnicodeUtil::CODE_POINT_MAX);
+  if (rangeFirst > rangeLast) {
+    return;
   }
+
+  // ASCII code points are their own lead byte
+  if (rangeFirst < 0x80) {
+    const int asciiLast = std::min(rangeLast, 0x7F);
+    for (int codePoint = rangeFirst; codePoint <= asciiLast; codePoint++) {
+      set.set(static_cast<unsigned char>(codePoint), true);
+    }
+  }
+
+  // lead bytes of multi-byte code points are contiguous within each UTF-8 length class
+  static constexpr struct {
+    int minCodePoint;
+    int maxCodePoint;
+    int shift;
+    unsigned char base;
+  } tables[] = {
+      {0x80, 0x7FF, 6, 0xC0},
+      {0x800, 0xFFFF, 12, 0xE0},
+      {0x10000, UnicodeUtil::CODE_POINT_MAX, 18, 0xF0},
+  };
+  for (auto &table : tables) {
+    const int segFirst = std::max(rangeFirst, table.minCodePoint);
+    const int segLast = std::min(rangeLast, table.maxCodePoint);
+    if (segFirst > segLast) {
+      continue;
+    }
+    const auto firstLead = static_cast<unsigned char>(table.base | (segFirst >> table.shift));
+    const auto lastLead = static_cast<unsigned char>(table.base | (segLast >> table.shift));
+    for (int lead = firstLead; lead <= lastLead; lead++) {
+      set.set(static_cast<unsigned char>(lead), true);
+    }
+  }
+
   if (fold) {
-    for (auto &e : doSimpleCaseUnfold(codePoint)) {
+    // unfold entries are sorted by fold code point
+    const auto entries = getSimpleCaseUnfoldEntries();
+    auto iter = std::lower_bound(entries.begin(), entries.end(), rangeFirst,
+                                 [](const UnfoldEntry &x, int y) { return x.fold < y; });
+    for (; iter != entries.end() && iter->fold <= rangeLast; ++iter) {
       char buf[4];
-      UnicodeUtil::codePointToUtf8(e.unfold, buf);
+      UnicodeUtil::codePointToUtf8(iter->unfold, buf);
       set.set(static_cast<unsigned char>(buf[0]), true);
     }
   }
 }
 
+static void fill(const int codePoint, FirstBitSet &set, const bool fold) {
+  fillCodePointRange(codePoint, codePoint, set, fold);
+}
+
 static void fill(const CodePointSetRef ref, FirstBitSet &set, const bool fold) {
   for (auto &range : ref.getBMPRanges()) {
-    for (int first = range.firstBMP(); first <= range.lastBMP(); first++) {
-      fill(first, set, fold);
-    }
+    fillCodePointRange(range.firstBMP(), range.lastBMP(), set, fold);
   }
   for (auto &range : ref.getNonBMPRanges()) {
-    for (int first = range.firstNonBMP(); first <= range.lastNonBMP(); first++) {
-      fill(first, set, fold);
-    }
+    fillCodePointRange(range.firstNonBMP(), range.lastNonBMP(), set, fold);
   }
   for (auto &range : ref.getPackedNonBMPRanges()) {
-    for (int first = range.firstNonBMP(); first <= range.lastNonBMP(); first++) {
-      fill(first, set, fold);
-    }
+    fillCodePointRange(range.firstNonBMP(), range.lastNonBMP(), set, fold);
   }
 }
 

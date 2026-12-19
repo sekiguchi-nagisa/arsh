@@ -59,8 +59,12 @@
 #include <misc/split_random.hpp>
 #include <regex/emit.h>
 #include <regex/flag.h>
+#include <regex/instruction.h>
 #include <regex/match_context.h>
+#include <regex/matcher.h>
 #include <regex/parser.h>
+#include <regex/prefilter.h>
+#include <unicode/case_fold.h>
 
 #include "../tools/json/serialize.h"
 
@@ -633,7 +637,7 @@ struct PrefilterRegressionTest : public ::testing::TestWithParam<PrefilterRegres
 
 TEST_P(PrefilterRegressionTest, base) { ASSERT_NO_FATAL_FAILURE(doTest()); }
 
-static constexpr PrefilterRegressionEntry prefilterRegressionCases[] = {
+constexpr PrefilterRegressionEntry prefilterRegressionCases[] = {
     // the look-ahead of the attempt at offset 1 sets group 1, then backtracks
     {"(?=(.)*)\\s", "ab\n", regex::Modifier::MULTILINE, "(offset=2, size=1)\n(unset)\n"},
     // the attempt at offset 1 leaves group 1 behind; the match happens at offset 2
@@ -663,6 +667,223 @@ static constexpr PrefilterRegressionEntry prefilterRegressionCases[] = {
 
 INSTANTIATE_TEST_SUITE_P(PrefilterRegressionTest, PrefilterRegressionTest,
                          ::testing::ValuesIn(prefilterRegressionCases));
+
+// #################################
+// ##     first byte set tests   ##
+// #################################
+
+/**
+ * `FirstBytesCollector` derives the first byte set of a `CodePointSet` from its ranges without
+ * enumerating every code point (see `fillCodePointRange` in src/regex/prefilter.cpp). The code
+ * point range of a UTF-8 character is not one-to-one with its lead byte, so the shortcut has to
+ * agree with looking at every code point individually. These helpers spell out the brute force
+ * reference and compare the full 256 bit set.
+ */
+regex::FirstBitSet firstByteSetByEnumeration(const CodePointSetRef ref, const bool fold) {
+  regex::FirstBitSet set;
+  auto addOne = [&set, fold](int codePoint) {
+    char buf[4];
+    UnicodeUtil::codePointToUtf8(codePoint, buf);
+    set.set(static_cast<unsigned char>(buf[0]), true);
+    if (fold) {
+      for (auto &e : doSimpleCaseUnfold(codePoint)) {
+        UnicodeUtil::codePointToUtf8(e.unfold, buf);
+        set.set(static_cast<unsigned char>(buf[0]), true);
+      }
+    }
+  };
+  for (auto &range : ref.getBMPRanges()) {
+    for (int codePoint = range.firstBMP(); codePoint <= range.lastBMP(); codePoint++) {
+      addOne(codePoint);
+    }
+  }
+  for (auto &range : ref.getNonBMPRanges()) {
+    for (int codePoint = range.firstNonBMP(); codePoint <= range.lastNonBMP(); codePoint++) {
+      addOne(codePoint);
+    }
+  }
+  for (auto &range : ref.getPackedNonBMPRanges()) {
+    for (int codePoint = range.firstNonBMP(); codePoint <= range.lastNonBMP(); codePoint++) {
+      addOne(codePoint);
+    }
+  }
+  return set;
+}
+
+Optional<regex::Regex> compilePrefilterPattern(const char *pattern, const char *flagStr) {
+  std::string err;
+  auto flag = regex::Flag::parse(flagStr, &err);
+  if (!flag.hasValue()) {
+    return {};
+  }
+  regex::Parser parser;
+  auto tree = parser(pattern, flag.unwrap());
+  if (parser.hasError()) {
+    return {};
+  }
+  regex::CodeGen codeGen;
+  return codeGen(std::move(tree));
+}
+
+/**
+ * A pattern which is a single code point set, i.e. the instruction sequence starts with `CharSet`
+ * or `ICharSet` and the prefilter's first byte set is exactly that of the matcher. Checks the
+ * range based shortcut against brute force enumeration of the code point set.
+ */
+struct FirstByteSetCase {
+  const char *pattern;
+  const char *flag;
+};
+
+/**
+ * Compile a pattern whose instruction sequence starts with a single atom, compute the first byte
+ * set via the range based shortcut and compare it with brute force enumeration. Returns without
+ * assertions only when the pattern is rejected by the parser.
+ */
+void verifyFirstByteSet(const std::string &pattern, const char *flag) {
+  const auto label = pattern + "/" + flag;
+  auto re = compilePrefilterPattern(pattern.c_str(), flag);
+  ASSERT_TRUE(re.hasValue()) << label;
+  const auto &regex = re.unwrap();
+  const auto &seq = regex.getInstSeq();
+  const auto *inst = seq.begin();
+
+  // `createFirstBitSet` is the range based computation under test
+  const auto actual =
+      regex::createFirstBitSet(ArrayRef(seq.data(), seq.size()), regex.getMatchers());
+  ASSERT_TRUE(actual.any()) << label;
+
+  // brute force reference: enumerate every code point of the leading atom
+  regex::FirstBitSet expected;
+  char buf[4];
+  switch (inst->op) {
+  case regex::OpCode::Char: {
+    UnicodeUtil::codePointToUtf8(cast<regex::CharIns>(*inst).getCodePoint(), buf);
+    expected.set(static_cast<unsigned char>(buf[0]), true);
+    break;
+  }
+  case regex::OpCode::IChar: {
+    const auto codePoint = cast<regex::ICharIns>(*inst).getCodePoint();
+    UnicodeUtil::codePointToUtf8(codePoint, buf);
+    expected.set(static_cast<unsigned char>(buf[0]), true);
+    for (auto &e : doSimpleCaseUnfold(codePoint)) {
+      UnicodeUtil::codePointToUtf8(e.unfold, buf);
+      expected.set(static_cast<unsigned char>(buf[0]), true);
+    }
+    break;
+  }
+  case regex::OpCode::CharSet:
+  case regex::OpCode::ICharSet: {
+    const bool fold = inst->op == regex::OpCode::ICharSet;
+    const auto index = fold ? cast<regex::ICharSetIns>(*inst).getMatcherIndex()
+                            : cast<regex::CharSetIns>(*inst).getMatcherIndex();
+    const auto &matcher = regex.getMatchers()[index];
+    if (matcher.type() == regex::MatcherType::ASCII) {
+      for (int codePoint = regex::AsciiSet::MIN; codePoint <= regex::AsciiSet::MAX; codePoint++) {
+        if (!matcher.asAsciiSet().contains(codePoint)) {
+          continue;
+        }
+        UnicodeUtil::codePointToUtf8(codePoint, buf);
+        expected.set(static_cast<unsigned char>(buf[0]), true);
+        if (fold) {
+          for (auto &e : doSimpleCaseUnfold(codePoint)) {
+            UnicodeUtil::codePointToUtf8(e.unfold, buf);
+            expected.set(static_cast<unsigned char>(buf[0]), true);
+          }
+        }
+      }
+      break;
+    }
+    expected = firstByteSetByEnumeration(matcher.asCodePointSetRef(), fold);
+    break;
+  }
+  default:
+    FAIL() << "the pattern must start with a single atom: " << label;
+  }
+  ASSERT_EQ(expected, actual) << label;
+
+  // and the prefilter of the compiled regex must agree with it
+  if (regex.getPrefilter().getType() == regex::Prefilter::Type::BITSET) {
+    ASSERT_EQ(actual, regex.getPrefilter().asBitSet()) << label;
+  }
+}
+
+struct FirstByteSetTest : public ::testing::TestWithParam<FirstByteSetCase> {
+  static void doTest() {
+    auto &param = GetParam();
+    printf(" case: %s/%s\n", param.pattern, param.flag);
+    verifyFirstByteSet(param.pattern, param.flag);
+  }
+};
+
+TEST_P(FirstByteSetTest, base) { ASSERT_NO_FATAL_FAILURE(doTest()); }
+
+constexpr FirstByteSetCase firstByteSetCases[] = {
+    // \p{L} mixes ASCII and 2, 3 and 4 byte code points
+    {"\\p{L}", "u"},
+    {"\\p{Lu}", "u"},
+    {"\\p{Ll}", "u"},
+    {"\\p{Nd}", "u"},
+    {"\\p{Zs}", "u"},
+    {"\\p{Script=Latin}", "u"},
+    {"\\p{Script=Greek}", "u"},
+    // boundaries of the UTF-8 length classes and code point ranges
+    {"[\\u{7F}-\\u{80}]", "u"},
+    {"[\\u{7FF}-\\u{800}]", "u"},
+    {"[\\u{FFFD}-\\u{10000}]", "u"},
+    {"[\\u{FFFF}-\\u{10000}]", "u"},
+    {"[\\u{10000}]", "u"},
+    {"[\\u{10FFFF}]", "u"},
+    {"[\\u{10000}-\\u{10FFFF}]", "u"},
+    {"[\\u{100}-\u{7FF}]", "u"},
+    {"[\\u{800}-\\u{FFFF}]", "u"},
+    {"[\\u{80}-\\u{1FFFF}]", "u"},
+    // case folding adds the unfolded lead bytes
+    {"\\p{L}", "ui"},
+    {"\\p{Lu}", "ui"},
+    {"\\p{Ll}", "ui"},
+    {"[\\u{10000}-\\u{10FFFF}]", "ui"},
+};
+
+INSTANTIATE_TEST_SUITE_P(FirstByteSetTest, FirstByteSetTest,
+                         ::testing::ValuesIn(firstByteSetCases));
+
+/**
+ * Random code point ranges, with and without case folding. A single range can cross any of the
+ * UTF-8 length class boundaries (0x7FF / 0x800, 0xFFFF / 0x10000) and, in `i` mode, overlap the
+ * simple case unfolding entries scattered across the whole code point space.
+ */
+TEST(FirstByteSetRandomTest, base) {
+  L64X128MixRNG rng(20261105);
+  const auto nextCodePoint = [&rng]() -> int {
+    const auto v = rng.next();
+    // mix the full range with the length classes so that the boundaries are hit often
+    switch (v % 8) {
+    case 0:
+      return static_cast<int>((v >> 8) % 0x80);
+    case 1:
+      return 0x80 + static_cast<int>((v >> 8) % 0x780);
+    case 2:
+      return 0x800 + static_cast<int>((v >> 8) % 0xF800);
+    case 3:
+      return 0x10000 + static_cast<int>((v >> 8) % 0x100000);
+    default:
+      return static_cast<int>((v >> 8) % (UnicodeUtil::CODE_POINT_MAX + 1));
+    }
+  };
+  for (unsigned int i = 0; i < 2000; i++) {
+    const int a = nextCodePoint();
+    const int b = nextCodePoint();
+    const int first = std::min(a, b);
+    const int last = std::max(a, b);
+    char pattern[64];
+    snprintf(pattern, std::size(pattern), "[\\u{%X}-\\u{%X}]", first, last);
+    verifyFirstByteSet(pattern, (i % 2 == 0) ? "u" : "ui");
+    if (this->HasFatalFailure()) {
+      break; // keep the first failing case as the reported one
+    }
+  }
+}
 
 } // namespace
 
