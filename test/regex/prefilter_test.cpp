@@ -777,7 +777,8 @@ void verifyFirstByteSet(const std::string &pattern, const char *flag) {
     const bool fold = inst->op == regex::OpCode::ICharSet;
     const auto index = fold ? cast<regex::ICharSetIns>(*inst).getMatcherIndex()
                             : cast<regex::CharSetIns>(*inst).getMatcherIndex();
-    const auto &matcher = regex.getMatchers()[index];
+    const auto matchers = regex.getMatchers();
+    const auto &matcher = matchers[index];
     if (matcher.type() == regex::MatcherType::ASCII) {
       for (int codePoint = regex::AsciiSet::MIN; codePoint <= regex::AsciiSet::MAX; codePoint++) {
         if (!matcher.asAsciiSet().contains(codePoint)) {
