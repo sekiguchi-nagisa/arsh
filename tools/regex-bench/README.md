@@ -7,7 +7,8 @@ carries the SRELL / QuickJS / Hermes / Node.js adapters and the heap memory trac
 directory only maintains the arsh-specific parts.
 
 The upstream tool drives a fixed set of patterns against a large text file and reports the time,
-score, match count and memory usage of each registered engine. This directory provides:
+compile (build) time, score, match count and memory usage of each registered engine. This
+directory provides:
 
 | file                      | description                                                             |
 |---------------------------|-------------------------------------------------------------------------|
@@ -20,9 +21,9 @@ score, match count and memory usage of each registered engine. This directory pr
 | `summary.arsh`            | script which renders the CSV results as a markdown job summary          |
 
 Everything else — the `srell` / `quickjs` / `hermes` / `nodejs` / `pcre2` / `boost` adapters, their
-`.cmake` files, `memory_tracker.{h,cpp}` and the `-e` / `-p` / memory-column support in the harness
-— lives in the fork and is used as-is. See its README for the engine list and the memory
-measurement.
+`.cmake` files, `memory_tracker.{h,cpp}` and the `-e` / `-p` / compile-time-column / memory-column
+support in the harness — lives in the fork and is used as-is. See its README for the engine list and
+the compile time and memory measurement.
 
 ## Quick start
 
@@ -172,17 +173,18 @@ $ arsh tools/regex-bench/summary.arsh \
       --result g++=gcc.csv --result clang++=clang.csv
 ```
 
-The output starts with one table of the total time and score of every engine for both results, then
-a table of their memory usage, then a per-pattern timing table and a per-pattern memory table per
-result. Every `--result` is its own section, so the g++ and clang++ runs and the `default` and
-`ecmascript` pattern sets are shown side by side. Both memory tables show the `[mem_inst]` /
-`[mem_run]` values of the CSV (the compiled instance and the peak extra allocation of the scan) in
-binary units (`1.2 KiB`, `5.0 MiB`); the totals sum them over the measured patterns, like the total
-line the harness prints itself. A pattern the engine failed to compile, timed out on, or reported
-no matches for is shown as `n/a` and excluded from the totals. A missing or empty CSV is rendered
-as "no result" instead of failing, so a run whose second compiler step failed still shows the data
-of the first one. A CSV without the memory groups (an older harness) is rendered without any
-memory columns.
+The output starts with one table of the total time, compile time and score of every engine for both
+results, then a table of their memory usage, then a per-pattern timing table, a per-pattern compile
+time table and a per-pattern memory table per result. Every `--result` is its own section, so the
+g++ and clang++ runs and the `default` and `ecmascript` pattern sets are shown side by side. The
+compile time tables show the `[compile_ms]` values of the CSV (the time to build the pattern once),
+and both memory tables show the `[mem_inst]` / `[mem_run]` values (the compiled instance and the
+peak extra allocation of the scan) in binary units (`1.2 KiB`, `5.0 MiB`); the totals sum them over
+the measured patterns, like the total line the harness prints itself. A pattern the engine failed
+to compile, timed out on, or reported no matches for is shown as `n/a` and excluded from the
+totals. A missing or empty CSV is rendered as "no result" instead of failing, so a run whose
+second compiler step failed still shows the data of the first one. A CSV without the compile time
+or memory groups (an older harness) is rendered without those columns.
 
 ## Standalone matcher
 
@@ -325,6 +327,25 @@ a specific one), so Node.js must be present. The `node` executable is looked up 
 `find_program`, so a mise-managed Node.js works as long as the shims are on `PATH`. Since the engine
 lives in a separate process, its memory columns are always `0`.
 
+## Compile time measurement
+
+Every engine that is linked into the benchmark process reports how long it takes to build the
+pattern into the engine's internal form (for `arsh` this is `Flag::parse`, the `Parser` and the
+`CodeGen`, including the prefilter construction; for `pcre-jit` it includes the JIT compilation).
+It is printed next to the timings and written to the CSV as `<engine> [compile_ms]`:
+
+```cpp
+TIME_TYPE compileStart, compileEnd;
+GET_TIME(compileStart);
+/* build the compiled regex */
+GET_TIME(compileEnd);
+res->compile_time = TIME_DIFF_IN_MS(compileStart, compileEnd);
+```
+
+The fork's adapters measure their own build step the same way, so the `compile_ms` rows are
+comparable with `arsh`. The compile time is measured once per pattern (not repeated), so it is a
+single sample rather than an average.
+
 ## Memory measurement
 
 Every engine that is linked into the benchmark process reports its memory usage, split into two
@@ -380,8 +401,8 @@ and on each run it:
 5. verifies that every engine appears in every CSV and that each set measured at least one
    pattern in each compiler run,
 6. renders the four CSVs (`g++`/`clang++` x `default`/`ecmascript`) with `summary.arsh` into
-   `$GITHUB_STEP_SUMMARY`, so the totals and the per-pattern timings and memory usage of every
-   compiler and pattern set are shown on the workflow run page,
+   `$GITHUB_STEP_SUMMARY`, so the totals and the per-pattern timings, compile time and memory
+   usage of every compiler and pattern set are shown on the workflow run page,
 7. uploads the four CSVs as one artifact.
 
 The engine trees under `.regex-bench` are cached (keyed by `run.arsh`, which pins the engine
@@ -476,3 +497,6 @@ set) together with the memory columns; `-h` lists the available engine names and
 * The `arsh` instance number includes `sizeof(regex::Regex)`: the object which holds the compiled
   program is a stack local in the adapter, so the heap tracker would otherwise report only the
   buffers it owns and under-state the instance by the size of that object.
+* The `arsh` compile time covers `compilePattern`: the leading `(?ims)` translation,
+  `regex::Flag::parse`, the `regex::Parser` and the `regex::CodeGen` (which also builds the
+  prefilter), and is measured once per pattern like the other adapters.

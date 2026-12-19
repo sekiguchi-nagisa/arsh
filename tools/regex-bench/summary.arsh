@@ -6,13 +6,15 @@
 # workflow redirects this script into it. Each `--result NAME=FILE` pair labels one benchmark run
 # (the compilers are measured separately, so `--result gcc=... --result clang=...` shows both),
 # and every run is rendered as its own section with a per-pattern timing table and, when the CSV
-# carries the memory groups, a per-pattern memory table.
+# carries them, a per-pattern compile time table and a per-pattern memory table.
 #
 # The CSV layout is the one of the regex-performance harness: a `regex;` column followed by one
-# column per engine and metric, in the order `[ms]`, `[sp]`, `[matches]`, `[mem_inst]`,
-# `[mem_run]`. The engine names of the `[ms]` group define the engine order. The memory usage of
-# the `[mem_inst]` (compiled instance) and `[mem_run]` (peak runtime allocation) groups is shown in
-# the totals as well; a CSV written by a harness without them is rendered without memory columns.
+# column per engine and metric, in the order `[ms]`, `[compile_ms]`, `[sp]`, `[matches]`,
+# `[mem_inst]`, `[mem_run]`. The engine names of the `[ms]` group define the engine order. The
+# compile time of the `[compile_ms]` group is shown in the totals as well; a CSV written by an older
+# harness without it is rendered with `n/a` for it. The memory usage of the `[mem_inst]` (compiled
+# instance) and `[mem_run]` (peak runtime allocation) groups is shown in the totals as well; a CSV
+# written by a harness without them is rendered without memory columns.
 #
 # Usage:
 #   arsh tools/regex-bench/summary.arsh --result gcc=gcc.csv --result clang=clang.csv
@@ -31,10 +33,12 @@ type _Result() {
     var engines : [String]
     var patterns : [String]
     var time : [[Float]]
+    var compileTime : [[Float]]
     var score : [[Int]]
     var matches : [[Int]]
     var memInst : [[Int]]
     var memRun : [[Int]]
+    var hasCompile = $false
     var hasMemory = $false
     var available = $false
 }
@@ -99,6 +103,18 @@ function totalTime(engine: Int) : Float for _Result {
     for (var pattern = 0; $pattern < $this.patterns.size(); $pattern++) {
         if !$this.failed($pattern, $engine) {
             $sum += $this.time[$pattern][$engine]
+        }
+    }
+    return $sum
+}
+
+# The compile time of an engine over the patterns it measured. The harness measures it once per
+# pattern, so summing the per-pattern values is the total build time of the pattern set.
+function totalCompile(engine: Int) : Float for _Result {
+    var sum = 0.0
+    for (var pattern = 0; $pattern < $this.patterns.size(); $pattern++) {
+        if !$this.failed($pattern, $engine) {
+            $sum += $this.compileTime[$pattern][$engine]
         }
     }
     return $sum
@@ -189,11 +205,26 @@ function _loadResult(label: String, path: String) : _Result {
         echo 1>&2 "no engine column in $path"
         exit 1
     }
-    if ($spStart - $msStart != $engineCount) || ($matchStart - $spStart != $engineCount) {
+
+    # the compile time group is optional: a CSV written by an older harness has none, and then the
+    # summary renders `n/a` for the compile time columns. When present, it follows `[ms]`.
+    let compileStart = $_metricStart($header, '[compile_ms]')
+    let hasCompile = $compileStart >= 0
+    if $hasCompile {
+        if ($compileStart - $msStart != $engineCount) || ($spStart - $compileStart != $engineCount) {
+            echo 1>&2 "unexpected compile metric layout in $path"
+            exit 1
+        }
+    } elif $spStart - $msStart != $engineCount {
+        echo 1>&2 "unexpected metric layout in $path"
+        exit 1
+    }
+    if $matchStart - $spStart != $engineCount {
         echo 1>&2 "unexpected metric layout in $path"
         exit 1
     }
     $res.engines = $engines
+    $res.hasCompile = $hasCompile
 
     # the memory groups are optional: a CSV written by an older harness has none of them, and then
     # the summary is rendered without the memory columns. The harness always writes both, so only
@@ -226,12 +257,16 @@ function _loadResult(label: String, path: String) : _Result {
         }
         $res.patterns.add($cells[0])
         var timeRow : [Float]
+        var compileRow : [Float]
         var scoreRow : [Int]
         var matchRow : [Int]
         var memInstRow : [Int]
         var memRunRow : [Int]
         for (var engine = 0; $engine < $engineCount; $engine++) {
             $timeRow.add($_floatCell($cells[$msStart + $engine]))
+            if $hasCompile {
+                $compileRow.add($_floatCell($cells[$compileStart + $engine]))
+            }
             $scoreRow.add($_intCell($cells[$spStart + $engine]))
             $matchRow.add($_intCell($cells[$matchStart + $engine]))
             if $hasMemory {
@@ -240,6 +275,9 @@ function _loadResult(label: String, path: String) : _Result {
             }
         }
         $res.time.add($timeRow)
+        if $hasCompile {
+            $res.compileTime.add($compileRow)
+        }
         $res.score.add($scoreRow)
         $res.matches.add($matchRow)
         if $hasMemory {
@@ -271,17 +309,17 @@ function _unionedEngines(results: [_Result]) : [String] {
     return $names
 }
 
-# The totals of every engine, one column pair per result (`n/a` when a result did not measure the
-# engine).
+# The totals of every engine, one column triple per result (`n/a` when a result did not measure the
+# engine or its CSV has no compile time group).
 function _emitTotals(results: [_Result]) {
     printf '| engine |'
     for res in $results {
         let label = $res.label
-        printf ' %s [ms] | %s score |' $label $label
+        printf ' %s [ms] | %s compile | %s score |' $label $label $label
     }
     printf '\n|:-------|'
     for res in $results {
-        printf '%s' '-----------:|---------:|'
+        printf '%s' '-----------:|---------:|---------:|'
     }
     printf '\n'
 
@@ -291,9 +329,14 @@ function _emitTotals(results: [_Result]) {
             if let engine = $res.engineIndex($name) {
                 let time = $res.totalTime($engine)
                 let score = $res.totalScore($engine)
-                printf ' %.1f | %d |' $time $score
+                if $res.hasCompile {
+                    let compile = $res.totalCompile($engine)
+                    printf ' %.1f | %.3f | %d |' $time $compile $score
+                } else {
+                    printf ' %.1f | n/a | %d |' $time $score
+                }
             } else {
-                printf '%s' ' n/a | n/a |'
+                printf '%s' ' n/a | n/a | n/a |'
             }
         }
         printf '\n'
@@ -372,6 +415,36 @@ function emitPatterns() for _Result {
     }
     echo
 
+    # the compile time group is optional (an older harness has none), so the table is only rendered
+    # when the CSV carried it
+    if $this.hasCompile {
+        echo '#### Compile Time'
+        echo
+        printf '%s' '| pattern |'
+        for name in $this.engines {
+            printf ' `%s` |' $name
+        }
+        printf '\n|:--------|'
+        for name in $this.engines {
+            printf '%s' '-----------:|'
+        }
+        printf '\n'
+        for (var pattern = 0; $pattern < $this.patterns.size(); $pattern++) {
+            let cell = $_patternCell($this.patterns[$pattern])
+            printf '| `%s` |' $cell
+            for (var engine = 0; $engine < $this.engines.size(); $engine++) {
+                if $this.failed($pattern, $engine) {
+                    printf '%s' ' n/a |'
+                } else {
+                    let compile = $this.compileTime[$pattern][$engine]
+                    printf ' %.3f |' $compile
+                }
+            }
+            printf '\n'
+        }
+        echo
+    }
+
     # the memory groups are optional (an older harness has none), so the table is only rendered
     # when the CSV carried them
     $this.hasMemory || return
@@ -423,12 +496,15 @@ function run() for _Param {
 
     echo '## Regex Bench Results'
     echo
-    echo 'Total time, score and memory usage of every engine for each compiler, followed by the'
-    echo 'per-pattern timings in milliseconds and the per-pattern memory usage.'
+    echo 'Total time, compile time, score and memory usage of every engine for each compiler,'
+    echo 'followed by the per-pattern timings in milliseconds, the compile time and the per-pattern'
+    echo 'memory usage.'
     echo '`n/a` marks a pattern the engine failed to compile, timed out on, or reported no matches for;'
-    echo 'those patterns are excluded from the totals. Memory is shown as `inst` (the compiled instance,'
-    echo 'the `[mem_inst]` CSV group) and `run` (the peak extra allocation of the scan, `[mem_run]`); the'
-    echo 'totals sum them over the measured patterns, like the total line the harness prints itself.'
+    echo 'those patterns are excluded from the totals. Compile time is the `[compile_ms]` CSV group (the'
+    echo 'time to build the pattern once, shown in milliseconds). Memory is shown as `inst` (the compiled'
+    echo 'instance, the `[mem_inst]` CSV group) and `run` (the peak extra allocation of the scan,'
+    echo '`[mem_run]`); the totals sum them over the measured patterns, like the total line the harness'
+    echo 'prints itself.'
     echo
     echo '### Totals'
     echo

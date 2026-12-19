@@ -126,11 +126,16 @@ static int find_all(char *pattern, char *subject, int subject_len, int repeat, s
   }
   memory_tracker_init();
   const size_t memBase = memory_tracker_live();
+  TIME_TYPE compileStart, compileEnd;
+  GET_TIME(compileStart);
   auto compiled = compilePattern(pattern);
+  GET_TIME(compileEnd);
   if (!compiled.hasValue()) {
     printf("arsh compilation failed: %s\n", pattern);
+    res->compile_time = 0;
     return -1;
   }
+  res->compile_time = TIME_DIFF_IN_MS(compileStart, compileEnd);
   const auto &re = compiled.unwrap();
   /* the compiled regex instance itself (the scan context is created per repetition below). The
    * tracker only observes the heap, so the part of the instance which lives in this frame (the
