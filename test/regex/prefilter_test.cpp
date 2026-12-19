@@ -835,7 +835,7 @@ constexpr FirstByteSetCase firstByteSetCases[] = {
     {"[\\u{10000}]", "u"},
     {"[\\u{10FFFF}]", "u"},
     {"[\\u{10000}-\\u{10FFFF}]", "u"},
-    {"[\\u{100}-\u{7FF}]", "u"},
+    {"[\\u{100}-\\u{7FF}]", "u"},
     {"[\\u{800}-\\u{FFFF}]", "u"},
     {"[\\u{80}-\\u{1FFFF}]", "u"},
     // case folding adds the unfolded lead bytes
