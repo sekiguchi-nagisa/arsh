@@ -284,8 +284,10 @@ GlobPatternScanner::CharSetStatus GlobPatternScanner::tryMatchCharClass(const in
       return CharSetStatus::SYNTAX_ERROR;
     }
 
-    if (auto *op = lookupGlobCharClassOp(className)) {
-      return op(codePoint, POSIX_LOCALE_C.get()) ? CharSetStatus::MATCH : CharSetStatus::UNMATCH;
+    if (auto *op = lookupGlobCharClassOp(className)) { // is*_l function need unsigned char or EOF
+      return codePoint >= 0 && codePoint <= UINT8_MAX && op(codePoint, POSIX_LOCALE_C.get())
+                 ? CharSetStatus::MATCH
+                 : CharSetStatus::UNMATCH;
     }
     this->iter = oldIter;
     if (err) {
