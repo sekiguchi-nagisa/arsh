@@ -17,11 +17,14 @@
 #ifndef ARSH_GLOB_H
 #define ARSH_GLOB_H
 
+#include <dirent.h>
+
 #include "cancel.h"
 #include "misc/flag_util.hpp"
 #include "misc/function_ref.hpp"
 #include "misc/locale.hpp" // for macOS
 #include "misc/resource.hpp"
+#include "misc/result.hpp"
 #include "misc/string_ref.hpp"
 
 namespace arsh {
@@ -178,6 +181,8 @@ private:
    * @return
    */
   std::string resolveBaseDir(const char *&iter) const;
+
+  Result<const dirent *, std::pair<Status, bool>> tryToReadDir(DIR *dir);
 
   std::pair<Status, bool> match(const std::string &baseDir, const char *&iter,
                                 bool allowEmptyPattern, std::string *err);

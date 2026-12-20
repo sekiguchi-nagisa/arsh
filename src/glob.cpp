@@ -14,10 +14,8 @@
  * limitations under the License.
  */
 
-#include <dirent.h>
-
-#include "constant.h"
 #include "glob.h"
+#include "constant.h"
 #include "misc/files.hpp"
 #include "misc/unicode.hpp"
 
@@ -464,6 +462,25 @@ std::string Glob::resolveBaseDir(const char *&iter) const {
   return baseDir;
 }
 
+Result<const dirent *, std::pair<Glob::Status, bool>> Glob::tryToReadDir(DIR *dir) {
+  errno = 0;
+  const dirent *entry = readdir(dir);
+  if (!entry) {
+    if (errno != 0) { // fail
+      this->errNum = errno;
+      return Err(std::make_pair(Status::RESOURCE_LIMIT, true));
+    }
+    return Ok(nullptr); // reach end of stream
+  }
+  if (hasFlag(this->option, Option::GLOB_LIMIT) && this->readdirCount++ == READDIR_LIMIT) {
+    return Err(std::make_pair(Status::RESOURCE_LIMIT, true));
+  }
+  if (this->cancel && this->cancel->isCanceled()) {
+    return Err(std::make_pair(Status::CANCELED, true));
+  }
+  return Ok(entry);
+}
+
 #define GUARD_DEEP_RECURSION(name)                                                                 \
   const CallCounter name(this->callDepth);                                                         \
   if (unlikely(this->callDepth >= DEPTH_LIMIT)) {                                                  \
@@ -496,21 +513,14 @@ std::pair<Glob::Status, bool> Glob::match(const std::string &baseDir, const char
   }
 
   while (true) {
-    errno = 0;
-    const dirent *entry = readdir(dir.get());
+    const dirent *entry;
+    if (auto ret = this->tryToReadDir(dir.get())) {
+      entry = ret.asOk();
+    } else {
+      return ret.asErr();
+    }
     if (!entry) {
-      if (errno != 0) { // readdir may fail
-        this->errNum = errno;
-        return {Status::RESOURCE_LIMIT, true};
-      }
-      break;
-    }
-    if (hasFlag(this->option, Option::GLOB_LIMIT) && this->readdirCount++ == READDIR_LIMIT) {
-      return {Status::RESOURCE_LIMIT, true};
-    }
-
-    if (this->cancel && this->cancel->isCanceled()) {
-      return {Status::CANCELED, true};
+      break; // reach end of stream
     }
 
     GlobPatternScanner scanner(iter, this->end());
@@ -642,14 +652,14 @@ Glob::Status Glob::matchDoubleStar(const std::string &baseDir, const size_t targ
   pathBuf.reserve(pathBuf.size() + 32);
   const size_t orgBufSize = pathBuf.size();
   while (true) {
-    errno = 0;
-    const dirent *entry = readdir(dir.get());
+    const dirent *entry;
+    if (auto ret = this->tryToReadDir(dir.get())) {
+      entry = ret.asOk();
+    } else {
+      return ret.asErr().first;
+    }
     if (!entry) {
-      if (errno != 0) { // readdir may fail
-        this->errNum = errno;
-        return Status::RESOURCE_LIMIT;
-      }
-      break;
+      break; // reach end of stream
     }
     const StringRef name = entry->d_name;
     if (name[0] == '.') {
