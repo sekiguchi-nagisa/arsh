@@ -29,6 +29,11 @@
     - if empty match, advance input position
 - fix ``forward-token``, ``kill-token`` within last token
 - fix race condition of internal logger
+- fix glob pattern parsing
+    - correctly recognize ``[]]``
+    - ``[]`` is now syntax error
+    - correctly unescape ``a/b\/*`` (backslash before path separator)
+    - error message of invalid char class name
 
 ## [0.43.0] - 2026-09-30
 

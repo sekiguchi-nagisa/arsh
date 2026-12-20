@@ -112,6 +112,13 @@ public:
     ASSERT_EQ(expect.err, ret.err);
     ASSERT_EQ(expect.status, ret.status);
   }
+
+  static void checkBaseDirExtract(const char *pattern, const std::string &dir,
+                                  const std::string &remain) {
+    const auto wrapper = GlobPatternWrapper::create(pattern);
+    ASSERT_EQ(dir, wrapper.getBaseDir());
+    ASSERT_EQ(remain, wrapper.getPattern());
+  }
 };
 
 TEST_F(GlobTest, pattern1) {
@@ -227,7 +234,8 @@ TEST_F(GlobTest, parse_charset1) {
                                                  "bracket expression must end with `]'"}));
   ASSERT_NO_FATAL_FAILURE(checkCharSet("[a90z/", {GlobPatternScanner::CharSetStatus::SYNTAX_ERROR,
                                                   "bracket expression must end with `]'"}));
-  ASSERT_NO_FATAL_FAILURE(checkCharSet("[]"));
+  ASSERT_NO_FATAL_FAILURE(checkCharSet("[]", {GlobPatternScanner::CharSetStatus::SYNTAX_ERROR,
+                                              "bracket expression must end with `]'"}));
   ASSERT_NO_FATAL_FAILURE(checkCharSet("[1]"));
   ASSERT_NO_FATAL_FAILURE(checkCharSet("[-]"));
   ASSERT_NO_FATAL_FAILURE(checkCharSet("[-12]"));
@@ -279,10 +287,10 @@ TEST_F(GlobTest, parse_charset2) {
                                    "bracket expression must end with `]'"}));
   ASSERT_NO_FATAL_FAILURE(
       checkCharSet("[[:a123:]]", {GlobPatternScanner::CharSetStatus::SYNTAX_ERROR,
-                                  "character class must end with `:]'"}));
+                                  "undefined character class: a123"}));
   ASSERT_NO_FATAL_FAILURE(
       checkCharSet("[[:a\xFF:]]", {GlobPatternScanner::CharSetStatus::SYNTAX_ERROR,
-                                   "character class must end with `:]'"}));
+                                   "undefined character class: a\xFF"}));
   ASSERT_NO_FATAL_FAILURE(checkCharSet("[[:space:]]"));
   ASSERT_NO_FATAL_FAILURE(
       checkCharSet("[^[:space:]aaa[:digit:]-]", {GlobPatternScanner::CharSetStatus::MATCH, ""}));
@@ -305,7 +313,12 @@ TEST_F(GlobTest, charsetPattern1) {
   ASSERT_TRUE(matchPattern("]", "[abc\\]]"));
   ASSERT_TRUE(matchPattern("0", "[abc\\0]"));
   ASSERT_FALSE(matchPattern("d", "[^]"));
+  ASSERT_FALSE(matchPattern("d", "[!]"));
   ASSERT_FALSE(matchPattern("", "[]"));
+  ASSERT_FALSE(matchPattern("]", "[]"));
+  ASSERT_TRUE(matchPattern("]", "[]]"));
+  ASSERT_TRUE(matchPattern("a", "[]a]"));
+  ASSERT_TRUE(matchPattern("]", "[]a]"));
   ASSERT_TRUE(matchPattern("d", "[^abc]"));
   ASSERT_TRUE(matchPattern("d", "[!abc]"));
 
@@ -656,6 +669,13 @@ TEST_F(GlobTest, escapeDir) {
   StringRef ref = "hogehoge/\\*234\\?ss////*";
   std::string out = Glob::extractDirFromPattern(ref);
   ASSERT_EQ("hogehoge/*234?ss/", out);
+}
+
+TEST_F(GlobTest, extractBaseDir) {
+  ASSERT_NO_FATAL_FAILURE(
+      checkBaseDirExtract("hogehoge/\\*234\\?ss////*", "hogehoge/*234?ss/", "*"));
+  ASSERT_NO_FATAL_FAILURE(checkBaseDirExtract("hoge\\\\hoge/\\[///23*", "hoge\\hoge/[/", "23*"));
+  ASSERT_NO_FATAL_FAILURE(checkBaseDirExtract("a/b\\/*", "a/b/", "*"));
 }
 
 TEST_F(GlobTest, fast) {

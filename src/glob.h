@@ -48,7 +48,7 @@ public:
   const auto &getPattern() const { return this->pattern; }
 
   /**
-   * for error message (truncate largeer than maxSize)
+   * for error message (truncate larger than maxSize)
    * @param maxSize
    * @param out
    */

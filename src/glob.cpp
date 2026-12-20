@@ -132,13 +132,15 @@ GlobPatternScanner::CharSetStatus GlobPatternScanner::matchCharSetImpl(const int
   ++this->iter;
   bool negate = false;
   unsigned int matchCount = 0;
-  for (bool first = true; !this->isEndOrSep() && *this->iter != ']'; first = false) {
+  for (bool first = true; !this->isEndOrSep(); first = false) {
     if (first && (*this->iter == '!' || *this->iter == '^')) {
       negate = true;
       ++this->iter;
       if (this->isEndOrSep()) {
         break;
       }
+    } else if (*this->iter == ']' && !first) {
+      break;
     }
 
     bool foundCharClass = false;
@@ -261,12 +263,7 @@ GlobPatternScanner::CharSetStatus GlobPatternScanner::tryMatchCharClass(const in
     ++this->iter;
     std::string className;
     while (!this->isEndOrSep() && *this->iter != ':') {
-      if (const char ch = *this->iter; ch >= 'a' && ch <= 'z') {
-        className += ch;
-        ++this->iter;
-      } else {
-        break;
-      }
+      className += *this->iter++;
     }
 
     bool close = false;
@@ -416,6 +413,9 @@ std::string Glob::extractDirFromPattern(StringRef &pattern) {
       goto BREAK;
     case '\\':
       if (iter + 1 != end) {
+        if (*(iter + 1) == '/') {
+          continue;
+        }
         ch = *++iter; // skip '\\'
       }
       break;
@@ -511,7 +511,7 @@ std::pair<Glob::Status, bool> Glob::match(const std::string &baseDir, const char
       this->errNum = errno;
       return {Status::RESOURCE_LIMIT, true};
     }
-    return {Status::MATCH, true};
+    return {Status::MATCH, true}; // ignore other errors
   }
 
   while (true) {
@@ -639,7 +639,7 @@ Glob::Status Glob::matchDoubleStar(const std::string &baseDir, const size_t targ
       this->errNum = errno;
       return Status::RESOURCE_LIMIT;
     }
-    return Status::MATCH;
+    return Status::MATCH; // ignore other errors
   }
 
   std::string pathBuf = baseDir != "." ? baseDir : "";
