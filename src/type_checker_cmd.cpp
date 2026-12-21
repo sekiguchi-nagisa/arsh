@@ -443,7 +443,7 @@ static bool isDirPattern(const StringRef ref) {
 
 bool TypeChecker::concatAsGlobPattern(const Token token, SourceListNode::path_iterator begin,
                                       SourceListNode::path_iterator end,
-                                      GlobPatternWrapper &pattern) {
+                                      GlobPattern &pattern) {
   std::string value;
   const bool tilde = begin != end && isExpandingTilde(**begin);
   for (; begin != end; ++begin) {
@@ -464,7 +464,7 @@ bool TypeChecker::concatAsGlobPattern(const Token token, SourceListNode::path_it
     this->reportError<NoGlobDir>(token, value.c_str());
     return false;
   }
-  pattern = GlobPatternWrapper::create(std::move(value));
+  pattern = GlobPattern::create(std::move(value));
   if (tilde) {
     TildeExpandStatus status;
     if (pattern.getBaseDir().empty()) {
@@ -542,19 +542,19 @@ bool TypeChecker::applyGlob(const Token token,
                             std::vector<std::shared_ptr<const std::string>> &results,
                             const SourceListNode::path_iterator begin,
                             const SourceListNode::path_iterator end, const bool optional) {
-  GlobPatternWrapper pattern;
+  GlobPattern pattern;
   if (!this->concatAsGlobPattern(token, begin, end, pattern)) {
     return false;
   }
 
   const unsigned int oldSize = results.size();
-  Glob glob(pattern, Glob::Option::FASTGLOB | Glob::Option::GLOB_LIMIT);
+  Glob glob(Glob::Option::FASTGLOB | Glob::Option::GLOB_LIMIT);
   glob.setCancelToken(this->cancelToken);
   auto consumer = [&results](std::string &&path) { return appendPath(results, std::move(path)); };
   glob.setConsumer(consumer);
 
   std::string err;
-  switch (const auto ret = glob(&err); ret) {
+  switch (const auto ret = glob(pattern, &err); ret) {
   case Glob::Status::MATCH:
   case Glob::Status::NOMATCH:
     if (ret == Glob::Status::MATCH || optional) {

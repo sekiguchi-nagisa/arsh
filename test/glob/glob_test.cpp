@@ -77,25 +77,26 @@ public:
 
   unsigned int testGlobBase(const char *dir, const char *pattern, Glob::Option option = {}) {
     CancelToken cancel;
-    Glob glob(pattern, option, dir);
+    Glob glob(option);
     glob.setCancelToken(cancel);
     Consumer consumer(this->ret);
     glob.setConsumer(consumer);
-    glob.matchExactly();
+    glob.matchExactly(dir, pattern);
     return glob.getMatchCount();
   }
 
   unsigned int testGlob(const char *pattern, Glob::Option option = {}) {
-    return this->testGlobAt(nullptr, pattern, option);
+    return this->testGlobAt("", pattern, option);
   }
 
   unsigned int testGlobAt(const char *baseDir, const char *pattern, Glob::Option option = {}) {
     CancelToken cancel;
-    Glob glob(pattern, option, baseDir);
+    Glob glob(option);
     glob.setCancelToken(cancel);
     Consumer consumer(this->ret);
     glob.setConsumer(consumer);
-    glob(nullptr);
+    auto wrapper = GlobPattern::create(pattern, baseDir);
+    glob(wrapper, nullptr);
     return glob.getMatchCount();
   }
 
@@ -115,7 +116,7 @@ public:
 
   static void checkBaseDirExtract(const char *pattern, const std::string &dir,
                                   const std::string &remain) {
-    const auto wrapper = GlobPatternWrapper::create(pattern);
+    const auto wrapper = GlobPattern::create(pattern);
     ASSERT_EQ(dir, wrapper.getBaseDir());
     ASSERT_EQ(remain, wrapper.getPattern());
   }
@@ -357,6 +358,10 @@ TEST_F(GlobTest, base_invalid) { // invalid base dir
   ASSERT_TRUE(ret.empty());
 
   s = testGlobBase("", "*");
+  ASSERT_EQ(0, s);
+  ASSERT_TRUE(ret.empty());
+
+  s = testGlobBase("", "**", Glob::Option::GLOBSTAR);
   ASSERT_EQ(0, s);
   ASSERT_TRUE(ret.empty());
 
@@ -667,7 +672,7 @@ TEST_F(GlobTest, globAt) {
 
 TEST_F(GlobTest, escapeDir) {
   StringRef ref = "hogehoge/\\*234\\?ss////*";
-  std::string out = Glob::extractDirFromPattern(ref);
+  std::string out = GlobPattern::extractDirFromPattern(ref);
   ASSERT_EQ("hogehoge/*234?ss/", out);
 }
 
@@ -746,7 +751,7 @@ TEST_F(GlobTest, fast) {
 
 TEST_F(GlobTest, fail) {
   const char *pattern = "bbb/*";
-  Glob glob(pattern, Glob::Option::DOTGLOB, GLOB_TEST_WORK_DIR);
+  Glob glob(Glob::Option::DOTGLOB);
   auto consumer = [&](std::string &&value) {
     if (this->ret.size() == 2) {
       return false;
@@ -755,7 +760,7 @@ TEST_F(GlobTest, fail) {
     return true;
   };
   glob.setConsumer(consumer);
-  auto s = glob.matchExactly();
+  auto s = glob.matchExactly(GLOB_TEST_WORK_DIR, pattern);
   ASSERT_EQ(Glob::Status::LIMIT, s);
 }
 
@@ -765,7 +770,7 @@ struct AlwaysCancel : CancelToken {
 
 TEST_F(GlobTest, cancel) {
   const char *pattern = "bbb/*";
-  Glob glob(pattern, Glob::Option::DOTGLOB, GLOB_TEST_WORK_DIR);
+  Glob glob(Glob::Option::DOTGLOB);
   AlwaysCancel cancel;
   glob.setCancelToken(cancel);
   auto consumer = [&](std::string &&value) {
@@ -773,7 +778,7 @@ TEST_F(GlobTest, cancel) {
     return true;
   };
   glob.setConsumer(consumer);
-  auto s = glob.matchExactly();
+  auto s = glob.matchExactly(GLOB_TEST_WORK_DIR, pattern);
   ASSERT_EQ(Glob::Status::CANCELED, s);
 }
 

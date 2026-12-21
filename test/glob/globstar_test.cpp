@@ -17,7 +17,8 @@ static std::vector<std::string> doGlobStar(const char *pattern, Glob::Option ext
   CancelToken cancel;
   auto option = Glob::Option::GLOBSTAR;
   setFlag(option, extra);
-  Glob glob(pattern, option, nullptr);
+  auto wrapper = GlobPattern::create(pattern);
+  Glob glob(option);
   glob.setCancelToken(cancel);
   std::vector<std::string> ret;
   auto consumer = [&ret](std::string &&value) {
@@ -25,7 +26,7 @@ static std::vector<std::string> doGlobStar(const char *pattern, Glob::Option ext
     return true;
   };
   glob.setConsumer(consumer);
-  glob(nullptr);
+  glob(wrapper, nullptr);
   std::sort(ret.begin(), ret.end());
   return ret;
 }

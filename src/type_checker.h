@@ -271,7 +271,7 @@ class CodeCompletionContext;
 
 enum class TildeExpandStatus : unsigned char;
 
-class GlobPatternWrapper;
+class GlobPattern;
 class XORArgGroupSet;
 
 using SignatureHandler = OptionalFuncRef<void(const CallSignature &, unsigned int)>;
@@ -706,7 +706,7 @@ private:
   std::unique_ptr<Node> evalConstant(const Node &node);
 
   bool concatAsGlobPattern(Token token, SourceListNode::path_iterator begin,
-                           SourceListNode::path_iterator end, GlobPatternWrapper &pattern);
+                           SourceListNode::path_iterator end, GlobPattern &pattern);
 
   /**
    *

@@ -387,6 +387,7 @@ Glob::Status Glob::invoke(std::string &&baseDir, const char *iter, std::string *
   this->readdirCount = 0;
   this->callDepth = 0;
   this->errNum = 0;
+  this->end = iter + strlen(iter);
   std::pair<Status, bool> s;
   for (; !(s = this->match(baseDir, iter, false, err)).second; popDir(baseDir))
     ;
@@ -394,74 +395,6 @@ Glob::Status Glob::invoke(std::string &&baseDir, const char *iter, std::string *
     return s.first;
   }
   return this->getMatchCount() > 0 ? Status::MATCH : Status::NOMATCH;
-}
-
-std::string Glob::extractDirFromPattern(StringRef &pattern) {
-  std::string baseDir;
-
-  const char *iter = pattern.begin();
-  const char *const end = pattern.end();
-  const char *latestSep = end;
-
-  // extract until glob meta
-  for (; iter != end; ++iter) {
-    char ch = *iter;
-    switch (ch) {
-    case '*':
-    case '?':
-    case '[':
-      goto BREAK;
-    case '\\':
-      if (iter + 1 != end) {
-        if (*(iter + 1) == '/') {
-          continue;
-        }
-        ch = *++iter; // skip '\\'
-      }
-      break;
-    case '/':
-      latestSep = iter;
-      if (!baseDir.empty() && baseDir.back() == '/') {
-        continue; // skip redundant '/'
-      }
-      break;
-    default:
-      break;
-    }
-    baseDir += ch;
-  }
-
-BREAK:
-  if (latestSep == end) { // not found '/'
-    return "";
-  }
-
-  iter = latestSep + 1;
-  for (; !baseDir.empty() && baseDir.back() != '/'; baseDir.pop_back())
-    ;
-  assert(!baseDir.empty() && baseDir.back() == '/');
-  pattern = {iter, static_cast<size_t>(end - iter)};
-  return baseDir;
-}
-
-std::string Glob::resolveBaseDir(const char *&iter) const {
-  StringRef tmpPattern = this->pattern;
-  std::string baseDir = extractDirFromPattern(tmpPattern);
-  iter = tmpPattern.begin();
-
-  // concat specify base dir and resolved dir
-  if (!this->base.empty() && baseDir[0] != '/') {
-    std::string tmp = this->base;
-    if (tmp.back() != '/') {
-      tmp += '/';
-    }
-    tmp += baseDir;
-    baseDir = std::move(tmp);
-  }
-  if (baseDir.empty()) {
-    baseDir = ".";
-  }
-  return baseDir;
 }
 
 Result<const dirent *, std::pair<Glob::Status, bool>> Glob::tryToReadDir(DIR *dir) {
@@ -498,10 +431,11 @@ Result<const dirent *, std::pair<Glob::Status, bool>> Glob::tryToReadDir(DIR *di
   static_cast<void>(name)
 
 std::pair<Glob::Status, bool> Glob::match(const std::string &baseDir, const char *&iter,
-                                          bool allowEmptyPattern, std::string *err) {
+                                          const bool allowEmptyPattern, std::string *err) {
   GUARD_DEEP_RECURSION(guard);
 
-  if (hasFlag(this->option, Option::GLOBSTAR) && this->consumeDoubleStars(iter)) {
+  if (hasFlag(this->option, Option::GLOBSTAR) && !baseDir.empty() &&
+      this->consumeDoubleStars(iter)) {
     return {this->matchDoubleStar(baseDir, iter, err), true};
   }
 
@@ -525,7 +459,7 @@ std::pair<Glob::Status, bool> Glob::match(const std::string &baseDir, const char
       break; // reach end of stream
     }
 
-    GlobPatternScanner scanner(iter, this->end());
+    GlobPatternScanner scanner(iter, this->end);
     const auto ret = scanner.match(entry->d_name, this->option, allowEmptyPattern, err);
     switch (ret) {
     case GlobPatternScanner::Status::UNMATCHED:
@@ -646,7 +580,7 @@ Glob::Status Glob::matchDoubleStar(const std::string &baseDir, const size_t targ
   if (!pathBuf.empty() && pathBuf.back() != '/') {
     pathBuf += '/';
   }
-  if (!pathBuf.empty() && pathBuf.size() == targetOffset && (iter == this->end() || *iter == '/')) {
+  if (!pathBuf.empty() && pathBuf.size() == targetOffset && (iter == this->end || *iter == '/')) {
     if (!this->addResult(std::string(pathBuf))) { // add itself
       return Status::LIMIT;
     }
@@ -716,28 +650,93 @@ bool appendAndEscapeGlobMeta(const StringRef ref, const size_t maxSize, std::str
   return checkedAppend(StringRef(start, end - start), maxSize, out);
 }
 
-GlobPatternWrapper GlobPatternWrapper::create(std::string &&value) {
-  GlobPatternWrapper pattern;
-  StringRef tmp = value;
-  const StringRef ref = tmp;
-  pattern.baseDir = Glob::extractDirFromPattern(tmp);
-  if (tmp.begin() != ref.begin()) {
-    value.erase(0, tmp.begin() - ref.begin());
+std::string GlobPattern::extractDirFromPattern(StringRef &pattern) {
+  std::string baseDir;
+
+  const char *iter = pattern.begin();
+  const char *const end = pattern.end();
+  const char *latestSep = end;
+
+  // extract until glob meta
+  for (; iter != end; ++iter) {
+    char ch = *iter;
+    switch (ch) {
+    case '*':
+    case '?':
+    case '[':
+      goto BREAK;
+    case '\\':
+      if (iter + 1 != end) {
+        if (*(iter + 1) == '/') {
+          continue;
+        }
+        ch = *++iter; // skip '\\'
+      }
+      break;
+    case '/':
+      latestSep = iter;
+      if (!baseDir.empty() && baseDir.back() == '/') {
+        continue; // skip redundant '/'
+      }
+      break;
+    default:
+      break;
+    }
+    baseDir += ch;
+  }
+
+BREAK:
+  if (latestSep == end) { // not found '/'
+    return "";
+  }
+
+  iter = latestSep + 1;
+  for (; !baseDir.empty() && baseDir.back() != '/'; baseDir.pop_back())
+    ;
+  assert(!baseDir.empty() && baseDir.back() == '/');
+  pattern = {iter, static_cast<size_t>(end - iter)};
+  return baseDir;
+}
+
+static std::string resolveBaseDir(const char *base, const char *&iter, const char *end) {
+  StringRef tmpPattern(iter, end - iter);
+  std::string baseDir = GlobPattern::extractDirFromPattern(tmpPattern);
+  iter = tmpPattern.begin();
+
+  // concat specify base dir and resolved dir
+  if (base != nullptr && *base && (baseDir.empty() || baseDir[0] != '/')) {
+    std::string tmp = base;
+    if (tmp.back() != '/') {
+      tmp += '/';
+    }
+    tmp += baseDir;
+    baseDir = std::move(tmp);
+  }
+  return baseDir;
+}
+
+GlobPattern GlobPattern::create(std::string &&value, const char *base) {
+  GlobPattern pattern;
+  const StringRef ref(value);
+  auto iter = ref.begin();
+  pattern.baseDir = resolveBaseDir(base, iter, ref.end());
+  if (value.c_str() != iter) {
+    value.erase(0, iter - value.c_str());
   }
   pattern.pattern = std::move(value);
   return pattern;
 }
 
-void GlobPatternWrapper::join(size_t maxSize, std::string &out) const {
+void GlobPattern::join(const size_t maxSize, std::string &out) const {
   if (!this->baseDir.empty()) {
     assert(this->baseDir.back() == '/');
     if (out.size() < maxSize) {
-      size_t remain = maxSize - out.size();
+      const size_t remain = maxSize - out.size();
       out += StringRef(this->baseDir).substr(0, remain);
     }
   }
   if (out.size() < maxSize) {
-    size_t remain = maxSize - out.size();
+    const size_t remain = maxSize - out.size();
     out += StringRef(this->pattern).substr(0, remain);
   }
 }

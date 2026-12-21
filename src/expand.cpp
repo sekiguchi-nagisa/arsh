@@ -132,7 +132,7 @@ bool VM::applyTildeExpansion(ARState &state, StringRef path, bool assign) {
   return true;
 }
 
-static void raiseGlobbingErrorWithNull(ARState &state, const GlobPatternWrapper &wrapper) {
+static void raiseGlobbingErrorWithNull(ARState &state, const GlobPattern &wrapper) {
   auto pattern = wrapper.join();
   std::string value = "glob pattern has null characters `";
   appendAsPrintable(pattern, SYS_LIMIT_ERROR_MSG_MAX - 1, value);
@@ -140,7 +140,7 @@ static void raiseGlobbingErrorWithNull(ARState &state, const GlobPatternWrapper 
   raiseError(state, TYPE::GlobError, std::move(value));
 }
 
-static void raiseGlobbingError(ARState &state, const GlobPatternWrapper &pattern,
+static void raiseGlobbingError(ARState &state, const GlobPattern &pattern,
                                std::string &&message) {
   std::string value = std::move(message);
   value += " `";
@@ -221,7 +221,7 @@ RAISE:
   return {};
 }
 
-static Value joinAsPath(ARState &state, const GlobPatternWrapper &pattern) {
+static Value joinAsPath(ARState &state, const GlobPattern &pattern) {
   auto ret = Value::createStr();
   if (!pattern.getBaseDir().empty()) {
     assert(pattern.getBaseDir().back() == '/');
@@ -240,7 +240,7 @@ static Value joinAsPath(ARState &state, const GlobPatternWrapper &pattern) {
 
 static bool concatAsGlobPattern(ARState &state, const Value *const constPool,
                                 const Value *const begin, const Value *const end,
-                                GlobPatternWrapper &pattern) {
+                                GlobPattern &pattern) {
   std::string prefix;
   std::string out;
   bool tilde = false;
@@ -275,7 +275,7 @@ static bool concatAsGlobPattern(ARState &state, const Value *const constPool,
   }
 
   assert(!out.empty());
-  pattern = GlobPatternWrapper::create(std::move(out));
+  pattern = GlobPattern::create(std::move(out));
   if (tilde) {
     if (pattern.getBaseDir().empty()) {
       DefaultDirStackProvider provider(state); // for dummy
@@ -301,7 +301,7 @@ NOMEM:
 
 bool VM::addGlobbingPath(ARState &state, ArrayObject &argv, const Value *const begin,
                          const Value *const end) {
-  GlobPatternWrapper pattern;
+  GlobPattern pattern;
   if (!concatAsGlobPattern(state, cast<CompiledCode>(state.stack.code())->getConstPool(), begin,
                            end, pattern)) {
     return false;
@@ -338,7 +338,7 @@ bool VM::addGlobbingPath(ARState &state, ArrayObject &argv, const Value *const b
 
   const unsigned int oldSize = argv.size();
   RuntimeCancelToken cancel;
-  Glob glob(pattern, option);
+  Glob glob(option);
   glob.setCancelToken(cancel);
   auto consumer = [&argv, &state](std::string &&path) {
     return argv.append(state, Value::createStr(std::move(path)));
@@ -346,7 +346,7 @@ bool VM::addGlobbingPath(ARState &state, ArrayObject &argv, const Value *const b
   glob.setConsumer(consumer);
 
   std::string err;
-  switch (const auto ret = glob(&err); ret) {
+  switch (const auto ret = glob(pattern, &err); ret) {
   case Glob::Status::MATCH:
   case Glob::Status::NOMATCH: {
     if (ret == Glob::Status::MATCH || state.has(RuntimeOption::NULLGLOB)) {

@@ -29,13 +29,22 @@
 
 namespace arsh {
 
-class GlobPatternWrapper {
+class GlobPattern {
 private:
   std::string baseDir; // must be unescaped string
   std::string pattern; // must be glob pattern
 
 public:
-  static GlobPatternWrapper create(std::string &&value);
+  static GlobPattern create(std::string &&value, const char *base = nullptr);
+
+  /**
+   * helper function for directory extraction
+   * @param pattern
+   * after extraction, maintains remain pattern
+   * @return
+   * if no dir, return empty
+   */
+  static std::string extractDirFromPattern(StringRef &pattern);
 
   const auto &getBaseDir() const { return this->baseDir; }
 
@@ -82,8 +91,8 @@ public:
   };
 
 private:
-  const std::string base; // base dir of glob
-  const StringRef pattern;
+  const char *end{nullptr};
+
   const Option option;
 
   unsigned int readdirCount{0}; // for GLOB_LIMIT option
@@ -107,11 +116,7 @@ private:
   static constexpr unsigned int DEPTH_LIMIT = 2048;
 
 public:
-  Glob(StringRef pattern, Option option, const char *baseDir = nullptr)
-      : base(baseDir ? baseDir : ""), pattern(pattern), option(option) {}
-
-  Glob(const GlobPatternWrapper &wrapper, Option option)
-      : Glob(wrapper.getPattern(), option, wrapper.getBaseDir().c_str()) {}
+  explicit Glob(Option option) : option(option) {}
 
   void setCancelToken(const CancelToken &token) { this->cancel = makeObserver(token); }
 
@@ -121,40 +126,31 @@ public:
 
   void setConsumer(const OptionalFuncRef<bool(std::string &&)> func) { this->consumer = func; }
 
-  Status operator()(std::string *err) {
-    auto iter = this->pattern.begin();
-    std::string baseDir = this->resolveBaseDir(iter);
-    return this->invoke(std::move(baseDir), iter, err);
+  Status operator()(const GlobPattern &pattern, std::string *err) {
+    std::string baseDir = pattern.getBaseDir();
+    if (baseDir.empty()) {
+      baseDir = ".";
+    }
+    return this->invoke(std::move(baseDir), pattern.getPattern().c_str(), err);
   }
 
   /**
    * \brief for debugging. (directly use specified base dir)
    * \return
    */
-  Status matchExactly() {
-    return this->invoke(std::string(this->base), this->pattern.begin(), nullptr);
+  Status matchExactly(const char *baseDir, const char *pattern) {
+    return this->invoke(baseDir ? baseDir : "", pattern, nullptr);
   }
-
-  /**
-   *
-   * @param pattern
-   * after extraction, maintains remain pattern
-   * @return
-   * if no dir, return empty
-   */
-  static std::string extractDirFromPattern(StringRef &pattern);
 
 private:
   Status invoke(std::string &&baseDir, const char *iter, std::string *err);
 
-  const char *end() const { return this->pattern.end(); }
-
   bool consumeDoubleStars(const char *&iter) const {
     unsigned int count = 0;
     auto old = iter;
-    while (iter != this->end() && *iter == '*' && iter + 1 != this->end() && *(iter + 1) == '*') {
+    while (iter != this->end && *iter == '*' && iter + 1 != this->end && *(iter + 1) == '*') {
       iter += 2;
-      if (iter == this->end()) { // **
+      if (iter == this->end) { // **
         old = iter;
         count++;
         break;
@@ -163,9 +159,9 @@ private:
         count++;
         do {
           iter++;
-        } while (iter != this->end() && *iter == '/');
+        } while (iter != this->end && *iter == '/');
         old = iter;
-        if (iter == this->end()) { // **///  -> remain '/'
+        if (iter == this->end) { // **///  -> remain '/'
           old--;
           break;
         }
@@ -174,13 +170,6 @@ private:
     iter = old;
     return count > 0;
   }
-
-  /**
-   * extract and resolve base dir
-   * @param iter
-   * @return
-   */
-  std::string resolveBaseDir(const char *&iter) const;
 
   Result<const dirent *, std::pair<Status, bool>> tryToReadDir(DIR *dir);
 
