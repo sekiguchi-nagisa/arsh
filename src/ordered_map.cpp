@@ -29,13 +29,10 @@ namespace arsh {
 // ###########################
 
 bool OrderedMapKey::equals(const Value &other) const {
-  if (is<StringRef>(this->value)) {
-    assert(other.hasStrRef());
+  if (is<StringRef>(this->value) && other.hasStrRef()) {
     return get<StringRef>(this->value) == other.asStrRef();
   }
-  assert(is<std::reference_wrapper<const Value>>(this->value));
-  auto &v = get<std::reference_wrapper<const Value>>(this->value).get();
-  return Equality()(v, other); // never overflow
+  return is<Value>(this->value) && Equality()(get<Value>(this->value), other); // never overflow
 }
 
 // rapidhash equivalent to `wyhash64` see. https://github.com/wangyi-fudan/wyhash
@@ -48,7 +45,7 @@ static uint64_t rapidhash64(uint64_t A, uint64_t B) {
   return rapid_mix(A ^ 0x2d358dccaa6c78a5ull, B ^ 0x8bb84b93962eacc9ull);
 }
 
-uint64_t OrderedMapKey::hash(uint64_t seed) const {
+uint64_t OrderedMapKey::hash(const uint64_t seed) const {
   bool isStr = false;
   uint64_t u64 = 0;
   const void *ptr = nullptr;
@@ -60,9 +57,8 @@ uint64_t OrderedMapKey::hash(uint64_t seed) const {
     size = ref.size();
     isStr = true;
   } else {
-    assert(is<std::reference_wrapper<const Value>>(this->value));
-    auto &v = get<std::reference_wrapper<const Value>>(this->value).get();
-    switch (v.kind()) {
+    assert(is<Value>(this->value));
+    switch (auto &v = get<Value>(this->value); v.kind()) {
     case ValueKind::BOOL:
       u64 = v.asBool() ? 1 : 0;
       break;
@@ -104,7 +100,7 @@ uint64_t hashRange(const Value *begin, const Value *const end) {
 // ##     OrderedMapEntries     ##
 // ###############################
 
-unsigned int OrderedMapEntries::add(Value &&key, uint64_t hash, Value &&value) {
+unsigned int OrderedMapEntries::add(Value &&key, const uint64_t hash, Value &&value) {
   if (this->usedSize == this->capacity) {
     unsigned int newCap = this->capacity;
     newCap += (newCap >> 1u);
@@ -118,33 +114,30 @@ unsigned int OrderedMapEntries::add(Value &&key, uint64_t hash, Value &&value) {
     this->values = std::move(newValues);
     this->capacity = newCap;
   }
-  unsigned int index = this->usedSize;
+  const unsigned int index = this->usedSize;
   this->values[index].reset(std::move(key), hash, std::move(value));
   this->usedSize++;
   return index;
 }
 
-unsigned int OrderedMapEntries::compact() {
-  unsigned int lastDeletedIndex = this->usedSize;
+void OrderedMapEntries::compact() {
+  unsigned int firstDeletedIndex = this->usedSize;
 
   // find first deleted index
   for (unsigned int i = 0; i < this->usedSize; i++) {
     if (!this->values[i]) {
-      lastDeletedIndex = i;
+      firstDeletedIndex = i;
       break;
     }
   }
-  const unsigned int ret = lastDeletedIndex;
-
   // pack entry
-  for (unsigned int i = lastDeletedIndex + 1; i < this->usedSize; i++) {
+  for (unsigned int i = firstDeletedIndex + 1; i < this->usedSize; i++) {
     if (this->values[i]) {
-      std::swap(this->values[i], this->values[lastDeletedIndex]);
-      lastDeletedIndex++;
+      std::swap(this->values[i], this->values[firstDeletedIndex]);
+      firstDeletedIndex++;
     }
   }
-  this->usedSize = lastDeletedIndex;
-  return ret;
+  this->usedSize = firstDeletedIndex;
 }
 
 // ##############################
@@ -153,8 +146,8 @@ unsigned int OrderedMapEntries::compact() {
 
 std::pair<int, OrderedMapObject::InsertStatus> OrderedMapObject::insert(Value &&key,
                                                                         Value &&value) {
-  if (unlikely(!key)) {
-    return {-1, InsertStatus::INVALID_KEY};
+  if (unlikely(!key)) { // never insert empty key
+    return {-1, InsertStatus::EMPTY_KEY};
   }
   if (unlikely(!this->buckets)) {
     this->buckets = std::make_unique<Bucket[]>(this->bucketLen.capacity());
@@ -253,15 +246,14 @@ OrderedMapEntries::Entry OrderedMapObject::remove(const Value &key) {
 }
 
 void OrderedMapObject::clear() {
-  if (this->bucketLen.size() == 0) {
-    return;
-  }
-  unsigned int size = this->bucketLen.capacity();
-  for (unsigned int i = 0; i < size; i++) {
-    this->buckets[i] = Bucket();
-  }
-  this->bucketLen.setSize(0);
   this->entries.clear();
+  if (this->bucketLen.size()) { // clear all bucket
+    const unsigned int cap = this->bucketLen.capacity();
+    for (unsigned int i = 0; i < cap; i++) {
+      this->buckets[i] = Bucket();
+    }
+    this->bucketLen.setSize(0);
+  }
 }
 
 bool OrderedMapObject::probeBuckets(const OrderedMapKey &key, ProbeState &probe) const {
@@ -294,19 +286,17 @@ bool OrderedMapObject::probeBuckets(const OrderedMapKey &key, ProbeState &probe)
 }
 
 void OrderedMapObject::rehash(bool grow) {
-  if (grow) {
-    this->bucketLen.incExp();
-    unsigned int newCap = this->bucketLen.capacity();
-    this->buckets = std::make_unique<Bucket[]>(newCap);
-  } else {
-    unsigned int cap = this->bucketLen.capacity();
+  if (grow && this->bucketLen.incExp()) {
+    this->buckets = std::make_unique<Bucket[]>(this->bucketLen.capacity());
+  } else { // clear existing buckets
+    const unsigned int cap = this->bucketLen.capacity();
     for (unsigned int i = 0; i < cap; i++) {
       this->buckets[i] = Bucket();
     }
   }
 
   // rehash
-  unsigned int size = this->entries.getUsedSize();
+  const unsigned int size = this->entries.getUsedSize();
   for (unsigned int i = 0; i < size; i++) {
     if (auto &e = this->entries[i]) {
       const auto keyHash = e.getKeyHash();
@@ -336,7 +326,7 @@ bool OrderedMapObject::checkIteratorInvalidation(ARState &state, bool isReplyVar
 Value OrderedMapObject::put(ARState &st, Value &&key, Value &&value) {
   switch (auto [index, s] = this->insert(std::move(key), Value(value)); s) {
   case InsertStatus::OK:
-  case InsertStatus::INVALID_KEY:
+  case InsertStatus::EMPTY_KEY:
     return Value::createInvalid();
   case InsertStatus::INSERTED:
     std::swap((*this)[index].refValue(), value);

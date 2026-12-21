@@ -23,12 +23,12 @@ namespace arsh {
 
 class OrderedMapKey {
 private:
-  Union<std::reference_wrapper<const Value>, StringRef> value;
+  Union<Value, StringRef> value;
 
 public:
   explicit OrderedMapKey(StringRef key) : value(key) {}
 
-  explicit OrderedMapKey(const Value &key) : value(std::cref(key)) {}
+  explicit OrderedMapKey(const Value &key) : value(key) {}
 
   bool equals(const Value &other) const;
 
@@ -110,12 +110,7 @@ public:
     }
   }
 
-  /**
-   *
-   * @return
-   * return last deleted index (before compaction)
-   */
-  unsigned int compact();
+  void compact();
 };
 
 // actual hash map implementation (based on robin-hood hashmap)
@@ -133,7 +128,9 @@ private:
     unsigned int value{0};
 
   public:
-    static constexpr unsigned int MASK_27bit = 0x7FFFFFF; // 2^27 - 1
+    static constexpr unsigned int CAP_EXP_BITS = 5u;
+
+    static constexpr unsigned int SIZE_MASK = (1u << (32u - CAP_EXP_BITS)) - 1;
 
     explicit BucketLen(unsigned int initCapExp) { this->setCapExp(initCapExp); }
 
@@ -141,16 +138,20 @@ private:
 
     unsigned int capacity() const { return 1u << this->capExp(); }
 
-    unsigned int size() const { return this->value & MASK_27bit; }
+    unsigned int size() const { return this->value & SIZE_MASK; }
 
-    void incExp() {
-      unsigned int exp = this->capExp() + 1;
-      this->setCapExp(exp);
+    bool incExp() {
+      constexpr unsigned int MAX_CAP_EXP = (1u << CAP_EXP_BITS) - 1;
+      if (const unsigned int exp = this->capExp() + 1; exp <= MAX_CAP_EXP) {
+        this->setCapExp(exp);
+        return true;
+      }
+      return false;
     }
 
     void setSize(unsigned int size) {
-      unsigned int newValue = this->value & ~MASK_27bit;
-      newValue |= MASK_27bit & size;
+      unsigned int newValue = this->value & ~SIZE_MASK;
+      newValue |= SIZE_MASK & size;
       this->value = newValue;
     }
 
@@ -170,7 +171,7 @@ private:
 
   private:
     void setCapExp(unsigned int v) {
-      unsigned int newValue = this->value & MASK_27bit;
+      unsigned int newValue = this->value & SIZE_MASK;
       newValue |= v << 27u;
       this->value = newValue;
     }
@@ -190,7 +191,7 @@ private:
   OrderedMapEntries entries;
 
 public:
-  static constexpr uint64_t MAX_SIZE = BucketLen::MASK_27bit; // up to 2^27 - 1
+  static constexpr uint64_t MAX_SIZE = BucketLen::SIZE_MASK; // up to 2^27 - 1
 
   static constexpr double MAX_LOAD_FACTOR = 0.9;
 
@@ -211,10 +212,10 @@ public:
   const auto &getEntries() const { return this->entries; }
 
   enum class InsertStatus : unsigned char {
-    OK,          // successfully inserted
-    INSERTED,    // already inserted
-    INVALID_KEY, // invalid (empty) key
-    LIMIT,       // reach map size limit
+    OK,        // successfully inserted
+    INSERTED,  // already inserted
+    EMPTY_KEY, // empty key (never insert empty key)
+    LIMIT,     // reach map size limit
   };
 
   /**

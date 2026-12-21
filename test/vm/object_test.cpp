@@ -241,7 +241,7 @@ TEST(MapTest, base) {
   ASSERT_EQ(1, obj->size());
   ASSERT_EQ(1, obj->getEntries().getUsedSize());
   ASSERT_EQ(-1, pair.first);
-  ASSERT_EQ(OrderedMapObject::InsertStatus::INVALID_KEY, pair.second);
+  ASSERT_EQ(OrderedMapObject::InsertStatus::EMPTY_KEY, pair.second);
 
   // insert already defined key
   pair = obj->insert(Value::createStr("ABC"), Value::createInt(1232));
