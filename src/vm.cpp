@@ -2437,26 +2437,27 @@ bool VM::mainLoop(ARState &state) {
       }
     }
 
-  SIGNAL: {
-    assert(ARState::hasSignals());
-    if (ARState::hasSignal(SIGCHLD)) {
-      state.jobTable.waitForAny();
-    }
-    if (state.canHandleSignal && ARState::hasSignals()) {
-      SignalGuard guard;
-      int sigNum = ARState::popPendingSignal();
-      if (sigNum == SIGWINCH) {
-        syncWinSize(state, nullptr);
+  SIGNAL:
+    {
+      assert(ARState::hasSignals());
+      if (ARState::hasSignal(SIGCHLD)) {
+        state.jobTable.waitForAny();
       }
-      if (auto handler = state.sigVector.lookup(sigNum); handler != nullptr) {
-        if (!kickSignalHandler(state, sigNum, handler)) {
-          vmerror;
+      if (state.canHandleSignal && ARState::hasSignals()) {
+        SignalGuard guard;
+        int sigNum = ARState::popPendingSignal();
+        if (sigNum == SIGWINCH) {
+          syncWinSize(state, nullptr);
         }
-        state.canHandleSignal = false; // disable signal handling in signal trampoline
+        if (auto handler = state.sigVector.lookup(sigNum); handler != nullptr) {
+          if (!kickSignalHandler(state, sigNum, handler)) {
+            vmerror;
+          }
+          state.canHandleSignal = false; // disable signal handling in signal trampoline
+        }
       }
+      vmnext;
     }
-    vmnext;
-  }
 
   EXCEPT:
     assert(state.hasError());
