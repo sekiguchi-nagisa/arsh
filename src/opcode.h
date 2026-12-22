@@ -86,7 +86,7 @@ namespace arsh {
   OP(ITER_HAS_NEXT, 2, 0)                                                                          \
   OP(MAP_ITER_NEXT, 2, 1)                                                                          \
   OP(NEW, 3, 1)                                                                                    \
-  OP(INIT_FIELDS, 2, 0)                                                                            \
+  OP(NEW_RECORD, 1, 0)                                                                             \
   OP(CALL_FUNC, 1, 0)                                                                              \
   OP(CALL_METHOD, 3, 0)                                                                            \
   OP(CALL_BUILTIN, 2, 0)                                                                           \

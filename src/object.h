@@ -249,8 +249,7 @@ enum class ValueKind : unsigned char {
   BRACE_RANGE_ATTR = (0x2 << 3u) | toUnderlying(ValueTag::UINT), // [uint16_t uint32_t]
   STACK_GUARD = (0x3 << 3u) | toUnderlying(ValueTag::UINT),      // [uint16_t uint32_t]
   DUMMY = (0x4 << 3u) | toUnderlying(ValueTag::UINT),            // [uint16_t, DSType(uint32_t)]
-  EXPAND_META =
-      (0x5 << 3u) |
+  EXPAND_META = (0x5 << 3u) |
       toUnderlying(ValueTag::UINT), // [uint16_t, uint32_t], for glob meta, '?', '*', '{', ',', '}'
   INVALID = (0x6 << 3u) | toUnderlying(ValueTag::UINT),
 
@@ -1054,6 +1053,15 @@ public:
   static BaseObject *create(const BaseRecordType &type) {
     return create(type, type.getFieldSize());
   }
+
+  /**
+   *
+   * @param pool
+   * @param type
+   * @param ptr if field size of type is 0, maybe null
+   * @return
+   */
+  static BaseObject *create(const TypePool &pool, const BaseRecordType &type, const Value *ptr);
 
   ~BaseObject();
 

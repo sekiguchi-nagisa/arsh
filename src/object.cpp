@@ -438,6 +438,18 @@ BaseObject::~BaseObject() {
   }
 }
 
+BaseObject *BaseObject::create(const TypePool &pool, const BaseRecordType &type, const Value *ptr) {
+  const auto size = type.getFieldSize(); // maybe 0
+  auto *obj = create(type, size);
+  for (unsigned int i = 0; i < size; i++) {
+    (*obj)[i] = ptr[i];
+  }
+  if (size > 0 && pool.get(TYPE::Value_).isSameOrBaseTypeOf(type)) {
+    obj->setHash(hashRange(ptr, ptr + size));
+  }
+  return obj;
+}
+
 // ##########################
 // ##     Error_Object     ##
 // ##########################

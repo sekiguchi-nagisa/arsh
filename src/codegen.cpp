@@ -16,11 +16,11 @@
 
 #include "codegen.h"
 
-#include <algorithm>
 #include "format_util.h"
 #include "misc/format.hpp"
 #include "redir.h"
 #include "type_pool.h"
+#include <algorithm>
 
 namespace arsh {
 
@@ -1464,8 +1464,8 @@ void ByteCodeGenerator::visitJumpNode(JumpNode &node) {
   case JumpNode::RETURN:
   case JumpNode::RETURN_INIT: {
     if (node.getOpKind() == JumpNode::RETURN_INIT) {
-      this->emitTypeIns(OpCode::NEW, node.getExprNode().getType());
-      this->emit2byteIns(OpCode::INIT_FIELDS, node.getFieldOffset(), node.getFieldSize());
+      this->emitTypeIns(OpCode::PUSH_TYPE, node.getExprNode().getType());
+      this->emit1byteIns(OpCode::NEW_RECORD, node.getFieldOffset());
     } else {
       this->visit(node.getExprNode());
     }
@@ -1950,7 +1950,7 @@ void ByteCodeDumper::dumpCode(const CompiledCode &c) {
         if (code == OpCode::FORK || code == OpCode::CALL_METHOD) {
           fprintf(this->fp, "  %d  %d", read8(c.getCode(), i + 1), read16(c.getCode(), i + 2));
         } else if (code == OpCode::RECLAIM_LOCAL || code == OpCode::ADD_EXPANDING ||
-                   code == OpCode::INIT_FIELDS || code == OpCode::PUSH_META) {
+                   code == OpCode::PUSH_META) {
           fprintf(this->fp, "  %d  %d", read8(c.getCode(), i + 1), read8(c.getCode(), i + 2));
         } else if (code == OpCode::CALL_BUILTIN) {
           const unsigned int paramSize = read8(c.getCode(), i + 1);

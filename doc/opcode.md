@@ -58,7 +58,7 @@
 | ITER_HAS_NEXT   | 2: offset1 offset2             | value -> value                               | check iterator has next element                              |
 | MAP_ITER_NEXT   | 2: offset1 offset2             | recv -> value key                            | get next map entry                                           |
 | NEW             | 3: byte1 ~ byte3               | -> value                                     | create an empty object of a specified type                   |
-| INIT_FIELDS     | 2: offset size                 | value -> value                               | init object fields                                           |
+| NEW_RECORD      | 1: offset                 | type -> value                                | new record from local variables                              |
 | CALL_FUNC       | 1: param                       | func param1 ~ paramN -> result               | apply function object                                        |
 | CALL_METHOD     | 3: param byte1 byte2           | recv param1 ~ paramN -> result               | call method                                                  |
 | CALL_BUILTIN    | 2: param index                 | param1 ~ paramN -> result                    | call builtin function                                        |

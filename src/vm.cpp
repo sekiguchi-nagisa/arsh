@@ -1890,21 +1890,16 @@ bool VM::mainLoop(ARState &state) {
         pushNewObject(state, type);
         vmnext;
       }
-      vmcase(INIT_FIELDS) {
+      vmcase(NEW_RECORD) {
         const unsigned int offset = consume8(state.stack.ip());
-        const unsigned int size = consume8(state.stack.ip());
-
-        auto &obj = typeAs<BaseObject>(state.stack.peek());
-        assert(obj.getFieldSize() == size);
-        for (unsigned int i = 0; i < size; i++) {
-          obj[i] = state.stack.getLocal(offset + i);
+        auto dummy = state.stack.pop();
+        auto &targetType = cast<RecordType>(state.typePool.get(dummy.getTypeID()));
+        const Value *ptr = nullptr;
+        if (targetType.getFieldSize()) {
+          ptr = &state.stack.getLocal(offset);
         }
-        if (size > 0 && state.typePool.get(TYPE::Value_)
-                            .isSameOrBaseTypeOf(state.typePool.get(obj.getTypeID()))) {
-          const Value *begin = &obj[0];
-          const Value *end = begin + size;
-          obj.setHash(hashRange(begin, end));
-        }
+        auto obj = Value::create<BaseObject>(state.typePool, targetType, ptr);
+        state.stack.push(std::move(obj));
         vmnext;
       }
       vmcase(CALL_FUNC) {
