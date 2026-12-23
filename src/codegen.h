@@ -545,11 +545,7 @@ private:
     }
   }
 
-  CompiledCode finalizeCodeBuilder(const std::string &name) {
-    auto code = this->curBuilder().build(name);
-    this->builders.pop_back();
-    return code;
-  }
+  CompiledCode finalizeCodeBuilder(const std::string &name, Token token, const char *srcName);
 
   /**
    *
@@ -563,6 +559,13 @@ private:
   ObjPtr<FuncObject> finalizeToplevelCodeBuilder(Token token, unsigned int maxVarIndex,
                                                  const ModType &modType);
 
+  /**
+   * only report first appeared error
+   * @param token
+   * @param kind
+   * @param fmt
+   * @param ...
+   */
   void reportErrorImpl(Token token, const char *kind, const char *fmt, ...)
       __attribute__((format(printf, 4, 5)));
 

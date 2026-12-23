@@ -1714,10 +1714,8 @@ void ByteCodeGenerator::visitFunctionNode(FunctionNode &node) {
   }
   this->visit(node.getBlockNode(), CmdCallCtx::STMT);
 
-  auto code = this->finalizeCodeBuilder(node.getFuncName());
-  if (!code) {
-    this->reportError<TooLargeFunc>(node, node.getFuncName().c_str());
-  }
+  auto code =
+      this->finalizeCodeBuilder(node.getFuncName(), node.getToken(), node.getFuncName().c_str());
   auto func = Value::create<FuncObject>(*node.getResolvedType(), std::move(code));
 
   this->emitLdcIns(func);
@@ -1748,10 +1746,8 @@ void ByteCodeGenerator::visitUserDefinedCmdNode(UserDefinedCmdNode &node) {
   }
   this->visit(node.getBlockNode(), CmdCallCtx::STMT);
 
-  auto code = this->finalizeCodeBuilder(node.getCmdName());
-  if (!code) {
-    this->reportError<TooLargeUdc>(node, node.getCmdName().c_str());
-  }
+  auto code =
+      this->finalizeCodeBuilder(node.getCmdName(), node.getToken(), node.getCmdName().c_str());
   auto func = Value::create<FuncObject>(this->typePool.get(TYPE::Command), std::move(code));
 
   this->emitLdcIns(func);
@@ -1790,8 +1786,11 @@ void ByteCodeGenerator::visitErrorNode(ErrorNode &) {} // do nothing
 void ByteCodeGenerator::visitEmptyNode(EmptyNode &) {} // do nothing
 
 void ByteCodeGenerator::reportErrorImpl(Token token, const char *kind, const char *fmt, ...) {
-  va_list arg;
+  if (this->error) {
+    return; // already happened
+  }
 
+  va_list arg;
   va_start(arg, fmt);
   char *str = nullptr;
   if (vasprintf(&str, fmt, arg) == -1) {
@@ -1821,6 +1820,32 @@ bool ByteCodeGenerator::generate(std::unique_ptr<Node> &&node) {
   return !this->hasError();
 }
 
+CompiledCode ByteCodeGenerator::finalizeCodeBuilder(const std::string &name, Token token,
+                                                    const char *srcName) {
+  const auto kind = this->curBuilder().kind;
+  auto code = this->curBuilder().build(name);
+  this->builders.pop_back();
+  if (this->hasError()) {
+    return {}; // generated from visitor (ex. regex)
+  }
+  if (!code) {
+    switch (kind) {
+    case CodeKind::TOPLEVEL:
+      this->reportError<TooLargeToplevel>(token, srcName);
+      break;
+    case CodeKind::FUNCTION:
+      this->reportError<TooLargeFunc>(token, srcName);
+      break;
+    case CodeKind::USER_DEFINED_CMD:
+      this->reportError<TooLargeUdc>(token, srcName);
+      break;
+    case CodeKind::NATIVE:
+      break; // unreachable
+    }
+  }
+  return code;
+}
+
 ObjPtr<FuncObject> ByteCodeGenerator::finalizeToplevelCodeBuilder(Token token,
                                                                   unsigned int maxVarIndex,
                                                                   const ModType &modType) {
@@ -1840,13 +1865,11 @@ ObjPtr<FuncObject> ByteCodeGenerator::finalizeToplevelCodeBuilder(Token token,
   }
 
   const auto lex = this->curBuilder().lexer;
-  auto code = this->finalizeCodeBuilder(modType.toName());
+  auto code = this->finalizeCodeBuilder(modType.toName(), token, lex->getSourceName().c_str());
   ObjPtr<FuncObject> func;
   if (code) {
     auto v = Value::create<FuncObject>(modType, std::move(code));
     func = ObjPtr<FuncObject>(&typeAs<FuncObject>(v));
-  } else {
-    this->reportError<TooLargeToplevel>(token, lex->getSourceName().c_str());
   }
   return func;
 }
