@@ -2,6 +2,8 @@
 #ifndef ARSH_TEST_ANALYZER_OPEN_TEST_HPP
 #define ARSH_TEST_ANALYZER_OPEN_TEST_HPP
 
+#include <regex>
+
 #include "../test_common.h"
 
 #ifndef ANALYZER_TEST_DIR
@@ -15,15 +17,25 @@
 using namespace arsh;
 
 struct OpenTest : public ::testing::TestWithParam<std::string> {
-  static void doTest() {
-    const char *largeFiles[] = {
-        "/codegen_fail1.ds", "/codegen_fail2.ds", "/codegen_fail3.ds",
-        "/codegen_fail4.ds", "/source_brace4.ds",
+  std::vector<std::regex> largeFilePatterns;
+
+  OpenTest() {
+    this->largeFilePatterns = {
+        std::regex("/codegen_fail[0-9]+\\.(ds|arsh)$", std::regex_constants::ECMAScript),
+        std::regex("/source_brace4\\.ds$", std::regex_constants::ECMAScript),
     };
+  }
+
+  static bool test(const std::regex &re, const std::string &path) {
+    std::smatch match;
+    return std::regex_search(path, match, re);
+  }
+
+  void doTest() {
     unsigned int waitTime = 10;
-    for (auto &e : largeFiles) {
-      StringRef param = GetParam();
-      if (param.endsWith(e)) {
+    for (auto &e : this->largeFilePatterns) {
+      auto &param = GetParam();
+      if (test(e, param)) {
 #ifdef __SANITIZE_THREAD__
         waitTime = 6000;
 #else
