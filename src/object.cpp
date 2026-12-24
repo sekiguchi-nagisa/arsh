@@ -433,17 +433,16 @@ Value StringIterObject::next() {
 // ########################
 
 BaseObject::~BaseObject() {
-  for (unsigned int i = 0; i < this->fieldSize; i++) {
-    (*this)[this->fieldSize - 1 - i].~Value(); // destruct object reverse order
+  const unsigned int size = this->getFieldSize();
+  for (unsigned int i = 0; i < size; i++) {
+    (*this)[size - 1 - i].~Value(); // destruct object reverse order
   }
 }
 
 BaseObject *BaseObject::create(const TypePool &pool, const BaseRecordType &type, const Value *ptr) {
   const auto size = type.getFieldSize(); // maybe 0
-  auto *obj = create(type, size);
-  for (unsigned int i = 0; i < size; i++) {
-    (*obj)[i] = ptr[i];
-  }
+  void *raw = operator new(sizeof(BaseObject) + sizeof(RawValue) * size);
+  auto *obj = new (raw) BaseObject(type, size, ptr);
   if (size > 0 && pool.get(TYPE::Value_).isSameOrBaseTypeOf(type)) {
     obj->setHash(hashRange(ptr, ptr + size));
   }

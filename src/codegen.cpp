@@ -572,13 +572,14 @@ void ByteCodeGenerator::visitMapNode(MapNode &node) {
 }
 
 void ByteCodeGenerator::visitTupleNode(TupleNode &node) {
-  this->emitTypeIns(OpCode::NEW, node.getType());
+  this->emitTypeIns(OpCode::PUSH_TYPE, node.getType());
   const unsigned int size = node.getNodes().size();
   for (unsigned int i = 0; i < size; i++) {
-    this->emit0byteIns(OpCode::DUP);
     this->visit(*node.getNodes()[i]);
-    this->emit2byteIns(OpCode::STORE_FIELD, i);
   }
+  assert(size <= SYS_LIMIT_TUPLE_NUM);
+  assert(SYS_LIMIT_TUPLE_NUM <= UINT8_MAX);
+  this->emitValIns(OpCode::NEW_TUPLE, static_cast<unsigned char>(size), 0);
 }
 
 void ByteCodeGenerator::visitVarNode(VarNode &node) {

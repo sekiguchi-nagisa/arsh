@@ -341,11 +341,13 @@ Value OrderedMapObject::put(ARState &st, Value &&key, Value &&value) {
 Value OrderedMapIterObject::next(TypePool &pool) {
   auto &entry = this->nextEntry();
   auto &mapType = cast<MapType>(pool.get(this->getTypeID()));
-  auto *type = pool.createTupleType({&mapType.getKeyType(), &mapType.getValueType()}).take();
-  auto value = Value::create<BaseObject>(cast<TupleType>(*type));
-  typeAs<BaseObject>(value)[0] = entry.getKey();
-  typeAs<BaseObject>(value)[1] = entry.getValue();
-  return value;
+  if (!this->entryTypeId) {
+    auto *type = pool.createTupleType({&mapType.getKeyType(), &mapType.getValueType()}).take();
+    assert(type);
+    this->entryTypeId = type->typeId();
+  }
+  Value values[] = {entry.getKey(), entry.getValue()};
+  return Value::create<BaseObject>(pool, cast<TupleType>(pool.get(this->entryTypeId)), values);
 }
 
 } // namespace arsh

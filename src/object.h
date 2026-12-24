@@ -1032,36 +1032,50 @@ public:
 
 class BaseObject : public ObjectWithRtti<ObjectKind::Base> {
 private:
-  unsigned int hash{0}; // for Value type
-  unsigned int fieldSize;
+  uint64_t meta; // | 56bit (hash for Value type) | 8bit (field size) |
   RawValue fields[];
 
-  BaseObject(const Type &type, unsigned int size) : ObjectWithRtti(type), fieldSize(size) {
-    for (unsigned int i = 0; i < this->fieldSize; i++) {
+  static constexpr unsigned int SIZE_BITS = 8;
+  static constexpr unsigned int SIZE_MASK = (1u << SIZE_BITS) - 1;
+
+  static_assert(SIZE_MASK == SYS_LIMIT_TUPLE_NUM);
+
+  BaseObject(const Type &type, const uint8_t size) : ObjectWithRtti(type), meta(size) {
+    for (unsigned int i = 0; i < size; i++) {
       new (&this->fields[i]) Value();
     }
   }
 
+  BaseObject(const Type &type, const uint8_t size, const Value *ptr)
+      : ObjectWithRtti(type), meta(size) {
+    for (unsigned int i = 0; i < size; i++) {
+      new (&this->fields[i]) Value(ptr[i]);
+    }
+  }
+
 public:
-  static BaseObject *create(const Type &type, unsigned int size) {
+  /**
+   * unsafe api. normally unused
+   * @param type maybe arbitrary type (not record type)
+   * @param size
+   * @return
+   */
+  static BaseObject *create(const Type &type, const uint8_t size) {
+    assert(size <= SIZE_MASK);
     void *ptr = operator new(sizeof(BaseObject) + sizeof(RawValue) * size);
     return new (ptr) BaseObject(type, size);
   }
 
-  void operator delete(void *ptr) { ::operator delete(ptr); }
-
-  static BaseObject *create(const BaseRecordType &type) {
-    return create(type, type.getFieldSize());
-  }
-
   /**
-   *
+   * common api for tuple/record construction
    * @param pool
    * @param type
    * @param ptr if field size of type is 0, maybe null
    * @return
    */
   static BaseObject *create(const TypePool &pool, const BaseRecordType &type, const Value *ptr);
+
+  void operator delete(void *ptr) { ::operator delete(ptr); }
 
   ~BaseObject();
 
@@ -1071,11 +1085,12 @@ public:
     return static_cast<const Value &>(this->fields[index]);
   }
 
-  unsigned int getFieldSize() const { return this->fieldSize; }
+  uint8_t getFieldSize() const { return this->meta & SIZE_MASK; }
 
-  unsigned int getHash() const { return this->hash; }
+  uint64_t getHash() const { return this->meta >> SIZE_BITS; }
 
-  void setHash(unsigned int h) { this->hash = h; }
+private:
+  void setHash(const uint64_t hash) { this->meta |= hash << SIZE_BITS; }
 };
 
 template <typename... Arg>

@@ -282,8 +282,8 @@ private:
    * rest operands size
    */
   void emitValIns(OpCode op, unsigned char paramSize, short restSize) {
-    assert(op == OpCode::CALL_FUNC || op == OpCode::CALL_METHOD || op == OpCode::CALL_BUILTIN ||
-           op == OpCode::ADD_EXPANDING || op == OpCode::NEW_CLOSURE);
+    assert(op == OpCode::NEW_TUPLE || op == OpCode::CALL_FUNC || op == OpCode::CALL_METHOD ||
+           op == OpCode::CALL_BUILTIN || op == OpCode::ADD_EXPANDING || op == OpCode::NEW_CLOSURE);
     this->curBuilder().append8(toUnderlying(op));
     this->curBuilder().append8(paramSize);
     int size = static_cast<int>(paramSize) + restSize;

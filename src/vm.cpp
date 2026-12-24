@@ -240,11 +240,6 @@ void VM::pushNewObject(ARState &state, const Type &type) {
   case TypeKind::Map:
     value = Value::create<OrderedMapObject>(type, state.getRng().next());
     break;
-  case TypeKind::Tuple:
-  case TypeKind::Record:
-  case TypeKind::CLIRecord:
-    value = Value::create<BaseObject>(cast<BaseRecordType>(type));
-    break;
   default:
     value = Value::createDummy(type);
     break;
@@ -1899,6 +1894,20 @@ bool VM::mainLoop(ARState &state) {
           ptr = &state.stack.getLocal(offset);
         }
         auto obj = Value::create<BaseObject>(state.typePool, targetType, ptr);
+        state.stack.push(std::move(obj));
+        vmnext;
+      }
+      vmcase(NEW_TUPLE) {
+        unsigned int paramSize = consume8(state.stack.ip());
+        auto &dummy = state.stack.peekByOffset(paramSize);
+        auto &targetType = cast<TupleType>(state.typePool.get(dummy.getTypeID()));
+        assert(targetType.getFieldSize() > 0);
+        assert(paramSize > 0);
+        const Value *ptr = &state.stack.peekByOffset(paramSize) + 1;
+        auto obj = Value::create<BaseObject>(state.typePool, targetType, ptr);
+        for (unsigned int i = 0; i <= paramSize; i++) {
+          state.stack.popNoReturn();
+        }
         state.stack.push(std::move(obj));
         vmnext;
       }

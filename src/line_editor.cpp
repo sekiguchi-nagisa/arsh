@@ -1381,14 +1381,13 @@ Value LineEditorObject::getkey(ARState &state) {
         {&state.typePool.get(TYPE::String), &state.typePool.get(TYPE::String)});
     assert(typeOrError && typeOrError.asOk()->isTupleType());
     auto &tupleType = cast<TupleType>(*typeOrError.asOk());
-    ret = Value::create<BaseObject>(tupleType);
-    auto &obj = typeAs<BaseObject>(ret);
-    obj[0] = Value::createStr(KeyEvent::toCaret(reader.get()));
     std::string event;
     if (reader.getEvent().hasValue()) {
       event = reader.getEvent().unwrap().toString();
     }
-    obj[1] = Value::createStr(std::move(event));
+    Value values[] = {Value::createStr(KeyEvent::toCaret(reader.get())),
+                      Value::createStr(std::move(event))};
+    ret = Value::create<BaseObject>(state.typePool, tupleType, values);
   } else {
     errNum = errno;
   }

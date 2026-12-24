@@ -528,12 +528,7 @@ public:
       types.push_back(&this->pool.get(e.getTypeID()));
     }
     if (auto ret = this->pool.createTupleType(std::move(types))) {
-      auto obj = createObject<BaseObject>(cast<TupleType>(*ret.asOk()));
-      const unsigned int size = obj->getFieldSize();
-      for (unsigned int i = 0; i < size; i++) {
-        (*obj)[i] = std::move(values[i]);
-      }
-      return obj;
+      return createObject<BaseObject>(this->pool, cast<TupleType>(*ret.asOk()), values.data());
     }
     return nullptr;
   }
@@ -685,12 +680,16 @@ TEST_F(ObjectUtilTest, tuple1) {
   ASSERT_TRUE(Equality()(obj1, obj2)); // total order
   ASSERT_FALSE(Equality(true)(obj1, obj2));
   ASSERT_TRUE(Ordering()(obj1, obj2) == 0);
+  ASSERT_TRUE(obj1->getHash() != 0);
+  ASSERT_EQ(obj1->getHash(), obj2->getHash());
 
   obj1 = this->tuple(Value::createInt(12), Value::createStr("aaa"), Value::createBool(true));
   obj2 = this->tuple(Value::createInt(12), Value::createStr("aaa"));
   ASSERT_FALSE(Equality()(obj1, obj2));
   ASSERT_TRUE(Ordering()(obj1, obj2) > 0);
   ASSERT_TRUE(Ordering()(obj2, obj1) < 0);
+  ASSERT_TRUE(obj1->getHash() != 0);
+  ASSERT_NE(obj1->getHash(), obj2->getHash());
 }
 
 TEST_F(ObjectUtilTest, tuple2) {

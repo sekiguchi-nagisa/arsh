@@ -42,6 +42,10 @@ public:
                                         const char *desc = "") {
     return ::createRecordType(this->typePool(), typeName, std::move(builder), ModId{1}, attr, desc);
   }
+
+  static ObjPtr<BaseObject> createEmptyObject(const CLIRecordType &recordType) {
+    return ::createObject<BaseObject>(recordType, recordType.getFieldSize());
+  }
 };
 
 TEST_F(ArgParserTest, base) {
@@ -91,7 +95,7 @@ TEST_F(ArgParserTest, base) {
   ASSERT_EQ("BBB", toStringAt(*args, 4));
   ASSERT_EQ("CCC", toStringAt(*args, 5));
 
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   ASSERT_EQ(4, out->getFieldSize());
   ASSERT_FALSE((*out)[0]);
   ASSERT_FALSE((*out)[1]);
@@ -144,7 +148,7 @@ TEST_F(ArgParserTest, opt) {
 
   //
   auto args = createArgs("-d", "AAA");
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   auto ret = parseCommandLine(*this->state, *args, *out);
@@ -157,7 +161,7 @@ TEST_F(ArgParserTest, opt) {
 
   //
   args = createArgs("-d/dev/log", "111", "AAA", "BBB", "CCC");
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   ret = parseCommandLine(*this->state, *args, *out);
@@ -210,7 +214,7 @@ TEST_F(ArgParserTest, stop) {
   auto &recordType = this->createRecordType("type1", std::move(builder));
 
   //
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   auto args = createArgs("-c", "invoke", "-d", "-h", "-2");
@@ -255,7 +259,7 @@ TEST_F(ArgParserTest, range) {
   auto &recordType = this->createRecordType("type1", std::move(builder));
 
   //
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   auto args = createArgs("--time=1000", "info");
@@ -267,7 +271,7 @@ TEST_F(ArgParserTest, range) {
   ASSERT_EQ("info", (*out)[2].asStrRef().toString());
 
   // validation error (num format)
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   args = createArgs("-t", "qq", "AAA");
@@ -286,7 +290,7 @@ Options:
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // validation error (int range)
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   args = createArgs("-t", "0", "--time=1001", "AAA");
@@ -307,7 +311,7 @@ Options:
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // validation error (choice)
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   args = createArgs("-t", "0", "--time=1000", "Info");
@@ -327,7 +331,7 @@ Options:
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // missing required options
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd2");
   args = createArgs("Info");
@@ -347,7 +351,7 @@ Options:
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // missing require arguments
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd1");
   args = createArgs("-t", "009");
@@ -380,7 +384,7 @@ TEST_F(ArgParserTest, help) {
       "type1", std::move(builder), CLIRecordType::Attr::VERBOSE, "this is a sample command line");
 
   //
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd11");
   auto args = createArgs("-h", "AAA");
@@ -399,7 +403,7 @@ Options:
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // help with invalid options
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd11");
   args = createArgs("-h", "--A");
@@ -430,7 +434,7 @@ TEST_F(ArgParserTest, shortUsage1) {
   auto &recordType = this->createRecordType("type1", std::move(builder), CLIRecordType::Attr{});
 
   // help (always show verbose usage without verbose attr)
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd11");
   auto args = createArgs("-h", "AAA");
@@ -446,7 +450,7 @@ Options:
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // invalid option
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd11");
   args = createArgs("-A");
@@ -460,7 +464,7 @@ See `cmd11 --help' for more information.)";
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // invalid option
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd11");
   args = createArgs("-ABC");
@@ -495,7 +499,7 @@ TEST_F(ArgParserTest, shortUsage2) {
   auto &recordType = this->createRecordType("type1", std::move(builder), CLIRecordType::Attr{});
 
   // missing option
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd11");
   auto args = createArgs("AAA");
@@ -509,7 +513,7 @@ See `cmd11 --help' for more information.)";
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // missing positional
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd12");
   args = createArgs("-t", "12");
@@ -523,7 +527,7 @@ See `cmd12 --help' for more information.)";
   ASSERT_EQ(err, error->getMessage().asStrRef().toString());
 
   // option arg format
-  out = createObject<BaseObject>(recordType);
+  out = createEmptyObject(recordType);
   fillWithInvalid(*out);
   (*out)[0] = Value::createStr("cmd22");
   args = createArgs("-t", "121111111");
@@ -578,7 +582,7 @@ TEST_F(ArgParserTest, multipleFlag) {
   ASSERT_EQ("BBB", toStringAt(*args, 4));
   ASSERT_EQ("CCC", toStringAt(*args, 5));
 
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   ASSERT_EQ(3, out->getFieldSize());
   ASSERT_FALSE((*out)[0]);
   ASSERT_FALSE((*out)[1]);
@@ -654,7 +658,7 @@ TEST_F(ArgParserTest, multipleOption) {
   ASSERT_EQ("BBB", toStringAt(*args, 4));
   ASSERT_EQ("--time=-999", toStringAt(*args, 5));
 
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   ASSERT_EQ(3, out->getFieldSize());
   ASSERT_FALSE((*out)[0]);
   ASSERT_FALSE((*out)[1]);
@@ -716,7 +720,7 @@ TEST_F(ArgParserTest, keyValueOption) {
   ASSERT_EQ("-W", toStringAt(*args, 4));
   ASSERT_EQ("-W==", toStringAt(*args, 5));
 
-  auto out = createObject<BaseObject>(recordType);
+  auto out = createEmptyObject(recordType);
   ASSERT_EQ(3, out->getFieldSize());
   ASSERT_FALSE((*out)[0]);
   ASSERT_FALSE((*out)[1]);

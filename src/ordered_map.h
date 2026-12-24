@@ -303,6 +303,7 @@ private:
 class OrderedMapIterObject : public ObjectWithRtti<ObjectKind::OrderedMapIter> {
 private:
   ObjPtr<OrderedMapObject> mapObj;
+  unsigned int entryTypeId{0}; // lazy init
   unsigned int index{0};
 
 public:
