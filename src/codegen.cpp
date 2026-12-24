@@ -116,16 +116,19 @@ void ByteCodeGenerator::emitIns(OpCode op) {
 #undef GEN_SIZE_TABLE
   };
   const int size = table[toUnderlying(op)];
-  this->curBuilder().stackDepthCount += static_cast<short>(size);
-  const auto count = this->curBuilder().stackDepthCount;
-  if (count > 0 && static_cast<unsigned short>(count) > this->curBuilder().maxStackDepth) {
+  if (const auto count = this->curBuilder().stackDepthCount;
+      sadd_overflow(count, size, this->curBuilder().stackDepthCount)) {
+    this->curBuilder().stackDepthCount = std::numeric_limits<decltype(count)>::max();
+  }
+  if (const auto count = this->curBuilder().stackDepthCount;
+      count > 0 && count > this->curBuilder().maxStackDepth) {
     this->curBuilder().maxStackDepth = count;
   }
 }
 
 void ByteCodeGenerator::emitMethodCallIns(const MethodHandle &handle) {
   /**
-   * in constructor call, dose not pass receiver
+   * in constructor call, does not pass receiver
    */
   const unsigned int actualParamSize = handle.getParamSize() + (handle.isConstructor() ? 0 : 1);
   if (handle.isNative()) {
@@ -138,7 +141,7 @@ void ByteCodeGenerator::emitMethodCallIns(const MethodHandle &handle) {
                               !handle.getReturnType().isVoidType());
     }
   } else {
-    this->emitValIns(OpCode::CALL_METHOD, actualParamSize, 0);
+    this->emitValIns(OpCode::CALL_METHOD, actualParamSize, -1);
     this->curBuilder().append16(handle.getIndex());
     if (handle.getReturnType().isVoidType()) {
       this->emit0byteIns(OpCode::POP);
@@ -1823,8 +1826,17 @@ bool ByteCodeGenerator::generate(std::unique_ptr<Node> &&node) {
 CompiledCode ByteCodeGenerator::finalizeCodeBuilder(const std::string &name, Token token,
                                                     const char *srcName) {
   const auto kind = this->curBuilder().kind;
+  const auto maxStackDepth = this->curBuilder().maxStackDepth;
   auto code = this->curBuilder().build(name);
   this->builders.pop_back();
+  if (maxStackDepth > CodeBuilder::MAX_STACK_DEPTH) {
+    /**
+     * deeply nested calls can exhaust the operand stack before the parser nesting guard triggers,
+     * so the limit must be checked after code generation
+     */
+    this->reportError<TooLargeOperands>(token, srcName);
+    return {};
+  }
   if (this->hasError()) {
     return {}; // generated from visitor (ex. regex)
   }

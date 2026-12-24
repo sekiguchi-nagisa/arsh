@@ -34,6 +34,7 @@
     - ``[]`` is now syntax error
     - correctly unescape ``a/b\/*`` (backslash before path separator)
     - error message of invalid char class name
+- fix operand stack depth calculation. now report code gen error
 
 ## [0.43.0] - 2026-09-30
 

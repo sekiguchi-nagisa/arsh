@@ -127,6 +127,10 @@ enum class CmdCallCtx : unsigned char {
 };
 
 struct CodeBuilder : public CodeEmitter<true> {
+  static_assert(SYS_LIMIT_FRAME_DEPTH * SYS_LIMIT_STACK_DEPTH <= UINT32_MAX);
+
+  static constexpr int MAX_STACK_DEPTH = SYS_LIMIT_STACK_DEPTH;
+
   LexerPtr lexer;
 
   const CodeKind kind;
@@ -135,8 +139,8 @@ struct CodeBuilder : public CodeEmitter<true> {
 
   ModId modId;
 
-  signed short stackDepthCount{0};
-  signed short maxStackDepth{0};
+  int stackDepthCount{0};
+  int maxStackDepth{0};
 
   ConstBuffer constBuffer;
   FlexBuffer<LineNumEntry> lineNumEntries;
@@ -282,9 +286,8 @@ private:
            op == OpCode::ADD_EXPANDING || op == OpCode::NEW_CLOSURE);
     this->curBuilder().append8(toUnderlying(op));
     this->curBuilder().append8(paramSize);
-
     int size = static_cast<int>(paramSize) + restSize;
-    this->curBuilder().stackDepthCount -= static_cast<short>(size);
+    this->curBuilder().stackDepthCount -= size;
   }
 
   void emitFuncCallIns(unsigned char paramSize, bool hasRet) {

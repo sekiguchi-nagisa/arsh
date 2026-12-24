@@ -80,6 +80,7 @@ DEFINE_CGError(TooLargeFunc, "too large function: `%s'");
 DEFINE_CGError(TooLargeUdc, "too large user-defined command: `%s'");
 DEFINE_CGError(TooLargeToplevel, "too large top-level script: `%s'");
 DEFINE_CGError(TooLargeRegex, "too large regex: `%s'");
+DEFINE_CGError(TooLargeOperands, "operand stack depth exceeded: `%s'");
 
 #undef DEFINE_CGError
 

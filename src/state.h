@@ -85,7 +85,7 @@ private:
   ControlFrame frame{};
   FlexBuffer<ControlFrame> frames;
 
-  static constexpr unsigned int MAX_FRAME_SIZE = 2048;
+  static constexpr unsigned int MAX_FRAME_SIZE = SYS_LIMIT_FRAME_DEPTH;
 
   unsigned int operandsSize{64};
 
