@@ -53,9 +53,12 @@ void CodePointSetBuilder::add(const CodePointSetBuilder &other) {
   this->dirty = true;
 }
 
-void CodePointSetBuilder::addRange(int first, int last, const bool caseFold) {
-  const int actualFirst = std::max(0, std::min(first, last));
-  const int actualLast = std::min(UnicodeUtil::CODE_POINT_MAX, std::max(first, last));
+void CodePointSetBuilder::addRange(const int first, const int last, const bool caseFold) {
+  const int actualFirst = std::min(first, last);
+  const int actualLast = std::max(first, last);
+  if (actualFirst < 0 || actualFirst > UnicodeUtil::CODE_POINT_MAX) {
+    return;
+  }
   if (caseFold) {
     for (int c = actualFirst; c <= actualLast; c++) {
       int code = doSimpleCaseFolding(c);
