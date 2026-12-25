@@ -1921,4 +1921,5 @@ static constexpr UNICODE_PROPERTY_RANGE word_break_property_table[] = {
     { 0xE0020, PROPERTY(Extend) },
     { 0xE0080, PROPERTY(Any) },
     { 0xE0100, PROPERTY(Extend) },
+    { 0xE01F0, PROPERTY(Any) },
 };

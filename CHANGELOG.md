@@ -36,6 +36,7 @@
     - error message of invalid char class name
 - fix operand stack depth calculation. now report code gen error
 - fix internal hash value calculation of tuple object
+- fix graphem/word break property lookup
 
 ## [0.43.0] - 2026-09-30
 

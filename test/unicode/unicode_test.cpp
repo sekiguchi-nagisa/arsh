@@ -395,6 +395,31 @@ TEST_F(UnicodeTest, graphemeBreakProperty) {
   ASSERT_EQ(GraphemeBoundary::BreakProperty::Control, p);
 }
 
+TEST_F(UnicodeTest, graphemeBreakPropertyTail) {
+  // last entries of grapheme_break_property_table
+  auto p = GraphemeBoundary::getBreakProperty(0xE0100);
+  ASSERT_EQ(GraphemeBoundary::BreakProperty::Extend, p);
+
+  p = GraphemeBoundary::getBreakProperty(0xE01EF);
+  ASSERT_EQ(GraphemeBoundary::BreakProperty::Extend, p);
+
+  p = GraphemeBoundary::getBreakProperty(0xE01F0);
+  ASSERT_EQ(GraphemeBoundary::BreakProperty::Control, p);
+
+  p = GraphemeBoundary::getBreakProperty(0xE0FFF);
+  ASSERT_EQ(GraphemeBoundary::BreakProperty::Control, p);
+
+  p = GraphemeBoundary::getBreakProperty(0xE1000);
+  ASSERT_EQ(GraphemeBoundary::BreakProperty::Any, p);
+
+  p = GraphemeBoundary::getBreakProperty(UnicodeUtil::CODE_POINT_MAX);
+  ASSERT_EQ(GraphemeBoundary::BreakProperty::Any, p);
+
+  // trailing Control must break a grapheme cluster
+  size_t count = iterateGrapheme("\xF3\xA0\x87\xB0\xCC\x80", [](const GraphemeCluster &) {});
+  ASSERT_EQ(2u, count);
+}
+
 TEST_F(UnicodeTest, wordBreakProperty) {
   int code = 0;
   toCodePoint("1", code);
@@ -414,6 +439,25 @@ TEST_F(UnicodeTest, wordBreakProperty) {
   // dummy property for broken code points (`Newline` is always word boundary)
   p = getWordBreakProperty(-1);
   ASSERT_EQ(WordBreakProperty::Newline, p);
+}
+
+TEST_F(UnicodeTest, wordBreakPropertyTail) {
+  // last entries of word_break_property_table
+  auto p = getWordBreakProperty(0xE0100);
+  ASSERT_EQ(WordBreakProperty::Extend, p);
+
+  p = getWordBreakProperty(0xE01EF);
+  ASSERT_EQ(WordBreakProperty::Extend, p);
+
+  p = getWordBreakProperty(0xE01F0);
+  ASSERT_EQ(WordBreakProperty::Any, p);
+
+  p = getWordBreakProperty(UnicodeUtil::CODE_POINT_MAX);
+  ASSERT_EQ(WordBreakProperty::Any, p);
+
+  // trailing Extend must not split a word
+  size_t count = iterateWord("A\xF3\xA0\x84\x80", [](StringRef) {});
+  ASSERT_EQ(1u, count);
 }
 
 static std::vector<int> getInput(const std::string &param) {

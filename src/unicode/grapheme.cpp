@@ -39,7 +39,7 @@ GraphemeBoundary::BreakProperty GraphemeBoundary::getBreakProperty(const int cod
   auto iter = std::upper_bound(std::begin(grapheme_break_property_table),
                                std::end(grapheme_break_property_table), codePoint,
                                CodePointWithMeta::Comp());
-  if (iter != std::end(grapheme_break_property_table)) {
+  if (iter != std::begin(grapheme_break_property_table)) {
     auto p = static_cast<BreakProperty>((iter - 1)->getMeta());
     if (p != BreakProperty::Any) {
       return p;

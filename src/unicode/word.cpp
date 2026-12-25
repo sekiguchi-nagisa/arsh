@@ -37,7 +37,7 @@ WordBreakProperty getWordBreakProperty(const int codePoint) {
   auto iter =
       std::upper_bound(std::begin(word_break_property_table), std::end(word_break_property_table),
                        codePoint, CodePointWithMeta::Comp());
-  if (iter != std::end(word_break_property_table)) {
+  if (iter != std::begin(word_break_property_table)) {
     auto p = static_cast<WordBreakProperty>((iter - 1)->getMeta());
     if (p != WordBreakProperty::Any) {
       return p;

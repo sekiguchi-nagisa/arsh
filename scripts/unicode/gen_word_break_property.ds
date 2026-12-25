@@ -142,5 +142,8 @@ $ranges = $minimize($ranges)
         }
         echo "    { ${r.begin_str}, PROPERTY(${r.property}) },"
     }
+    if $size > 0 && $ranges[$size-1].end < 0x10FFFF {  # fill trailing Any
+        printf "    { 0x%04X, PROPERTY(Any) },\n" ${$ranges[$size-1].end+1}
+    }
     echo -e "};"
 } with >> $out
