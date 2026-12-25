@@ -1,0 +1,98 @@
+#!/usr/bin/env arsh
+
+source $SCRIPT_DIR/guniset_helper.arsh
+
+shctl set errraise
+
+[<CLI(toplevel:$true)>]
+type _Param() {
+    [<Arg(required:$true, help: "specify output file")>]
+    var output = ""
+}
+
+function sample(op: String): [String] {
+    var r = "$(guniset sample --seed=42 --limit=10 $op)".replace("U+", "0x")
+    return $r.empty() ? new [String]() : $r.split($'\n')
+}
+
+var param = new _Param()
+$param.parse($@)
+
+let out = $param.output
+
+# header
+{
+    auto_gen_header
+} with > $out
+
+# grapheme break property
+{
+    echo "static constexpr GRAPHEME_BREAK_TEST_ENTRY grapheme_break_test_table[] = {"
+    var ss: [String]
+    for p in <(guniset enum 'gbp') {
+        let prop = "GraphemeBoundary::BreakProperty::${p}"
+        $ss.add("gbp:${p}")
+        var trueSet = $sample("gbp:${p}")
+        var falseSet = $sample("!(gbp:${p})")
+        for c in $trueSet {
+            echo "    {${c}, ${prop}, true},"
+        }
+        for c in $falseSet {
+            echo "    {${c}, ${prop}, false},"
+        }
+    }
+    # Extended_Pictographic
+    $ss.add("emoji:Extended_Pictographic")
+    for c in $sample("emoji:Extended_Pictographic") {
+        echo "    {${c}, GraphemeBoundary::BreakProperty::Extended_Pictographic, true},"
+    }
+    for c in $sample("!(emoji:Extended_Pictographic)") {
+        echo "    {${c}, GraphemeBoundary::BreakProperty::Extended_Pictographic, false},"
+    }
+    # InCB
+    $ss.add("dcp:InCB_Consonant")
+    for p in ['InCB_Linker', 'InCB_Extend', 'InCB_Consonant',] {
+        for c in $sample("dcp:${p}") {
+            echo "    {${c}, GraphemeBoundary::BreakProperty::${p}, true},"
+        }
+        for c in $sample("!(dcp:${p})") {
+            echo "    {${c}, GraphemeBoundary::BreakProperty::${p}, false},"
+        }
+    }
+    # Any
+    var any = "!(${$ss.join(" + ")})"
+    for c in $sample($any) {
+        echo "    {${c}, GraphemeBoundary::BreakProperty::Any, true},"
+    }
+    for c in $sample("!($any)") {
+        echo "    {${c}, GraphemeBoundary::BreakProperty::Any, false},"
+    }
+    echo "};"
+} with >> $out
+
+# word break property
+{
+    echo "static constexpr WORD_BREAK_TEST_ENTRY word_break_test_table[] = {"
+    var ss: [String]
+    for p in <(guniset enum 'wbp') {
+        $ss.add("wbp:${p}")
+        let prop = "WordBreakProperty::${p}"
+        var trueSet = $sample("wbp:${p}")
+        var falseSet = $sample("!(wbp:${p})")
+        for c in $trueSet {
+            echo "    {${c}, ${prop}, true},"
+        }
+        for c in $falseSet {
+            echo "    {${c}, ${prop}, false},"
+        }
+    }
+    # Any
+    var any = "!(${$ss.join(" + ")})"
+    for c in $sample($any) {
+        echo "    {${c}, WordBreakProperty::Any, true},"
+    }
+    for c in $sample("!($any)") {
+        echo "    {${c}, WordBreakProperty::Any, false},"
+    }
+    echo "};"
+} with >> $out

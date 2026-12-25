@@ -65,6 +65,9 @@ call $BIN_NAME $SCRIPT_DIR/unicode/gen_grapheme_break_test.ds $test/unicode/grap
 echo try to update $test/unicode/word_break_test.in
 call $BIN_NAME $SCRIPT_DIR/unicode/gen_word_break_test.ds $test/unicode/word_break_test.in
 
+echo try to update $test/unicode/break_property_test.in
+call $BIN_NAME $SCRIPT_DIR/unicode/gen_break_property_test.arsh $test/unicode/break_property_test.in
+
 echo try to update $test/unicode/ucp_property_test.in
 call $BIN_NAME $SCRIPT_DIR/unicode/gen_property_test.arsh --type=cpp $test/unicode/ucp_property_test.in
 

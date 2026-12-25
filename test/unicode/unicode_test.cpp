@@ -820,6 +820,59 @@ static std::vector<std::string> getGraphemeTargets() {
 INSTANTIATE_TEST_SUITE_P(GraphemeBreakTest, GraphemeBreakTest,
                          ::testing::ValuesIn(getGraphemeTargets()));
 
+struct GRAPHEME_BREAK_TEST_ENTRY {
+  int codePoint;
+  GraphemeBoundary::BreakProperty property;
+  bool found;
+
+  bool isInCBExtendOrLinker() const {
+    return this->property == GraphemeBoundary::BreakProperty::InCB_Extend ||
+           this->property == GraphemeBoundary::BreakProperty::InCB_Linker;
+  }
+};
+
+// for error message
+static std::ostream &operator<<(std::ostream &stream, const GRAPHEME_BREAK_TEST_ENTRY &e) {
+  char buf[32];
+  snprintf(buf, std::size(buf), "0x%04X", e.codePoint);
+  return stream << buf << (e.found ? " in " : " not in ")
+                << static_cast<unsigned int>(toUnderlying(e.property));
+}
+
+struct WORD_BREAK_TEST_ENTRY {
+  int codePoint;
+  WordBreakProperty property;
+  bool found;
+};
+
+static std::ostream &operator<<(std::ostream &stream, const WORD_BREAK_TEST_ENTRY &e) {
+  char buf[32];
+  snprintf(buf, std::size(buf), "0x%04X", e.codePoint);
+  return stream << buf << (e.found ? " in " : " not in ")
+                << static_cast<unsigned int>(toUnderlying(e.property));
+}
+
+#include "./break_property_test.in"
+
+struct GraphemeBreakLookupTest : public ::testing::TestWithParam<GRAPHEME_BREAK_TEST_ENTRY> {
+  static void doTest() {
+    auto &param = GetParam();
+    const auto property = param.isInCBExtendOrLinker()
+                              ? GraphemeBoundary::getInCBExtendOrLinker(param.codePoint)
+                              : GraphemeBoundary::getBreakProperty(param.codePoint);
+    if (param.found) {
+      ASSERT_EQ(param.property, property);
+    } else {
+      ASSERT_NE(param.property, property);
+    }
+  }
+};
+
+TEST_P(GraphemeBreakLookupTest, base) { ASSERT_NO_FATAL_FAILURE(doTest()); }
+
+INSTANTIATE_TEST_SUITE_P(GraphemeBreakLookupTest, GraphemeBreakLookupTest,
+                         ::testing::ValuesIn(grapheme_break_test_table));
+
 struct WordBreakTest : public ::testing::TestWithParam<std::string> {
   static void doTest() {
     auto input = getInput(GetParam());
@@ -969,6 +1022,23 @@ static std::vector<std::string> getWordTargets() {
 }
 
 INSTANTIATE_TEST_SUITE_P(WordBreakTest, WordBreakTest, ::testing::ValuesIn(getWordTargets()));
+
+struct WordBreakLookupTest : public ::testing::TestWithParam<WORD_BREAK_TEST_ENTRY> {
+  static void doTest() {
+    auto &param = GetParam();
+    const auto property = getWordBreakProperty(param.codePoint);
+    if (param.found) {
+      ASSERT_EQ(param.property, property);
+    } else {
+      ASSERT_NE(param.property, property);
+    }
+  }
+};
+
+TEST_P(WordBreakLookupTest, base) { ASSERT_NO_FATAL_FAILURE(doTest()); }
+
+INSTANTIATE_TEST_SUITE_P(WordBreakLookupTest, WordBreakLookupTest,
+                         ::testing::ValuesIn(word_break_test_table));
 
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
