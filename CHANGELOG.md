@@ -42,6 +42,7 @@
     - not clear tokenize cache after token edit
     - fix undo count in completion
     - correctly check out of memory error after custom edit op
+    - fix io error handling of ``getkey`` method
 
 ## [0.43.0] - 2026-09-30
 

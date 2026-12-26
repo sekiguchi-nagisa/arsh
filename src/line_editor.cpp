@@ -1400,8 +1400,13 @@ Value LineEditorObject::getkey(ARState &state) {
   }
 
   // force consume remain bytes
-  for (char data[256]; readRetryWithTimeout(this->ttyFd, data, std::size(data), 10) != -2;)
-    ;
+  while (true) {
+    char data[256];
+    if (const ssize_t readSize = readRetryWithTimeout(this->ttyFd, data, std::size(data), 10);
+        readSize <= 0) { // EOF, timeout or error
+      break;
+    }
+  }
 
   this->disableRawMode();
   if (errNum) {
