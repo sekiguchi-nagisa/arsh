@@ -43,25 +43,25 @@ struct MoveOrDeleteTokenParam {
  * @return
  */
 Optional<bool> tryToMoveCursorOrDeleteToken(LineBuffer &buf, MoveOrDeleteTokenParam param,
-                                            std::string *capture, TokenizerResult *cache);
+                                            std::string *capture, const TokenizerResult *cache);
 
 inline Optional<bool> tryToMoveCursorToLeftByToken(LineBuffer &buf,
-                                                   TokenizerResult *cache = nullptr) {
+                                                   const TokenizerResult *cache = nullptr) {
   return tryToMoveCursorOrDeleteToken(buf, {.left = true, .move = true}, nullptr, cache);
 }
 
 inline Optional<bool> tryToMoveCursorToRightByToken(LineBuffer &buf,
-                                                    TokenizerResult *cache = nullptr) {
+                                                    const TokenizerResult *cache = nullptr) {
   return tryToMoveCursorOrDeleteToken(buf, {.left = false, .move = true}, nullptr, cache);
 }
 
 inline Optional<bool> tryToDeletePrevToken(LineBuffer &buf, std::string *capture,
-                                           TokenizerResult *cache = nullptr) {
+                                           const TokenizerResult *cache = nullptr) {
   return tryToMoveCursorOrDeleteToken(buf, {.left = true, .move = false}, capture, cache);
 }
 
 inline Optional<bool> tryToDeleteNextToken(LineBuffer &buf, std::string *capture,
-                                           TokenizerResult *cache = nullptr) {
+                                           const TokenizerResult *cache = nullptr) {
   return tryToMoveCursorOrDeleteToken(buf, {.left = false, .move = false}, capture, cache);
 }
 

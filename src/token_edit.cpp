@@ -58,24 +58,38 @@ static unsigned int lookupToken(const Tokenizer::TokenList &tokens, unsigned int
   return tokens.size();
 }
 
-static Tokenizer::TokenList tokenize(const LineBuffer &buf, TokenizerResult *cache) {
-  TokenizerResult ret;
-  if (!cache) {
+static Tokenizer::TokenList tokenize(const LineBuffer &buf, const TokenizerResult *cache) {
+  Tokenizer::TokenList tokens;
+  auto kind = TokenKind::EOS;
+  Token errorToken;
+  const char *errorKind = nullptr;
+  if (cache) {
+    if (cache->error) {
+      kind = cache->error->getTokenKind();
+      errorToken = cache->error->getErrorToken();
+      errorKind = cache->error->getErrorKind();
+    }
+    tokens = cache->tokens;
+  } else {
     Tokenizer tokenizer(buf.get());
-    ret = tokenizer.tokenize();
-    cache = &ret;
+    auto ret = tokenizer.tokenize();
+    if (ret.error) {
+      kind = ret.error->getTokenKind();
+      errorToken = ret.error->getErrorToken();
+      errorKind = ret.error->getErrorKind();
+    }
+    tokens = std::move(ret.tokens);
   }
 
-  if (cache->error) {
-    if (buf.getCursor() > cache->error->getErrorToken().endPos()) {
-      cache->tokens.clear();
-    } else if (StringRef(cache->error->getErrorKind()) == INVALID_TOKEN) {
-      cache->tokens.emplace_back(cache->error->getTokenKind(), cache->error->getErrorToken());
+  // adjust tokens
+  if (errorKind) {
+    if (buf.getCursor() > errorToken.endPos()) {
+      tokens.clear();
+    } else if (StringRef(errorKind) == INVALID_TOKEN) {
+      tokens.emplace_back(kind, errorToken);
     }
   }
-  Tokenizer::TokenList tmp;
-  std::swap(tmp, cache->tokens); // explicitly clear tokens
-  return tmp;
+  return tokens;
 }
 
 static const char *reverseSearchPathSep(const char *begin, const char *end) {
@@ -104,7 +118,7 @@ static const char *searchPathSep(const char *begin, const char *end) {
 
 static Optional<unsigned int> resolveEditAfterPos(const LineBuffer &buf,
                                                   const MoveOrDeleteTokenParam param,
-                                                  TokenizerResult *cache) {
+                                                  const TokenizerResult *cache) {
   auto tokens = tokenize(buf, cache);
   if (tokens.empty()) {
     return {};
@@ -210,7 +224,7 @@ static Optional<unsigned int> resolveEditAfterPos(const LineBuffer &buf,
 }
 
 Optional<bool> tryToMoveCursorOrDeleteToken(LineBuffer &buf, const MoveOrDeleteTokenParam param,
-                                            std::string *capture, TokenizerResult *cache) {
+                                            std::string *capture, const TokenizerResult *cache) {
   if (auto ret = resolveEditAfterPos(buf, param, cache); ret.hasValue()) {
     const unsigned int afterPos = ret.unwrap();
     if (param.move) {

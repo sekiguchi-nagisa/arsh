@@ -39,6 +39,7 @@
 - fix graphem/word break property lookup
 - fix internal line editor functions
     - fix terminal property checking of emoji zwj sequence
+    - not clear tokenize cache after token edit
 
 ## [0.43.0] - 2026-09-30
 
