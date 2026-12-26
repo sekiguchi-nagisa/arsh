@@ -231,13 +231,15 @@ static void checkProperty(CharWidthProperties &ps, const int ttyFd) {
   }
 
   for (auto &[p, str] : getCharWidthPropertyChecks()) {
-    char buf[32];
+    char buf[64];
     /**
      * hide cursor and clear line immediately (due to suppress cursor flicker)
      */
     const int s = snprintf(buf, std::size(buf), "\x1b[?25l<%s>\x1b[1K\x1b[6n\r", str);
+    assert(s > 0);
+    assert(static_cast<size_t>(s) < std::size(buf));
     tcflush(ttyFd, TCIFLUSH); // force clear inbound data
-    if (s < 0 || !writeAll(ttyFd, buf, s)) {
+    if (!writeAll(ttyFd, buf, s)) {
       break;
     }
     const int pos = getCursorPosition(ttyFd, false);

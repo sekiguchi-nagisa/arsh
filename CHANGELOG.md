@@ -37,6 +37,8 @@
 - fix operand stack depth calculation. now report code gen error
 - fix internal hash value calculation of tuple object
 - fix graphem/word break property lookup
+- fix internal line editor functions
+    - fix terminal property checking of emoji zwj sequence
 
 ## [0.43.0] - 2026-09-30
 
