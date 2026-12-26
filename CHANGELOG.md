@@ -19,6 +19,8 @@
 - improve token-aware line edit op within the following tokens
     - string literal ``'string'``, ``$'string'``
     - regex literal
+- improve internal io error reporting of ``LineEditor``
+    - now correctly report `tcsetattr` error during user-specified callback
 
 ### Fixed
 

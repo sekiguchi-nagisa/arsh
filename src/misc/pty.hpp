@@ -119,7 +119,7 @@ inline void xcfmakesane(termios &term) {
 }
 
 inline int tcsetattrWithRetry(const int fd, const int opt, const termios *term) {
-  int r = 0;
+  int r;
   do {
     errno = 0;
     r = tcsetattr(fd, opt, term);

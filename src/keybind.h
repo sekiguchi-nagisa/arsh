@@ -106,7 +106,7 @@ struct EditAction {
 
 enum class EditActionStatus : unsigned char {
   OK,
-  ERROR,    // interval error during edit action
+  ERROR,    // internal error during edit action
   CANCEL,   // cancel edit action
   CONTINUE, // continue completion candidates paging
   REVERT,   // revert previous edit op

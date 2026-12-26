@@ -177,9 +177,9 @@ private:
 
   bool hasFeature(LineEditorFeature f) const { return hasFlag(this->features, f); }
 
-  bool enableRawMode();
+  [[nodiscard]] bool enableRawMode();
 
-  void disableRawMode();
+  [[nodiscard]] bool disableRawMode();
 
   void refreshLine(ARState &state, RenderingContext &ctx, bool syncNewline = true,
                    ObserverPtr<ArrayPager> pager = nullptr);
@@ -199,11 +199,23 @@ private:
   EditActionStatus completeLine(ARState &state, RenderingContext &ctx, KeyCodeReader &reader,
                                 bool backward);
 
-  Value kickCallback(ARState &state, Value &&callback, CallArgs &&callArgs);
+  /**
+   * kick user-specified callback.
+   * before kick callback, restore tty setting
+   * preserve errno
+   * @param state
+   * @param callback
+   * @param callArgs
+   * @return
+   * if internal error (during restore tty setting), return errno
+   * otherwise, return callback result
+   */
+  [[nodiscard]] Result<Value, int> kickCallback(ARState &state, Value &&callback,
+                                                CallArgs &&callArgs);
 
-  ObjPtr<CandidatesObject> kickCompletionCallback(ARState &state, StringRef line);
+  Result<ObjPtr<CandidatesObject>, int> kickCompletionCallback(ARState &state, StringRef line);
 
-  bool kickAcceptorCallback(ARState &state, const LineBuffer &buf);
+  Result<bool, int> kickAcceptorCallback(ARState &state, const LineBuffer &buf);
 
   /**
    *
@@ -220,9 +232,10 @@ private:
   /**
    * @param state
    * @return
-   * if need refresh, return true. otherwise, return false
+   * if internal error, return errno
+   * if need refresh, return true. otherwise, return false (always has exception)
    */
-  bool handleSignals(ARState &state);
+  Result<bool, int> handleSignals(ARState &state);
 };
 
 } // namespace arsh
