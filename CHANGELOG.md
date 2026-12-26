@@ -16,6 +16,11 @@
 
 #### Builtin
 
+- **Breaking Change**: change termios setting in ``LineEditor``
+    - like other shells, inherit original termios setting due to reflect ``stty``
+    - disable ``IXOFF`` if disabled flow control
+    - disable ``OPOST`` (post-processing) due to manually emit ``\r\n``
+    - disable ``PARENB``/``CSTOPB``
 - improve token-aware line edit op within the following tokens
     - string literal ``'string'``, ``$'string'``
     - regex literal

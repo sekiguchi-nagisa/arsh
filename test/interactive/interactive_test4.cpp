@@ -164,7 +164,13 @@ TEST_F(InteractiveTest, lineEditorConfig1) {
   termios setting{};
   ASSERT_TRUE(tcgetattr(this->handle.pty(), &setting) != -1);
   ASSERT_FALSE(hasFlag(setting.c_iflag, static_cast<tcflag_t>(IXON)));
-  ASSERT_TRUE(hasFlag(setting.c_iflag, static_cast<tcflag_t>(IXOFF)));
+  ASSERT_FALSE(hasFlag(setting.c_iflag, static_cast<tcflag_t>(IXOFF)));
+  ASSERT_FALSE(hasFlag(setting.c_oflag, static_cast<tcflag_t>(OPOST)));
+
+  // inherited termios settings (e.g. stty changes) must be reflected in raw mode
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("stty ignpar"));
+  ASSERT_TRUE(tcgetattr(this->handle.pty(), &setting) != -1);
+  ASSERT_TRUE(hasFlag(setting.c_iflag, static_cast<tcflag_t>(IGNPAR)));
 
   // disable flow control
   ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.config('flow-control', true)"));
@@ -180,7 +186,7 @@ TEST_F(InteractiveTest, lineEditorConfig1) {
       this->sendLineAndExpect("assert !($LINE_EDIT.configs()['flow-control'] as Bool)"));
   ASSERT_TRUE(tcgetattr(this->handle.pty(), &setting) != -1);
   ASSERT_FALSE(hasFlag(setting.c_iflag, static_cast<tcflag_t>(IXON)));
-  ASSERT_TRUE(hasFlag(setting.c_iflag, static_cast<tcflag_t>(IXOFF)));
+  ASSERT_FALSE(hasFlag(setting.c_iflag, static_cast<tcflag_t>(IXOFF)));
 
   this->send(CTRL_D);
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));

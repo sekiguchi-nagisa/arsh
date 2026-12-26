@@ -334,23 +334,21 @@ bool LineEditorObject::enableRawMode() {
     return false;
   }
 
-  termios raw{};    // NOLINT
-  xcfmakesane(raw); /* modify the sane mode */
-  /* input modes: no break, no CR to NL, no parity check, no strip char
-   */
+  /* inherit original termios setting like other shells due to reflect stty */
+  termios raw = this->orgTermios;
+  /* input modes: no break, no CR to NL, no parity check, no strip char */
   raw.c_iflag &= ~(BRKINT | ICRNL | INPCK | ISTRIP | IXANY | IMAXBEL);
-  raw.c_iflag |= IUTF8 | IXOFF;
+  raw.c_iflag |= IUTF8;
   if (this->hasFeature(LineEditorFeature::FLOW_CONTROL)) {
-    raw.c_iflag |= IXON;
+    raw.c_iflag |= IXON | IXOFF;
   } else {
-    raw.c_iflag &= ~IXON;
+    raw.c_iflag &= ~(IXON | IXOFF);
   }
-  /* output modes - disable post processing */
-  //    raw.c_oflag &= ~(OPOST);
-  raw.c_oflag &= ~TAB3;
+  /* output modes - disable post-processing (manually insert \r\n) */
+  raw.c_oflag &= ~(OPOST | TAB3);
   /* control modes - set 8 bit chars */
-  raw.c_cflag |= (CS8);
-  raw.c_cflag &= ~HUPCL;
+  raw.c_cflag |= CS8;
+  raw.c_cflag &= ~(HUPCL | PARENB | CSTOPB);
   /* local modes - choing off, canonical off, no extended functions,
    * no signal chars (^Z,^C) */
   raw.c_lflag &= ~(ECHO | ICANON | IEXTEN | ISIG);
@@ -358,14 +356,6 @@ bool LineEditorObject::enableRawMode() {
    * We want read to return every single byte, without timeout. */
   raw.c_cc[VMIN] = 1;
   raw.c_cc[VTIME] = 0; /* 1 byte, no timer */
-
-  /* set speed */
-#ifndef EXTB
-#define EXTB B38400
-#endif
-
-  cfsetispeed(&raw, EXTB);
-  cfsetospeed(&raw, EXTB);
 
   /* put terminal in raw mode after flushing */
   if (tcsetattrWithRetry(this->ttyFd, TCSAFLUSH, &raw) < 0) {
