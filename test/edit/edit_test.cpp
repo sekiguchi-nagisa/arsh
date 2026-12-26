@@ -52,6 +52,10 @@ TEST(CustomActionTest, base) {
   ASSERT_EQ(0, actionMap.getEntries()[0].second.customActionIndex);
   ASSERT_EQ(1, actionMap.getEntries()[1].second.customActionIndex);
   ASSERT_EQ(3, actionMap.getEntries()[2].second.customActionIndex);
+  r = actionMap.find("DDD");
+  ASSERT_TRUE(r);
+  ASSERT_STREQ("DDD", r->first.get());
+  ASSERT_EQ(3, r->second.customActionIndex);
 
   actionMap.remove("WWWW");
   ASSERT_EQ(3, actionMap.size());

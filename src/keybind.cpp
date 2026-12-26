@@ -25,25 +25,24 @@ namespace arsh {
 // ##     CustomActionMap     ##
 // #############################
 
+struct EntryComp {
+  bool operator()(const CustomActionMap::Entry &e, unsigned int value) const {
+    return e.second.customActionIndex < value;
+  }
+};
+
 const std::pair<CStrPtr, EditAction> *CustomActionMap::find(StringRef ref) const {
-  if (auto iter = this->indexes.find(ref); iter != this->indexes.end()) {
-    return &this->entries[iter->second];
+  if (const auto iter = this->indexes.find(ref); iter != this->indexes.end()) {
+    return this->findByIndex(iter->second);
   }
   return nullptr;
 }
 
-static auto lookup(const std::vector<std::pair<CStrPtr, EditAction>> &entries,
-                   const std::pair<CStrPtr, EditAction> &key) {
-  return std::lower_bound(
-      entries.begin(), entries.end(), key,
-      [](const std::pair<CStrPtr, EditAction> &x, const std::pair<CStrPtr, EditAction> &y) {
-        return x.second.customActionIndex < y.second.customActionIndex;
-      });
-}
-
-const std::pair<CStrPtr, EditAction> *CustomActionMap::findByIndex(unsigned int index) const {
-  std::pair<CStrPtr, EditAction> dummy(nullptr, EditAction(CustomActionType::INSERT, index));
-  if (const auto iter = lookup(this->entries, dummy); iter != this->entries.end()) {
+const std::pair<CStrPtr, EditAction> *
+CustomActionMap::findByIndex(const unsigned int customActionIndex) const {
+  if (const auto iter = std::lower_bound(this->entries.begin(), this->entries.end(),
+                                         customActionIndex, EntryComp());
+      iter != this->entries.end() && iter->second.customActionIndex == customActionIndex) {
     return iter.base();
   }
   return nullptr;
@@ -69,15 +68,18 @@ static unsigned int findFreshIndex(const std::vector<std::pair<CStrPtr, EditActi
   return retIndex;
 }
 
-const std::pair<CStrPtr, EditAction> *CustomActionMap::add(StringRef name, CustomActionType type) {
+const std::pair<CStrPtr, EditAction> *CustomActionMap::add(CStrPtr &&name,
+                                                           const CustomActionType type) {
   const unsigned int actionIndex = findFreshIndex(this->entries);
-  auto entry = std::make_pair(CStrPtr(strdup(name.data())), EditAction(type, actionIndex));
+  auto entry = std::make_pair(std::move(name), EditAction(type, actionIndex));
   if (!this->indexes.emplace(entry.first.get(), actionIndex).second) {
     return nullptr; // already defined
   }
 
-  auto iter = lookup(this->entries, entry);
+  auto iter =
+      std::lower_bound(this->entries.begin(), this->entries.end(), actionIndex, EntryComp());
   if (iter == this->entries.end()) { // not found
+    assert(this->entries.size() == actionIndex);
     this->entries.push_back(std::move(entry));
     return &this->entries.back();
   }
@@ -87,15 +89,20 @@ const std::pair<CStrPtr, EditAction> *CustomActionMap::add(StringRef name, Custo
 }
 
 int CustomActionMap::remove(StringRef ref) {
-  const auto iter = this->indexes.find(ref);
-  if (iter == this->indexes.end()) {
+  // remove name to index entry
+  unsigned int removedIndex;
+  if (const auto iter = this->indexes.find(ref); iter != this->indexes.end()) {
+    removedIndex = iter->second;
+    this->indexes.erase(iter);
+  } else {
     return -1;
   }
-  const unsigned int removedIndex = iter->second;
-  this->indexes.erase(iter);
-  std::pair<CStrPtr, EditAction> dummy(nullptr, EditAction(CustomActionType::INSERT, removedIndex));
-  if (const auto i = lookup(this->entries, dummy); i != this->entries.end()) {
-    this->entries.erase(i);
+
+  // remove entry
+  if (const auto iter =
+          std::lower_bound(this->entries.begin(), this->entries.end(), removedIndex, EntryComp());
+      iter != this->entries.end() && iter->second.customActionIndex == removedIndex) {
+    this->entries.erase(iter);
   }
   return static_cast<int>(removedIndex);
 }
@@ -226,7 +233,7 @@ KeyBindings::AddStatus KeyBindings::addBinding(const KeyEvent event, const Strin
   return AddStatus::OK;
 }
 
-bool KeyBindings::addBinding(StringRef key, StringRef name, std::string *err) {
+bool KeyBindings::addBinding(StringRef key, const StringRef name, std::string *err) {
   const char *header = "";
   std::string dummy;
   char tail = '\'';
@@ -288,9 +295,9 @@ ERROR:
   return false;
 }
 
-Result<unsigned int, KeyBindings::DefineError> KeyBindings::defineCustomAction(StringRef name,
-                                                                               StringRef type) {
-  // check an action name format
+Result<unsigned int, KeyBindings::DefineError>
+KeyBindings::defineCustomAction(const StringRef name, const StringRef type) {
+  // check an action name format (null terminated)
   if (name.empty()) {
     return Err(DefineError::INVALID_NAME);
   }
@@ -321,7 +328,7 @@ Result<unsigned int, KeyBindings::DefineError> KeyBindings::defineCustomAction(S
     return Err(DefineError::LIMIT);
   }
 
-  auto *ret = this->customActions.add(name, customActionType);
+  auto *ret = this->customActions.add(CStrPtr(strdup(name.data())), customActionType);
   assert(ret);
   return Ok(ret->second.customActionIndex);
 }

@@ -113,9 +113,12 @@ enum class EditActionStatus : unsigned char {
 };
 
 class CustomActionMap {
+public:
+  using Entry = std::pair<CStrPtr, EditAction>;
+
 private:
-  StrRefMap<unsigned int> indexes;
-  std::vector<std::pair<CStrPtr, EditAction>> entries;
+  StrRefMap<unsigned int> indexes; // name to custom action index
+  std::vector<Entry> entries;      // maybe sparse vector
 
 public:
   const auto &getEntries() const { return this->entries; }
@@ -124,9 +127,13 @@ public:
 
   const std::pair<CStrPtr, EditAction> *find(StringRef ref) const;
 
-  const std::pair<CStrPtr, EditAction> *findByIndex(unsigned int index) const;
+  const std::pair<CStrPtr, EditAction> *findByIndex(unsigned int customActionIndex) const;
 
-  const std::pair<CStrPtr, EditAction> *add(StringRef name, CustomActionType type);
+  const std::pair<CStrPtr, EditAction> *add(const char *name, CustomActionType type) {
+    return this->add(CStrPtr(strdup(name)), type);
+  }
+
+  const std::pair<CStrPtr, EditAction> *add(CStrPtr &&name, CustomActionType type);
 
   /**
    * remove custom action

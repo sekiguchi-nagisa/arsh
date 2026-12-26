@@ -43,6 +43,7 @@
     - fix undo count in completion
     - correctly check out of memory error after custom edit op
     - fix io error handling of ``getkey`` method
+- fix custom action lookup from sparse entries
 
 ## [0.43.0] - 2026-09-30
 
