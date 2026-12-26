@@ -3,13 +3,31 @@
 #include <cstring>
 #include <utility>
 
+#include <misc/enum_util.hpp>
 #include <misc/num_util.hpp>
 #include <unicode/grapheme.h>
+#include <unicode/property.h>
 #include <unicode/word.h>
 
 #include "../test_common.h"
 
 using namespace arsh;
+
+namespace arsh {
+
+#define UNICODE_PROPERTY_RANGE CodePointWithMeta
+#define PROPERTY(E) toUnderlying(GraphemeBoundary::BreakProperty::E)
+#include <unicode/grapheme_break_property.in>
+#undef PROPERTY
+#undef UNICODE_PROPERTY_RANGE
+
+#define UNICODE_PROPERTY_RANGE CodePointWithMeta
+#define PROPERTY(E) toUnderlying(WordBreakProperty::E)
+#include <unicode/word_break_property.in>
+#undef PROPERTY
+#undef UNICODE_PROPERTY_RANGE
+
+} // namespace arsh
 
 class UnicodeTest : public ::testing::Test {
 public:
@@ -395,28 +413,83 @@ TEST_F(UnicodeTest, graphemeBreakProperty) {
   ASSERT_EQ(GraphemeBoundary::BreakProperty::Control, p);
 }
 
+static GraphemeBoundary::BreakProperty resolveGraphemeBreakProperty(const unsigned char meta,
+                                                                    const int codePoint) {
+  const auto property = static_cast<GraphemeBoundary::BreakProperty>(meta);
+  if (property != GraphemeBoundary::BreakProperty::Any) {
+    return property;
+  }
+  if (ucp::hasPrimeLoneProperty(codePoint, ucp::Lone::InCB_Consonant)) {
+    return GraphemeBoundary::BreakProperty::InCB_Consonant;
+  }
+  if (ucp::isExtendedPictographic(codePoint)) {
+    return GraphemeBoundary::BreakProperty::Extended_Pictographic;
+  }
+  return property;
+}
+
+static WordBreakProperty resolveWordBreakProperty(const unsigned char meta, const int codePoint) {
+  const auto property = static_cast<WordBreakProperty>(meta);
+  if (property != WordBreakProperty::Any) {
+    return property;
+  }
+  if (ucp::hasPrimeLoneProperty(codePoint, ucp::Lone::MidLetter)) {
+    return WordBreakProperty::MidLetter;
+  }
+  if (ucp::hasPrimeLoneProperty(codePoint, ucp::Lone::MidNumLet)) {
+    return WordBreakProperty::MidNumLet;
+  }
+  if (ucp::hasPrimeLoneProperty(codePoint, ucp::Lone::Single_Quote)) {
+    return WordBreakProperty::Single_Quote;
+  }
+  return property;
+}
+
 TEST_F(UnicodeTest, graphemeBreakPropertyTail) {
-  // last entries of grapheme_break_property_table
-  auto p = GraphemeBoundary::getBreakProperty(0xE0100);
-  ASSERT_EQ(GraphemeBoundary::BreakProperty::Extend, p);
+  constexpr size_t size = std::size(grapheme_break_property_table);
+  ASSERT_GT(size, 2u);
 
-  p = GraphemeBoundary::getBreakProperty(0xE01EF);
-  ASSERT_EQ(GraphemeBoundary::BreakProperty::Extend, p);
-
-  p = GraphemeBoundary::getBreakProperty(0xE01F0);
-  ASSERT_EQ(GraphemeBoundary::BreakProperty::Control, p);
-
-  p = GraphemeBoundary::getBreakProperty(0xE0FFF);
-  ASSERT_EQ(GraphemeBoundary::BreakProperty::Control, p);
-
-  p = GraphemeBoundary::getBreakProperty(0xE1000);
+  // sentinel entry: code points after the last range are resolved as Any
+  const auto &sentinel = grapheme_break_property_table[size - 1];
+  ASSERT_EQ(toUnderlying(GraphemeBoundary::BreakProperty::Any), sentinel.getMeta());
+  auto p = GraphemeBoundary::getBreakProperty(sentinel.codePoint());
   ASSERT_EQ(GraphemeBoundary::BreakProperty::Any, p);
-
   p = GraphemeBoundary::getBreakProperty(UnicodeUtil::CODE_POINT_MAX);
   ASSERT_EQ(GraphemeBoundary::BreakProperty::Any, p);
 
-  // trailing Control must break a grapheme cluster
-  size_t count = iterateGrapheme("\xF3\xA0\x87\xB0\xCC\x80", [](const GraphemeCluster &) {});
+  // last real range must be looked up correctly
+  const auto &last = grapheme_break_property_table[size - 2];
+  const auto &prev = grapheme_break_property_table[size - 3];
+  ASSERT_LT(prev.codePoint(), last.codePoint());
+  ASSERT_LT(last.codePoint(), sentinel.codePoint());
+
+  p = GraphemeBoundary::getBreakProperty(last.codePoint());
+  ASSERT_EQ(resolveGraphemeBreakProperty(last.getMeta(), last.codePoint()), p);
+  p = GraphemeBoundary::getBreakProperty(sentinel.codePoint() - 1);
+  ASSERT_EQ(resolveGraphemeBreakProperty(last.getMeta(), sentinel.codePoint() - 1), p);
+  if (prev.codePoint() + 1 < last.codePoint()) {
+    p = GraphemeBoundary::getBreakProperty(prev.codePoint() + 1);
+    ASSERT_EQ(resolveGraphemeBreakProperty(prev.getMeta(), prev.codePoint() + 1), p);
+  }
+
+  // last Control entry must break a grapheme cluster
+  const CodePointWithMeta *control = nullptr;
+  for (size_t i = size; i > 0; i--) {
+    auto &entry = grapheme_break_property_table[i - 1];
+    if (entry.getMeta() == toUnderlying(GraphemeBoundary::BreakProperty::Control)) {
+      control = &entry;
+      break;
+    }
+  }
+  ASSERT_NE(nullptr, control);
+
+  std::string input;
+  char buf[4];
+  unsigned int len = UnicodeUtil::codePointToUtf8(control->codePoint(), buf);
+  ASSERT_NE(0u, len);
+  input.append(buf, len);
+  input.append("\xCC\x80"); // U+0308 COMBINING DIAERESIS
+  size_t count = iterateGrapheme(input, [](const GraphemeCluster &) {});
   ASSERT_EQ(2u, count);
 }
 
@@ -442,21 +515,49 @@ TEST_F(UnicodeTest, wordBreakProperty) {
 }
 
 TEST_F(UnicodeTest, wordBreakPropertyTail) {
-  // last entries of word_break_property_table
-  auto p = getWordBreakProperty(0xE0100);
-  ASSERT_EQ(WordBreakProperty::Extend, p);
+  constexpr size_t size = std::size(word_break_property_table);
+  ASSERT_GT(size, 2u);
 
-  p = getWordBreakProperty(0xE01EF);
-  ASSERT_EQ(WordBreakProperty::Extend, p);
-
-  p = getWordBreakProperty(0xE01F0);
+  // sentinel entry: code points after the last range are resolved as Any
+  const auto &sentinel = word_break_property_table[size - 1];
+  ASSERT_EQ(toUnderlying(WordBreakProperty::Any), sentinel.getMeta());
+  auto p = getWordBreakProperty(sentinel.codePoint());
   ASSERT_EQ(WordBreakProperty::Any, p);
-
   p = getWordBreakProperty(UnicodeUtil::CODE_POINT_MAX);
   ASSERT_EQ(WordBreakProperty::Any, p);
 
-  // trailing Extend must not split a word
-  size_t count = iterateWord("A\xF3\xA0\x84\x80", [](StringRef) {});
+  // last real range must be looked up correctly
+  const auto &last = word_break_property_table[size - 2];
+  const auto &prev = word_break_property_table[size - 3];
+  ASSERT_LT(prev.codePoint(), last.codePoint());
+  ASSERT_LT(last.codePoint(), sentinel.codePoint());
+
+  p = getWordBreakProperty(last.codePoint());
+  ASSERT_EQ(resolveWordBreakProperty(last.getMeta(), last.codePoint()), p);
+  p = getWordBreakProperty(sentinel.codePoint() - 1);
+  ASSERT_EQ(resolveWordBreakProperty(last.getMeta(), sentinel.codePoint() - 1), p);
+  if (prev.codePoint() + 1 < last.codePoint()) {
+    p = getWordBreakProperty(prev.codePoint() + 1);
+    ASSERT_EQ(resolveWordBreakProperty(prev.getMeta(), prev.codePoint() + 1), p);
+  }
+
+  // last Extend entry must not split a word
+  const CodePointWithMeta *extend = nullptr;
+  for (size_t i = size; i > 0; i--) {
+    auto &entry = word_break_property_table[i - 1];
+    if (entry.getMeta() == toUnderlying(WordBreakProperty::Extend)) {
+      extend = &entry;
+      break;
+    }
+  }
+  ASSERT_NE(nullptr, extend);
+
+  std::string input = "A";
+  char buf[4];
+  unsigned int len = UnicodeUtil::codePointToUtf8(extend->codePoint(), buf);
+  ASSERT_NE(0u, len);
+  input.append(buf, len);
+  size_t count = iterateWord(input, [](StringRef) {});
   ASSERT_EQ(1u, count);
 }
 
