@@ -972,8 +972,9 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
       }
       continue;
     case EditActionType::CUSTOM: {
-      bool r = this->kickCustomCallback(state, ctx.buf, action->customActionType,
-                                        action->customActionIndex);
+      const bool r = this->kickCustomCallback(state, ctx.buf, action->customActionType,
+                                              action->customActionIndex);
+      const int errNum = errno;
       this->refreshLine(state, ctx); // always refresh lines even if error
       if (r && action->customActionType == CustomActionType::REPLACE_WHOLE_ACCEPT) {
         histRotate.revertAll();
@@ -981,6 +982,10 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
       }
       if (state.hasError()) {
         errno = EAGAIN;
+        return -1;
+      }
+      if (!r && errNum != 0) {
+        errno = errNum;
         return -1;
       }
       continue;

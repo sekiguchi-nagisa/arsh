@@ -136,6 +136,25 @@ AssertionFailed: `$false'
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(1, WaitStatus::EXITED));
 }
 
+TEST_F(InteractiveTest, customActionError4) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.action('action1', 'replace-whole', "
+                                                  "function(s, m) => $(seq 1 9999).join(' '))"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.bind('^V', 'action1')"));
+  this->send("echo" CTRL_V);
+
+  const auto err = format(R"([runtime error]
+SystemError: readLine failed, caused by `%s'
+)",
+                          strerror(ENOMEM));
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + "\n" + PROMPT, err));
+  this->send(CTRL_D);
+  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(1, WaitStatus::EXITED, "\n"));
+}
+
 TEST_F(InteractiveTest, lineEditorConfig1) {
   this->invoke("--quiet", "--norc");
 

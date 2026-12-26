@@ -41,6 +41,7 @@
     - fix terminal property checking of emoji zwj sequence
     - not clear tokenize cache after token edit
     - fix undo count in completion
+    - correctly check out of memory error after custom edit op
 
 ## [0.43.0] - 2026-09-30
 
