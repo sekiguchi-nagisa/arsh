@@ -92,7 +92,7 @@ public:
                            WindowSize winSize, unsigned char rowRatio = DEFAULT_ROW_RATIO);
 
   /**
-   * update windows size.
+   * update window size.
    * if windows size changed, recompute panes, rows
    * @param size
    */

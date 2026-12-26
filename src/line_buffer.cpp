@@ -127,7 +127,8 @@ size_t LineBuffer::resolveInsertingSuffix(StringRef &inserting, const bool singl
 
 bool LineBuffer::insertToCursor(const StringRef ref, const EditOp editOp) {
   assert(this->cursor <= this->usedSize);
-  if (this->usedSize + ref.size() <= this->bufSize) {
+  assert(this->usedSize <= this->bufSize);
+  if (ref.size() <= this->bufSize - this->usedSize) {
     if (!ref.empty()) {
       if (this->cursor < this->usedSize) {
         memmove(this->buf + this->cursor + ref.size(), this->buf + this->cursor,

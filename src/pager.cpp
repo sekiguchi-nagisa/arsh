@@ -31,6 +31,7 @@ ArrayPager ArrayPager::create(const CandidatesObject &obj, const CharWidthProper
   unsigned int maxIndex = 0;
   FlexBuffer<ItemEntry> items;
   const unsigned int size = obj.size();
+  assert(size);
   items.reserve(size);
   for (unsigned int i = 0; i < size; i++) {
     ItemEntry item{};
