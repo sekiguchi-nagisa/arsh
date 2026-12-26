@@ -1098,8 +1098,8 @@ EditActionStatus LineEditorObject::completeLine(ARState &state, RenderingContext
   unsigned int undoCount = 0;
   StringRef inserting = candidates->resolveCommonPrefixStr();
   ctx.buf.commitLastChange();
-  if (const auto trimSize = candidates->getTrimSize()) {
-    ctx.buf.deleteToCursor(std::min(trimSize, ctx.buf.getCursor()));
+  if (const auto trimSize = candidates->getTrimSize();
+      ctx.buf.deleteToCursor(std::min(trimSize, ctx.buf.getCursor()))) {
     undoCount++;
   }
   const size_t offset = candidates->getTrimSize()
