@@ -290,7 +290,7 @@ static void enableTermFeatures(const int fd, const LineEditorFeature features) {
    * 0b100  Report alternate keys
    *
    * note that, do not enable `Report all keys as escape codes` due to some quirks
-   * (ex. japanses-IME, macOS opt-key)
+   * (ex. Japanese-IME, macOS opt-key)
    */
   constexpr char KITTY_PROTOCOL_ON[] = "\x1b[=5u"; // 0b101
 

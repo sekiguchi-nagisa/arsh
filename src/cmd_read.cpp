@@ -38,6 +38,7 @@ struct ReadLineParam {
   bool backslash{true};
   char delim{'\n'};
   bool ignoreDelim{false};
+  bool noEcho{false};
   int nbytes{-1};
   StringRef ifs;
 };
@@ -55,6 +56,29 @@ static bool readLine(ARState &state, const ArrayObject &argvObj, unsigned int in
   ssize_t lastReadSize = 0;
   unsigned int readCount = 0;
   char ch;
+
+  // change tty state
+  termios oldTTY{};
+  if (param.noEcho) {
+    termios tty{};
+    if (tcgetattr(param.fd, &tty) < 0) {
+      return false;
+    }
+    oldTTY = tty;
+    tty.c_lflag &= ~(ECHO | ECHOK | ECHONL);
+    if (tcsetattrWithRetry(param.fd, TCSANOW, &tty) < 0) {
+      return false;
+    }
+  }
+  auto cleanup = finally([&oldTTY, &param] {
+    if (param.noEcho) { // restore tty state
+      const int old = errno;
+      tcsetattrWithRetry(param.fd, TCSANOW, &oldTTY); // ignore error
+      errno = old;
+    }
+  });
+
+  // actual read line
   for (bool prevIsBackslash = false;
        param.nbytes < 0 || readCount < static_cast<unsigned int>(param.nbytes);
        prevIsBackslash = param.backslash && ch == '\\' && !prevIsBackslash) {
@@ -211,30 +235,15 @@ int builtin_read(ARState &state, ArrayObject &argvObj) {
     fflush(stderr);
   }
 
-  // change tty state
-  struct termios oldTTY{};
-  if (noEcho && isTTY) {
-    struct termios tty{};
-    tcgetattr(param.fd, &tty);
-    oldTTY = tty;
-    tty.c_lflag &= ~(ECHO | ECHOK | ECHONL);
-    tcsetattrWithRetry(param.fd, TCSANOW, &tty);
-  }
-
   // read line
+  param.noEcho = isTTY && noEcho;
   if (!isTTY) {
     param.timeoutMSec = -1; // ignore timeout if not tty
   }
-
   if (argvObj.size() - optState.index == 0 || param.ignoreDelim) {
     param.ifs = ""; // if no var name (store to REPLY), not perform field splitting
   }
-  bool ret = readLine(state, argvObj, optState.index, param);
-
-  // restore tty setting
-  if (noEcho && isTTY) {
-    tcsetattrWithRetry(param.fd, TCSANOW, &oldTTY);
-  }
+  const bool ret = readLine(state, argvObj, optState.index, param);
 
   // report error
   if (!ret && errno != 0) {
