@@ -714,9 +714,8 @@ static UserSysTime getTime() {
   };
 }
 
-TimerObject::TimerObject() : ObjectWithRtti(TYPE::Any) {
-  this->realTime = std::chrono::high_resolution_clock::now();
-  this->userSysTime = getTime();
+TimerObject::TimerObject() : ObjectWithRtti(TYPE::Any), userSysTime(getTime()) {
+  this->realTime.start();
 }
 
 static std::string formatTimeval(const struct timeval &time) {
@@ -727,10 +726,7 @@ static std::string formatTimeval(const struct timeval &time) {
   return value;
 }
 
-using time_point_diff =
-    decltype(std::chrono::high_resolution_clock::now() - std::chrono::high_resolution_clock::now());
-
-static std::string formatTimePoint(const time_point_diff &time) {
+static std::string formatTimePoint(const Timer::timepoint_diff &time) {
   char buf[64];
   snprintf(
       buf, std::size(buf), "%ldm%02d.%03ds",
@@ -743,10 +739,9 @@ static std::string formatTimePoint(const time_point_diff &time) {
 
 TimerObject::~TimerObject() {
   auto curTime = getTime();
-  auto real = std::chrono::high_resolution_clock::now();
 
   // get diff
-  auto realDiff = real - this->realTime;
+  auto realDiff = this->realTime.elapsed();
   struct timeval userTimeDiff{};
   timersub(&curTime.user, &this->userSysTime.user, &userTimeDiff);
   struct timeval systemTimeDiff{};

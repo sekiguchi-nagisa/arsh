@@ -1517,7 +1517,7 @@ struct UserSysTime {
 
 class TimerObject : public ObjectWithRtti<ObjectKind::Timer> {
 private:
-  std::chrono::high_resolution_clock::time_point realTime; // for real-time
+  Timer realTime; // for real-time
   UserSysTime userSysTime;
 
 public:

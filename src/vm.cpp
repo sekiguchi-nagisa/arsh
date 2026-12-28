@@ -133,8 +133,8 @@ static int tryOpenTTY() {
 ARState::ARState()
     : modLoader(this->sysConfig), initTime(getCurrentTimestamp()), ttyFd(tryOpenTTY()),
       support_strftime_plus(check_strftime_plus(this->initTime)), jobTable(this->ttyFd),
-      baseTime(this->initTime), rng(this->baseTime.time_since_epoch().count(),
-                                    std::random_device()(), 42, reinterpret_cast<uintptr_t>(this)) {
+      rng(this->initTime.time_since_epoch().count(), std::random_device()(), 42,
+          reinterpret_cast<uintptr_t>(this)) {
   // init envs
   initEnv();
   const char *pwd = getenv(ENV_PWD);
@@ -142,6 +142,7 @@ ARState::ARState()
   if (*pwd == '/') {
     this->logicalWorkingDir = expandDots(nullptr, pwd);
   }
+  this->timer.start();
 }
 
 ARState::~ARState() { close(this->ttyFd); }
@@ -2380,9 +2381,7 @@ bool VM::mainLoop(ARState &state) {
           state.stack.push(Value::createInt(state.getRng().nextInt64()));
           break;
         case SpecialVarKind::SECOND: {
-          auto now = getCurrentTimestamp();
-          auto diff = now - state.baseTime;
-          auto sec = std::chrono::duration_cast<std::chrono::seconds>(diff);
+          auto sec = std::chrono::duration_cast<std::chrono::seconds>(state.timer.elapsed());
           int64_t v = state.getGlobal(BuiltinVarOffset::SECONDS).asInt();
           v += sec.count();
           state.stack.push(Value::createInt(v));
@@ -2403,7 +2402,7 @@ bool VM::mainLoop(ARState &state) {
           state.setGlobal(BuiltinVarOffset::EXIT_STATUS, std::move(v));
           break;
         case SpecialVarKind::SECOND:
-          state.baseTime = getCurrentTimestamp();
+          state.timer.start();
           state.setGlobal(BuiltinVarOffset::SECONDS, std::move(v));
           break;
         }

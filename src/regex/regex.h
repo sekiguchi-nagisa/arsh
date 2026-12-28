@@ -75,7 +75,7 @@ public:
 
 private:
   const std::chrono::milliseconds limit;
-  timestamp base;
+  arsh::Timer base;
   OptionalFuncRef<bool()> cancelToken; // return true if canceled
 
   static_assert(std::is_trivially_copyable_v<decltype(cancelToken)>);
@@ -85,12 +85,10 @@ public:
 
   void setCancelToken(OptionalFuncRef<bool()> &&c) { this->cancelToken = c; }
 
-  static timestamp now() { return getCurrentTimestamp(); }
-
-  void start() { this->base = now(); }
+  void start() { this->base.start(); }
 
   [[nodiscard]] std::chrono::milliseconds elapsed() const {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(now() - this->base);
+    return std::chrono::duration_cast<std::chrono::milliseconds>(this->base.elapsed());
   }
 
   [[nodiscard]] Status check() const {

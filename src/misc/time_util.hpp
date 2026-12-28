@@ -93,6 +93,22 @@ inline ParseTimespecStatus parseUnixTimeWithNanoSec(const char *begin, const cha
   return ParseTimespecStatus::OK;
 }
 
+class Timer {
+public:
+  using timepoint = std::chrono::time_point<std::chrono::steady_clock>;
+
+  using timepoint_diff =
+      decltype(std::chrono::steady_clock::now() - std::chrono::steady_clock::now());
+
+private:
+  timepoint base;
+
+public:
+  void start() { this->base = timepoint::clock::now(); }
+
+  [[nodiscard]] timepoint_diff elapsed() const { return timepoint::clock::now() - this->base; }
+};
+
 END_MISC_LIB_NAMESPACE_DECL
 
 #endif // MISC_LIB_TIME_UTIL_HPP

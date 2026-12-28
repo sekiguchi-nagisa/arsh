@@ -117,7 +117,7 @@ private:
 
   VMState stack;
 
-  timestamp baseTime;
+  Timer timer; // for SECOND
 
   L64X128MixRNG rng;
 
