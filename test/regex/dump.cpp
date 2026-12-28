@@ -222,10 +222,11 @@ int main(int argc, char **argv) {
   }
 
   assert(!targets.empty());
+  regex::Parser parser;
+  regex::CodeGen codeGen;
   int lastStatus = 0;
   for (auto &target : targets) {
     const StringRef pattern = get<std::string>(target.pattern);
-    regex::Parser parser;
     auto tree = parser(pattern, target.flag());
     if (parser.hasError()) {
       auto token = parser.getError()->token;
@@ -242,7 +243,6 @@ int main(int argc, char **argv) {
       fwrite(buf.c_str(), sizeof(char), buf.size(), stdout);
     }
 
-    regex::CodeGen codeGen;
     auto re = codeGen(std::move(tree));
     if (!re.hasValue()) {
       fprintf(stderr, "%s\n", codeGen.getError().c_str());

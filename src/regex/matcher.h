@@ -124,6 +124,10 @@ public:
     this->ptr = std::move(set).take();
   }
 
+  /**
+   * always ignore codepoint 0-7
+   * @param set
+   */
   explicit Matcher(AsciiSet set) noexcept {
     this->first = set.underlying()[0];
     this->first &= ~static_cast<uint64_t>(0xFFu); // always ignore the first 8bit

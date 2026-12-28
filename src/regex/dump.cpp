@@ -48,7 +48,7 @@ static void toStringModifier(Modifier m, std::string &out) {
     out += (S);                                                                                    \
   }
   EACH_RE_MODIFIER(GEN_IF)
-#undef GEN_TABLE
+#undef GEN_IF
 }
 
 void DumperBase::dump(const char *fieldName, Flag flag) {

@@ -863,6 +863,9 @@ void Lowering::optimizeStrAlt(std::unique_ptr<Node> &node) {
       while (iter != end && isa<EmptyNode>(**(end - 1))) {
         --end; // only allow last empty pattern (AA|B|A||)
       }
+      if (iter == end) { // all empty (|||)
+        goto FALLBACK;
+      }
       using Entry = decltype(*iter);
       if (!std::all_of(iter, end, [](Entry e) { return isCharSeq(*e); }) &&
           !std::all_of(iter, end, [](Entry e) { return isFoldCharSeq(*e); })) {

@@ -583,8 +583,10 @@ bool PrefilterBuilder::resolveAnchor(const Inst *inst, const Inst *end, Prefilte
       const auto captureIndex = cast<BeginCaptureIns>(*inst).getCaptureIndex();
       inst += sizeof(BeginCaptureIns);
       this->tryToCollectCaptureUsage(captureUsage);
-      if (this->resolveAnchor(inst, end, prefilter, captureUsage)) {
+      Prefilter inner = prefilter;
+      if (this->resolveAnchor(inst, end, inner, captureUsage)) {
         if (!captureUsage[captureIndex]) { // capture is not referenced
+          prefilter = inner;
           return true;
         }
       }

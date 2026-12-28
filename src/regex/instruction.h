@@ -82,6 +82,8 @@ protected:
   explicit Inst(OpCode op) : op(op) {}
 };
 
+static_assert(sizeof(Inst) == 1);
+
 template <OpCode OP>
 struct InstWithRtti : Inst {
   static bool classof(const Inst *ins) { return ins->op == OP; }

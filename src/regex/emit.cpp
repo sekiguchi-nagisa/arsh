@@ -35,10 +35,15 @@ namespace arsh::regex {
 Optional<Regex> CodeGen::operator()(SyntaxTree &&tree) {
   // prepare
   this->err.clear();
+  this->builder = {};
+  this->matchers.clear();
   this->directions.clear();
   this->directions.push_back(true);
   this->loopCount = 0;
 
+  if (!tree.getPattern()) {
+    return {};
+  }
   transform(tree);
   if (!this->generate(*tree.getPattern())) {
     return {};
