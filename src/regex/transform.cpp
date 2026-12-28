@@ -520,7 +520,9 @@ std::unique_ptr<Node> Lowering::generateClassSet(const CharClassNode &node) cons
     }
     auto newNode = this->tryToGenerateCharSetNode(node.getToken(), setBuilder.codePoints, invert);
     if (setBuilder.emptySeq) { // [\w\q{}] => (?:[\w] | )
-      newNode = std::make_unique<AltNode>(std::move(newNode));
+      auto altNode = std::make_unique<AltNode>(std::move(newNode));
+      altNode->append(std::make_unique<EmptyNode>(altNode->getToken().pos));
+      newNode = std::move(altNode);
     }
     return newNode;
   }
@@ -534,7 +536,9 @@ std::unique_ptr<Node> Lowering::generateClassSet(const CharClassNode &node) cons
       std::make_unique<StrSetNode>(node.getToken(), setBuilder.emoji, std::move(setBuilder.radix),
                                    std::move(chars), this->has(Modifier::IGNORE_CASE));
   if (setBuilder.emptySeq) { // [\q{AA|BB|}] => ( [\q{AA|BB}] | )
-    newNode = std::make_unique<AltNode>(std::move(newNode));
+    auto altNode = std::make_unique<AltNode>(std::move(newNode));
+    altNode->append(std::make_unique<EmptyNode>(altNode->getToken().pos));
+    newNode = std::move(altNode);
   }
   return newNode;
 }

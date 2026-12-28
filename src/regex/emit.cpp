@@ -241,13 +241,7 @@ bool CodeGen::generateSeq(const SeqNode &node) {
 
 bool CodeGen::generateAlt(const AltNode &node) {
   const unsigned int size = node.getPatterns().size();
-  if (size == 1) {
-    auto point = this->builder.emitReservedPoint<AltIns>();
-    TRY(this->generate(*node.getPatterns()[0]));
-    auto addr = this->builder.currentAddr();
-    this->builder.emitAt<AltIns>(point, addr);
-    return true;
-  }
+  assert(size > 1);
   std::vector<InstructionBuilder::ReservedPoint> jumps;
   for (unsigned int i = 0; i < size; i++) {
     if (i == size - 1) {
