@@ -107,7 +107,8 @@ private:
   // mutable shared states
   std::atomic_bool stop{false};
   Status status{Status::FINISHED};
-  timestamp lastRequestTimestamp;
+  bool forceRebuild{false};
+  Timer lastRequestTimer;
   State state;
   std::vector<std::function<void(const State &)>> finishedCallbacks;
   std::unordered_set<ModId> closingSrcIds;

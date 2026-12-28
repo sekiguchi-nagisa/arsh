@@ -53,12 +53,14 @@ AnalyzerWorker::AnalyzerWorker(std::reference_wrapper<LoggerBase> logger,
           if (this->stop) {
             return;
           }
-          if (const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                  getCurrentTimestamp() - this->lastRequestTimestamp);
-              elapsed < this->debounceTime &&
-              this->state.modifiedSrcIds.size() < MAX_PENDING_CHANGED_SOURCES) {
-            backoffCount = 0;
-            continue;
+          if (!this->forceRebuild) {
+            if (const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    this->lastRequestTimer.elapsed());
+                elapsed < this->debounceTime &&
+                this->state.modifiedSrcIds.size() < MAX_PENDING_CHANGED_SOURCES) {
+              backoffCount = 0;
+              continue;
+            }
           }
           break;
         }
@@ -67,6 +69,7 @@ AnalyzerWorker::AnalyzerWorker(std::reference_wrapper<LoggerBase> logger,
       {
         // prepare rebuild
         WRITER_LOCK(lock);
+        this->forceRebuild = false;
         this->status = Status::RUNNING;
         auto newState = this->state.deepCopy();
         this->state.modifiedSrcIds.clear();
@@ -176,7 +179,7 @@ void AnalyzerWorker::requestSourceUpdateUnsafe(const std::string &path, int newV
   if (auto [src, s] = this->state.updateSource(path, newVersion, std::move(newContent)); src) {
     this->closingSrcIds.erase(src->getSrcId()); // clear pending close requests
     if (s) {
-      this->lastRequestTimestamp = getCurrentTimestamp();
+      this->lastRequestTimer.start();
       if (this->status == Status::FINISHED) {
         this->status = Status::PENDING;
       }
@@ -193,7 +196,7 @@ void AnalyzerWorker::requestForceRebuild() {
   WRITER_LOCK(lock);
   LOG(LogLevel::INFO, "at requestForceRebuild: %s", toString(this->status));
   if (this->status == Status::PENDING) {
-    this->lastRequestTimestamp = timestamp{};
+    this->forceRebuild = true;
     this->requestCond.notify_all();
     LOG(LogLevel::INFO, "try force rebuild for pending requests: %d",
         static_cast<unsigned int>(this->state.modifiedSrcIds.size()));
