@@ -113,9 +113,11 @@ inline Result<MatchContext, MatchStatus> tryToCreateMatchContext(const Regex &re
  * @param regex
  * @param ctx
  * @param timer
+ * @param startTimer
  * @return
  */
-MatchStatus match(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer);
+MatchStatus match(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer,
+                  bool startTimer = true);
 
 template <typename Func>
 constexpr bool scan_func_requirement_v =
@@ -123,9 +125,11 @@ constexpr bool scan_func_requirement_v =
 
 template <typename Func, enable_when<scan_func_requirement_v<Func>> = nullptr>
 MatchStatus scan(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer, Func func) {
+  bool startTimer = true;
   while (true) {
     const unsigned int searchOffset = ctx.getInput().getOffset();
-    const auto s = match(regex, ctx, timer);
+    const auto s = match(regex, ctx, timer, startTimer);
+    startTimer = false;           // inherit timer
     auto &input = ctx.refInput(); // input is updated after call match
     if (s == MatchStatus::FAIL) {
       input.setOffset(searchOffset); // restore the entry position

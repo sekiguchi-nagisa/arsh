@@ -599,7 +599,8 @@ static bool nextCandidates(const Inst *&inst, Input &input, const char *&startIt
 #define vmnext continue
 #endif
 
-MatchStatus match(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer) {
+MatchStatus match(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> timer,
+                  const bool startTimer) {
   // prepare
   Input input = ctx.copyInput();
   const char *startIter = input.getIter();
@@ -609,7 +610,7 @@ MatchStatus match(const Regex &regex, MatchContext &ctx, ObserverPtr<Timer> time
   LoopState *const loopStates = ctx.getLoops();
   unsigned int btCount = 0;
   BacktrackStack bts(inst);
-  if (timer) {
+  if (timer && startTimer) {
     timer->start();
   }
 
