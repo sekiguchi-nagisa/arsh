@@ -712,6 +712,7 @@ void Lowering::visit(std::unique_ptr<Node> &node) {
         }
       }
     }
+    assert(patterns.size() > 0);
     break;
   }
   case NodeKind::LookAround: {

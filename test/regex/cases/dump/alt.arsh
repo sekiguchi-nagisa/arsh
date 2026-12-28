@@ -1,6 +1,75 @@
 
 source $SCRIPT_DIR/../syntax/test_helper.arsh
 
+# |a
+assert diff <(redump -d '|a' '') <(<<'EOF'
+flag: (mode = , modifier = )
+loopCount: 0
+captureGroupCount: 0
+namedCaptureGroups: []
+instructions:
+   0: Alt(second=10)
+   5: Jump(target=15)
+  10: Char(codePoint=U+0061:a)
+  15: Match
+prefilter:
+  data:
+  minPrevCodePoints: 0
+  maxPrevCodePoints: 0
+matchers:
+EOF
+)
+
+# |
+assert diff <(redump -d '|' '') <(<<'EOF'
+flag: (mode = , modifier = )
+loopCount: 0
+captureGroupCount: 0
+namedCaptureGroups: []
+instructions:
+  0: Match
+prefilter:
+  data:
+  minPrevCodePoints: 0
+  maxPrevCodePoints: 0
+matchers:
+EOF
+)
+
+# ||
+assert diff <(redump -d '||' '') <(<<'EOF'
+flag: (mode = , modifier = )
+loopCount: 0
+captureGroupCount: 0
+namedCaptureGroups: []
+instructions:
+  0: Match
+prefilter:
+  data:
+  minPrevCodePoints: 0
+  maxPrevCodePoints: 0
+matchers:
+EOF
+)
+
+# a|||
+assert diff <(redump -d 'a|||' '') <(<<'EOF'
+flag: (mode = , modifier = )
+loopCount: 0
+captureGroupCount: 0
+namedCaptureGroups: []
+instructions:
+   0: Alt(second=10)
+   5: Char(codePoint=U+0061:a)
+  10: Match
+prefilter:
+  data:
+  minPrevCodePoints: 0
+  maxPrevCodePoints: 0
+matchers:
+EOF
+)
+
 # .|.|
 assert diff <(redump -d '.|.|' '') <(<<'EOF'
 flag: (mode = , modifier = )
