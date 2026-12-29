@@ -15,6 +15,7 @@
  */
 
 #include "keycode.h"
+#include "io.h"
 #include "keyname_lex.h"
 #include "logger.h"
 #include "misc/format.hpp"
@@ -859,14 +860,68 @@ std::string KeyEvent::toString() const {
 // ##     KeyCodeReader     ##
 // ###########################
 
-static ssize_t readCodePoint(int fd, char (&buf)[8]) {
-  ssize_t readSize = readRetryWithTimeout(fd, &buf[0], 1, -1); // no-timeout
+class ReadDeadline {
+private:
+  using timepoint = std::chrono::time_point<std::chrono::steady_clock>;
+
+  static auto now() { return timepoint::clock::now(); }
+
+  bool enabled{false};
+  timepoint deadline;
+
+public:
+  explicit ReadDeadline(int timeoutMSec)
+      : enabled(timeoutMSec > -1), deadline(now() + std::chrono::milliseconds(timeoutMSec)) {}
+
+  int remainMSec() const {
+    if (!this->enabled) {
+      return -1;
+    }
+    const auto d =
+        std::chrono::duration_cast<std::chrono::milliseconds>(this->deadline - now()).count();
+    return d < 0 ? 0 : static_cast<int>(d);
+  }
+
+  int cap(const int timeoutMSec) const {
+    if (!this->enabled) {
+      return timeoutMSec;
+    }
+    const int remain = this->remainMSec();
+    return timeoutMSec < 0 ? remain : std::min(remain, timeoutMSec);
+  }
+};
+
+#define READ_AND_APPEND_BYTE()                                                                     \
+  do {                                                                                             \
+    ssize_t r = this->readAndAppendByte(dl.cap(this->timeout));                                    \
+    if (r <= 0) {                                                                                  \
+      if (r == -1) {                                                                               \
+        return -1; /* read error */                                                                \
+      }                                                                                            \
+      goto END; /* read timeout or EOF */                                                          \
+    }                                                                                              \
+  } while (false)
+
+ssize_t KeyCodeReader::readByte(char &ch, const int timeoutMSec) {
+  if (this->hasUnread()) {
+    ch = this->unread[this->unreadOffset++];
+    if (this->unreadOffset == this->unread.size()) {
+      this->unread.clear();
+      this->unreadOffset = 0;
+    }
+    return 1;
+  }
+  return readRetryWithTimeout(this->fd, &ch, 1, timeoutMSec);
+}
+
+ssize_t KeyCodeReader::readCodePoint(char (&buf)[8], const ReadDeadline &dl) {
+  ssize_t readSize = this->readByte(buf[0], dl.remainMSec());
   if (readSize <= 0) {
     return readSize;
   }
   const unsigned int byteSize = UnicodeUtil::utf8ByteSize(buf[0]);
   for (unsigned int i = 1; i < byteSize; i++) {
-    if (const ssize_t r = readRetryWithTimeout(fd, &buf[i], 1, 100); r <= 0) {
+    if (const ssize_t r = this->readByte(buf[i], dl.cap(100)); r <= 0) {
       if (r == -1) {
         return -1;
       }
@@ -877,29 +932,24 @@ static ssize_t readCodePoint(int fd, char (&buf)[8]) {
   return readSize;
 }
 
-static ssize_t readAndAppendByte(int fd, std::string &out, int timeout) {
+ssize_t KeyCodeReader::readAndAppendByte(const int timeoutMSec) {
   char b;
-  const ssize_t r = readRetryWithTimeout(fd, &b, 1, timeout);
+  const ssize_t r = this->readByte(b, timeoutMSec);
   if (r > 0) {
-    out += b;
+    this->keycode += b;
   }
   return r;
 }
 
-#define READ_AND_APPEND_BYTE()                                                                     \
-  do {                                                                                             \
-    ssize_t r = readAndAppendByte(this->fd, this->keycode, this->timeout);                         \
-    if (r <= 0) {                                                                                  \
-      if (r == -1) {                                                                               \
-        return -1; /* read error */                                                                \
-      }                                                                                            \
-      goto END; /* read timeout or EOF */                                                          \
-    }                                                                                              \
-  } while (false)
-
-ssize_t KeyCodeReader::fetch(const AtomicSigSet &watchSigSet) {
+ssize_t KeyCodeReader::readRawKeyCode(const AtomicSigSet &watchSigSet, const int timeoutMSec) {
+  const ReadDeadline dl(timeoutMSec);
+  this->keycode.clear();
   this->event = {};
-  {
+  if (!this->hasUnread()) {
+    const int remain = dl.remainMSec();
+    if (remain == 0) { // expired
+      return -2;
+    }
     sigset_t set;
     sigfillset(&set);
     watchSigSet.iterate([&set](int sigNum) {
@@ -907,15 +957,15 @@ ssize_t KeyCodeReader::fetch(const AtomicSigSet &watchSigSet) {
       return true;
     });
     errno = 0;
-    if (waitForInputReady(this->fd, -1, &set) == -1) {
-      return -1;
+    if (const int r = waitForInputReady(this->fd, remain, &set); r < 0) {
+      return r;
     }
   }
 
   // read code point
   {
     char buf[8];
-    ssize_t readSize = readCodePoint(this->fd, buf);
+    const ssize_t readSize = this->readCodePoint(buf, dl);
     if (readSize <= 0) {
       return readSize;
     }
@@ -963,10 +1013,96 @@ ssize_t KeyCodeReader::fetch(const AtomicSigSet &watchSigSet) {
     }
   }
 END:
+  return static_cast<ssize_t>(this->keycode.size());
+}
+
+void KeyCodeReader::prependToUnread(const StringRef ref) {
+  if (ref.empty()) {
+    return;
+  }
+  if (this->hasUnread()) {
+    std::string buf = ref.toString();
+    buf.append(this->unread.begin() + static_cast<ssize_t>(this->unreadOffset), this->unread.end());
+    this->unread = std::move(buf);
+  } else {
+    this->unread.clear();
+    this->unread += ref;
+  }
+  this->unreadOffset = 0;
+}
+
+ssize_t KeyCodeReader::fetch(const AtomicSigSet &watchSigSet) {
+  const auto readSize = this->readRawKeyCode(watchSigSet, -1);
+  if (readSize <= 0) {
+    return readSize;
+  }
   this->event = KeyEvent::fromEscapeSeq(this->keycode);
   LOG(TRACE_EDIT, "\n@@ keycode:%s, event:%s", KeyEvent::toCaret(this->keycode).c_str(),
       this->event.hasValue() ? this->event.unwrap().toString().c_str() : "");
-  return static_cast<ssize_t>(this->keycode.size());
+  return readSize;
+}
+
+bool KeyCodeReader::intoBracketedPasteMode(const FunctionRef<bool(StringRef)> func) {
+  errno = 0;
+  bool noMem = false;
+  while (true) {
+    char buf;
+    if (const ssize_t r = this->readByte(buf, this->timeout); r <= 0) {
+      if (r < 0) {
+        if (r == -2) {
+          errno = ETIME;
+        }
+        return false;
+      }
+      goto END;
+    }
+    switch (buf) {
+    case '\r':
+      if (!func({"\n", 1})) { // insert \n instead of \r
+        noMem = true;
+      }
+      continue;
+    case '\x1b': { // bracket stop \e[201~
+      constexpr char expect[] = {'[', '2', '0', '1', '~'};
+      char seq[std::size(expect) + 1];
+      seq[0] = '\x1b';
+      unsigned int count = 0;
+      for (; count < std::size(expect); count++) {
+        if (const ssize_t r = this->readByte(seq[count + 1], this->timeout); r <= 0) {
+          if (r < 0) {
+            if (r == -2) {
+              errno = ETIME;
+            }
+            return false;
+          }
+          goto END;
+        }
+        if (seq[count + 1] != expect[count]) {
+          if (!func({seq, count + 2})) {
+            noMem = true;
+          }
+          break;
+        }
+      }
+      if (count == std::size(expect)) {
+        goto END; // end bracket paste mode
+      }
+      continue;
+    }
+    default:
+      if (!func({&buf, 1})) {
+        noMem = true;
+      }
+      break;
+    }
+  }
+
+END:
+  if (noMem) {
+    errno = ENOMEM;
+    return false;
+  }
+  return true;
 }
 
 } // namespace arsh

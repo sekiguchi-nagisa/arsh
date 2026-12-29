@@ -17,10 +17,10 @@
 #ifndef ARSH_KEYCODE_H
 #define ARSH_KEYCODE_H
 
-#include "io.h"
 #include "misc/detect.hpp"
 #include "misc/enum_util.hpp"
 #include "misc/flag_util.hpp"
+#include "misc/function_ref.hpp"
 #include "misc/result.hpp"
 #include "signals.h"
 
@@ -105,7 +105,7 @@ const char *toString(FunctionKey funcKey);
 class KeyEvent {
 private:
   static constexpr const char *BRACKET_START = "\x1b[200~";
-  static constexpr unsigned int CODE_MASK = (1u << 24) - 1; // 23bit
+  static constexpr unsigned int CODE_MASK = (1u << 24u) - 1; // 23bit
   static_assert(sizeof(FunctionKey) * 8 <= 23);
 
   /**
@@ -131,10 +131,10 @@ public:
   constexpr KeyEvent() = default;
 
   constexpr explicit KeyEvent(int codePoint, ModifierKey modifiers = {})
-      : value((static_cast<unsigned int>(codePoint) & CODE_MASK) << 8 | toUnderlying(modifiers)) {}
+      : value((static_cast<unsigned int>(codePoint) & CODE_MASK) << 8u | toUnderlying(modifiers)) {}
 
   constexpr explicit KeyEvent(FunctionKey funcKey, ModifierKey modifiers = {})
-      : value((static_cast<unsigned int>(funcKey) & CODE_MASK) << 8 | toUnderlying(modifiers) |
+      : value((static_cast<unsigned int>(funcKey) & CODE_MASK) << 8u | toUnderlying(modifiers) |
               1u << 31u) {}
 
   bool isFuncKey() const { return this->value & (1u << 31u); }
@@ -175,6 +175,8 @@ private:
   unsigned int asCode() const { return (this->value >> 8) & CODE_MASK; }
 };
 
+class ReadDeadline;
+
 class KeyCodeReader {
 public:
   static constexpr int DEFAULT_READ_TIMEOUT_MSEC = 100;
@@ -184,6 +186,8 @@ private:
   int timeout{DEFAULT_READ_TIMEOUT_MSEC};
   std::string keycode;      // single utf8 character (maybe raw bytes) or escape sequence
   Optional<KeyEvent> event; // recognized key event (via ANSI Escape Sequence)
+  std::string unread;
+  size_t unreadOffset{0}; // size of consumed bytes from head
 
 public:
   explicit KeyCodeReader(int fd) : fd(fd) {}
@@ -206,6 +210,10 @@ public:
   bool hasControlChar() const { return !this->empty() && isControlChar(this->keycode[0]); }
 
   bool hasEscapeSeq() const { return !this->empty() && isEscapeChar(this->keycode[0]); }
+
+  bool hasUnread() const { return this->unreadOffset < this->unread.size(); }
+
+  void appendToUnread(StringRef ref) { this->unread += ref; }
 
   /**
    * fetch code
@@ -249,74 +257,18 @@ public:
     return -1;
   }
 
-  template <typename Func>
-  static constexpr bool consumer_requirement_v =
-      std::is_same_v<bool, std::invoke_result_t<Func, StringRef>>;
+  bool intoBracketedPasteMode(FunctionRef<bool(StringRef)> func);
 
-  template <typename Func, enable_when<consumer_requirement_v<Func>> = nullptr>
-  bool intoBracketedPasteMode(Func func) const {
-    errno = 0;
-    bool noMem = false;
-    while (true) {
-      char buf;
-      if (ssize_t r = readRetryWithTimeout(this->fd, &buf, 1, this->timeout); r <= 0) {
-        if (r < 0) {
-          if (r == -2) {
-            errno = ETIME;
-          }
-          return false;
-        }
-        goto END;
-      }
-      switch (buf) {
-      case '\r':
-        if (!func({"\n", 1})) { // insert \n instead of \r
-          noMem = true;
-        }
-        continue;
-      case '\x1b': { // bracket stop \e[201~
-        char seq[6];
-        seq[0] = '\x1b';
-        constexpr char expect[] = {'[', '2', '0', '1', '~'};
-        unsigned int count = 0;
-        for (; count < std::size(expect); count++) {
-          if (ssize_t r = readRetryWithTimeout(this->fd, seq + count + 1, 1, this->timeout);
-              r <= 0) {
-            if (r < 0) {
-              if (r == -2) {
-                errno = ETIME;
-              }
-              return false;
-            }
-            goto END;
-          }
-          if (seq[count + 1] != expect[count]) {
-            if (!func({seq, count + 2})) {
-              noMem = true;
-            }
-            break;
-          }
-        }
-        if (count == std::size(expect)) {
-          goto END; // end bracket paste mode
-        }
-        continue;
-      }
-      default:
-        if (!func({&buf, 1})) {
-          noMem = true;
-        }
-        break;
-      }
-    }
+private:
+  ssize_t readByte(char &ch, int timeoutMSec);
 
-  END:
-    if (noMem) {
-      errno = ENOMEM;
-      return false;
-    }
-    return true;
-  }
+  ssize_t readCodePoint(char (&buf)[8], const ReadDeadline &dl);
+
+  ssize_t readAndAppendByte(int timeoutMSec);
+
+  ssize_t readRawKeyCode(const AtomicSigSet &watchSigSet, int timeoutMSec);
+
+  void prependToUnread(StringRef ref);
 };
 
 } // namespace arsh
