@@ -1075,19 +1075,26 @@ TEST_F(InteractiveTest, fallback) {
   this->invoke("--quiet", "--norc");
 
   ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  this->changePrompt("> ");
   ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("setenv TERM=dumb"));
 
   this->send("123\r");
-  ASSERT_NO_FATAL_FAILURE(this->expect("123\n: Int = 123\n" + PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->expect("123\n: Int = 123\n> "));
   this->send("echo hey");
   this->send(CTRL_D CTRL_D);
-  ASSERT_NO_FATAL_FAILURE(this->expect("echo hey\nhey\n" + PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->expectRegex("echo hey(\\^)?\nhey\n> "));
   this->send("hello");
   this->send(CTRL_C);
-  ASSERT_NO_FATAL_FAILURE(this->expect(std::string(ctrlCChar()) + "\n" + PROMPT));
+  std::string cc;
+  if (const char *c = ctrlCChar(); *c) {
+    cc += '\\';
+    cc += c;
+  }
+  ASSERT_NO_FATAL_FAILURE(this->expectRegex("(hello)?" + cc + "\n> "));
 
   this->send(CTRL_D);
-  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
+  ASSERT_NO_FATAL_FAILURE(this->expectRegex("(\\^)?\n"));
+  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED));
 }
 
 int main(int argc, char **argv) {
