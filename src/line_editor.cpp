@@ -1004,13 +1004,50 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
   }
 }
 
+static ssize_t readLineFallback(const int fd, char *buf, size_t bufLen) {
+  size_t len = 0;
+  const size_t cap = bufLen - 1; // reserve sentinel
+  while (len < cap) {
+    const ssize_t readSize = readWith(fd, buf + len, cap - len, {ReadRetry::NONE, -1});
+    if (readSize < 0) {
+      if (errno == EINTR) { // Ctrl-C
+        ARState::clearPendingSignal(SIGINT);
+        errno = EAGAIN;
+      }
+      const int old = errno;
+      static_cast<void>(writeAll(fd, "\n"));
+      errno = old;
+      return -1;
+    }
+    if (readSize == 0) {
+      static_cast<void>(writeAll(fd, "\n"));
+      if (len == 0) { // end of stream (same as Ctrl-D)
+        errno = 0;
+        return -1;
+      }
+      break;
+    }
+    len += static_cast<size_t>(readSize);
+    if (const auto ret = StringRef(buf, len).find('\n'); ret != StringRef::npos) {
+      len = ret;
+      break;
+    }
+  }
+  while (len && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) { // trim last newlines
+    len--;
+  }
+  buf[len] = '\0';
+  errno = 0;
+  return static_cast<ssize_t>(len);
+}
+
 /* The high level function that is the main API of the linenoise library.
  * This function checks if the terminal has basic capabilities, just checking
  * for a blacklist of stupid terminals, and later either calls the line
  * editing function or uses dummy fgets() so that you will be able to type
  * something even in the most desperate of the conditions. */
 ssize_t LineEditorObject::readline(ARState &state, StringRef prompt, char *buf, size_t bufLen) {
-  if (bufLen == 0 || bufLen > INT32_MAX) {
+  if (bufLen == 0 || bufLen > INT32_MAX || !buf) {
     errno = EINVAL;
     return -1;
   }
@@ -1056,21 +1093,10 @@ ssize_t LineEditorObject::readline(ARState &state, StringRef prompt, char *buf, 
   }
   errno = 0;
   if (isUnsupportedTerm(this->ttyFd)) {
-    auto r = writeAll(this->ttyFd, prompt);
-    static_cast<void>(r);
-    fsync(this->ttyFd);
-    bufLen--; // preserve for null terminated
-    ssize_t rlen = read(this->ttyFd, buf, bufLen);
-    if (rlen < 0) {
+    if (!writeAll(this->ttyFd, prompt)) {
       return -1;
     }
-    auto len = static_cast<size_t>(rlen);
-    buf[len] = '\0';
-    while (len && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) {
-      len--;
-      buf[len] = '\0';
-    }
-    return static_cast<ssize_t>(len);
+    return readLineFallback(this->ttyFd, buf, bufLen);
   }
   PathLikeChecker pathLikeChecker(state);
   RenderingContext ctx(buf, bufLen, prompt, pathLikeChecker);

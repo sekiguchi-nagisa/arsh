@@ -627,7 +627,7 @@ TEST_F(InteractiveTest, pipestatus) {
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(1, WaitStatus::EXITED, "\n"));
 }
 
-TEST_F(InteractiveTest, fallback) {
+TEST_F(InteractiveTest, cmdFallback) {
   this->invoke("--quiet", "--norc");
 
   ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
