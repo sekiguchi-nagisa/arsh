@@ -266,6 +266,163 @@ TEST_F(InteractiveTest, skip) {
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
 }
 
+TEST_F(InteractiveTest, wait1) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("sleep 1 &", ": Job = %1"));
+  std::this_thread::sleep_for(std::chrono::seconds(1));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpectRegex("wait", "", "^\\[1\\] \\+ [0-9]+ Done  sleep 1\n"));
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("var j = sleep 0.3 &"));
+  {
+    auto cleanup = this->withTimeout(500);
+    ASSERT_NO_FATAL_FAILURE(
+        this->sendLineAndExpectRegex("wait $j", "", "^\\[1\\] \\+ [0-9]+ Done  sleep 0.3\n"));
+  }
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 0));
+}
+
+TEST_F(InteractiveTest, wait2) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("{ sleep 0.5; exit 45; } &", ": Job = %1"));
+  std::this_thread::sleep_for(std::chrono::seconds(1));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpectRegex(
+      "1230 + 4", ": Int = 1234", "^\\[1\\] \\+ [0-9]+ Exit 45  \\{ sleep 0.5; exit 45; \\}\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 0));
+}
+
+TEST_F(InteractiveTest, wait3) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("var j = while(true){} &"));
+
+  // fg/bg/wait in subshell
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("$(wait $j); assert $? == 255", ": [String] = []"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$(fg $j); assert $? == 1", ": [String] = []",
+                                                  "(stdin):3: fg: no job control in this shell\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$(bg $j); assert $? == 1", ": [String] = []",
+                                                  "(stdin):4: bg: no job control in this shell\n"));
+
+  std::string err = format("^\\[1\\] \\+ [0-9]+ %s  while\\(true\\)\\{\\}\n", strsignal(SIGKILL));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpectRegex("$j.kill($SIGKILL); $j.wait()", ": Int = 137", err));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 1));
+}
+
+TEST_F(InteractiveTest, wait4) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("var j = while(true){} &!"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("jobs")); // disowned job is not printed
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("jobs $j", "", "(stdin):3: jobs: %1: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$(jobs $j)", ": [String] = []",
+                                                  "(stdin):4: jobs: %1: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("wait $j; assert $? == 127", "",
+                                                  "(stdin):5: wait: %1: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$j.kill($SIGKILL); $j.wait()", ": Int = 137"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 127));
+}
+
+TEST_F(InteractiveTest, bg1) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("read &", ": Job = %1"));
+  this->sendLine("fg");
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + "fg\nread\n"));
+  this->sendLine("true");
+  ASSERT_NO_FATAL_FAILURE(this->expect("true\n" + PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert $REPLY.empty()")); // REPLY is empty
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("read | __gets &", ": Job = %1"));
+  this->sendLine("fg");
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + "fg\nread | __gets\n"));
+  this->sendLine("false");
+  ASSERT_NO_FATAL_FAILURE(this->expect("false\n" + PROMPT));
+
+  // disable monitor option
+  {
+    auto cleanup = this->withTimeout(400);
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("call $BIN_NAME -c 'read &'"));
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert $? == 0"));
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("call $BIN_NAME -c 'read | __gets &'"));
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert $? == 0"));
+  }
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 0));
+}
+
+TEST_F(InteractiveTest, bg2) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("read &|", ": Job = %1"));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("fg", "", "(stdin):2: fg: current: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert $? == 1"));
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("read | __gets &!", ": Job = %2"));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("fg", "", "(stdin):5: fg: current: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert $? == 1"));
+
+  // disable monitor option
+  {
+    auto cleanup = this->withTimeout(400);
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("call $BIN_NAME -c 'read &!'"));
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert $? == 0"));
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("call $BIN_NAME -c 'read | __gets &|'"));
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert $? == 0"));
+  }
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 0));
+}
+
+TEST_F(InteractiveTest, disown1) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("disown", "", "(stdin):1: disown: current: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("var j1 = while(true 1){} &"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("var j2 = while(true 2){} &"));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("disown hoge %1", "", "(stdin):4: disown: hoge: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("jobs", "[1] - Running  while(true 1){}\n"
+                                                          "[2] + Running  while(true 2){}"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("disown %1 %2; assert $? == 0"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("jobs"));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("disown %1", "", "(stdin):8: disown: %1: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("wait $j1; assert $? == 127", "",
+                                                  "(stdin):9: wait: %1: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$j1.kill($SIGKILL); $j1.wait()", ": Int = 137"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$j2.kill($SIGTERM); $j2.wait()", ": Int = 143"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 127));
+}
+
+TEST_F(InteractiveTest, disown2) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("disown", "", "(stdin):1: disown: current: no such job\n"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("var j1 = while(true 1){} &"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("jobs", "[1] + Running  while(true 1){}"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("disown; assert $? == 0"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("jobs"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$j1.kill($SIGTERM); $j1.wait()", ": Int = 143"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 0));
+}
+
 TEST_F(InteractiveTest, read) {
   this->invoke("--quiet", "--norc");
 
@@ -384,6 +541,44 @@ TEST_F(InteractiveTest, cmdSubstitution) {
   ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$a", ": String = "));
   this->send(CTRL_D);
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
+}
+
+TEST_F(InteractiveTest, cmdsub_interactive) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+
+  // launch new arsh with force interactive
+  const char *line = "var aa = $(call $BIN_NAME -i --quiet --norc)";
+  this->sendLine(line);
+  std::this_thread::sleep_for(std::chrono::milliseconds(400));
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + line + "\n" + PROMPT));
+
+  line = "echo hello world";
+  this->sendLine(line);
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + line + "\n" + PROMPT));
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
+  // exit shell
+  this->send(CTRL_D);
+  ASSERT_NO_FATAL_FAILURE(this->expect("\n" + PROMPT));
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$aa", ": [String] = [hello, world]"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 0));
+}
+
+TEST_F(InteractiveTest, procsub_job) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(
+      this->sendLineAndExpect("var aa = >(__gets); assert ($aa as String).startsWith('/dev/fd/')"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("assert ! $JOB.get($aa.job() as String)"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("jobs"));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$aa.job().kill($SIGTERM)"));
+  std::string out = format(": Int = %d", 128 + SIGTERM);
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$aa.job().wait()", out.c_str()));
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndWait("exit", 0));
 }
 
 TEST_F(InteractiveTest, procSubstitution) {
