@@ -114,6 +114,7 @@
 #include <cstring>
 #include <unistd.h>
 
+#include "io.h"
 #include "line_buffer.h"
 #include "line_editor.h"
 #include "logger.h"
@@ -671,8 +672,8 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
       ctx.buf.commitLastChange();
       const auto oldTimeout = reader.getTimeout();
       reader.setTimeout(oldTimeout * 2);
-      bool r = reader.intoBracketedPasteMode(
-          [&ctx](StringRef ref) { return ctx.buf.insertToCursor(ref, true); });
+      auto func = [&ctx](const StringRef ref) { return ctx.buf.insertToCursor(ref, true); };
+      bool r = reader.intoBracketedPasteMode(func);
       reader.setTimeout(oldTimeout);
       const int old = errno;
       ctx.buf.commitLastChange();

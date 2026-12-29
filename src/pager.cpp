@@ -375,10 +375,11 @@ FETCH:
       std::string out;
       const auto oldTimeout = reader.getTimeout();
       reader.setTimeout(oldTimeout * 2);
-      const bool r = reader.intoBracketedPasteMode([&out](const StringRef ref) {
+      auto func = [&out](const StringRef ref) {
         out += ref; // TODO: check limit
         return true;
-      });
+      };
+      const bool r = reader.intoBracketedPasteMode(func);
       reader.setTimeout(oldTimeout);
       if (!r) {
         return EditActionStatus::ERROR;
