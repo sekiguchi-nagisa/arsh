@@ -133,6 +133,59 @@ TEST(KeyCodeReaderTest, timeout) {
   }
 }
 
+TEST(KeyCodeReaderTest, unread) {
+  {
+    Pipe pipe;
+    pipe.write("@");
+    KeyCodeReader reader(pipe.getReadPipe());
+    ASSERT_TRUE(reader.empty());
+    ASSERT_FALSE(reader.hasUnread());
+    reader.appendToUnread("123");
+    ASSERT_EQ(1, reader.fetch());
+    ASSERT_EQ("1", reader.get());
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ(1, reader.fetch());
+    ASSERT_EQ("2", reader.get());
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ(1, reader.fetch());
+    ASSERT_EQ("3", reader.get());
+    ASSERT_FALSE(reader.hasUnread());
+    ASSERT_EQ(1, reader.fetch());
+    ASSERT_EQ("@", reader.get());
+    ASSERT_FALSE(reader.hasUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("f");
+    KeyCodeReader reader(pipe.getReadPipe());
+    ASSERT_TRUE(reader.empty());
+    reader.appendToUnread("\x1b");
+    ASSERT_EQ(2, reader.fetch());
+    ASSERT_EQ(ESC_("f"), reader.get());
+    ASSERT_FALSE(reader.hasUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("う\x1b[201~");
+    KeyCodeReader reader(pipe.getReadPipe());
+    ASSERT_TRUE(reader.empty());
+    reader.appendToUnread("\x1b[200~あい\x1b[201");
+    ASSERT_EQ(6, reader.fetch());
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_TRUE(reader.hasBracketedPasteStart());
+    std::string out;
+    auto func = [&out](const StringRef ref) {
+      out += ref;
+      return true;
+    };
+    ASSERT_TRUE(reader.intoBracketedPasteMode(func));
+    ASSERT_EQ("あい\x1b[201う", out);
+    ASSERT_FALSE(reader.hasUnread());
+  }
+}
+
 TEST(KeyCodeReaderTest, invalid) {
   Pipe pipe;
   pipe.write("\xFF\xC2\xFF\xE0\x80\xFF\xF0\x80");

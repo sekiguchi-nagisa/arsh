@@ -17,7 +17,8 @@
 #ifndef ARSH_KEYCODE_H
 #define ARSH_KEYCODE_H
 
-#include "misc/detect.hpp"
+#include <cstdint>
+
 #include "misc/enum_util.hpp"
 #include "misc/flag_util.hpp"
 #include "misc/function_ref.hpp"
@@ -145,7 +146,7 @@ public:
     return this->isFuncKey() && this->asFuncKey() == FunctionKey::BRACKET_START;
   }
 
-  ModifierKey modifiers() const { return static_cast<ModifierKey>(this->value & 0xFF); }
+  ModifierKey modifiers() const { return static_cast<ModifierKey>(this->value & 0xFFu); }
 
   bool hasModifier(ModifierKey modifier) const { return hasFlag(this->modifiers(), modifier); }
 
@@ -172,7 +173,7 @@ public:
   };
 
 private:
-  unsigned int asCode() const { return (this->value >> 8) & CODE_MASK; }
+  unsigned int asCode() const { return (this->value >> 8u) & CODE_MASK; }
 };
 
 class ReadDeadline;
@@ -213,7 +214,7 @@ public:
 
   bool hasUnread() const { return this->unreadOffset < this->unread.size(); }
 
-  void appendToUnread(StringRef ref) { this->unread += ref; }
+  void appendToUnread(const StringRef ref) { this->unread += ref; }
 
   /**
    * fetch code
@@ -248,7 +249,7 @@ public:
     if (!e.isCodePoint()) {
       return -1;
     }
-    int codePoint = e.asCodePoint();
+    const int codePoint = e.asCodePoint();
     if (const auto m = e.modifiers(); m == ModifierKey{}) {
       return codePoint;
     } else if (m == ModifierKey::SHIFT && isShiftable(codePoint)) {
@@ -264,7 +265,14 @@ private:
 
   ssize_t readCodePoint(char (&buf)[8], const ReadDeadline &dl);
 
-  ssize_t readAndAppendByte(int timeoutMSec);
+  ssize_t readAndAppendByte(const int timeoutMSec) {
+    char b;
+    const ssize_t r = this->readByte(b, timeoutMSec);
+    if (r > 0) {
+      this->keycode += b;
+    }
+    return r;
+  }
 
   ssize_t readRawKeyCode(const AtomicSigSet &watchSigSet, int timeoutMSec);
 

@@ -311,7 +311,7 @@ static Optional<KeyEvent> resolveCSI(int num, ModifierKey modifiers, int alterna
   return {};
 }
 
-constexpr unsigned int numOfModifiers() {
+static constexpr unsigned int numOfModifiers() {
   constexpr ModifierKey table[] = {
 #define GEN_TABLE(E, D, S) ModifierKey::E,
       EACH_MODIFIER_KEY(GEN_TABLE)
@@ -320,7 +320,7 @@ constexpr unsigned int numOfModifiers() {
   return std::size(table);
 }
 
-constexpr ModifierKey fillModifiers() {
+static constexpr ModifierKey fillModifiers() {
   ModifierKey modifiers{};
   constexpr ModifierKey table[] = {
 #define GEN_TABLE(E, D, S) ModifierKey::E,
@@ -616,7 +616,7 @@ static const ModifierKey *lookupModifier(const std::string &normalizedKey) {
   return nullptr;
 }
 
-constexpr unsigned int numOfFuncKey() {
+static constexpr unsigned int numOfFuncKey() {
   constexpr FunctionKey table[] = {
 #define GEN_TABLE(E, S) FunctionKey::E,
       EACH_FUNCTION_KEY(GEN_TABLE)
@@ -877,8 +877,7 @@ public:
     if (!this->enabled) {
       return -1;
     }
-    const auto d =
-        std::chrono::duration_cast<std::chrono::milliseconds>(this->deadline - now()).count();
+    const auto d = std::chrono::ceil<std::chrono::milliseconds>(this->deadline - now()).count();
     return d < 0 ? 0 : static_cast<int>(d);
   }
 
@@ -930,15 +929,6 @@ ssize_t KeyCodeReader::readCodePoint(char (&buf)[8], const ReadDeadline &dl) {
     readSize++;
   }
   return readSize;
-}
-
-ssize_t KeyCodeReader::readAndAppendByte(const int timeoutMSec) {
-  char b;
-  const ssize_t r = this->readByte(b, timeoutMSec);
-  if (r > 0) {
-    this->keycode += b;
-  }
-  return r;
 }
 
 ssize_t KeyCodeReader::readRawKeyCode(const AtomicSigSet &watchSigSet, const int timeoutMSec) {
