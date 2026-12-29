@@ -505,16 +505,11 @@ ssize_t LineEditorObject::accept(ARState &state, RenderingContext &ctx, bool exp
   if (expandAbbr && tryToExpandAbbreviation(ctx.buf, this->abbrMap, ctx.tokenizeCache)) {
     this->refreshLine(state, ctx);
   }
-  if (auto ret = this->kickAcceptorCallback(state, ctx.buf)) {
-    if (ret.asOk()) {
-      return static_cast<ssize_t>(ctx.buf.getUsedSize());
-    }
+  if (!this->kickAcceptorCallback(state, ctx.buf)) {
     errno = EAGAIN;
     return -1;
-  } else {
-    errno = ret.asErr();
-    return -1;
   }
+  return static_cast<ssize_t>(ctx.buf.getUsedSize());
 }
 
 static bool rotateHistory(HistRotator &histRotate, bool continueRotate, LineBuffer &buf,
@@ -627,17 +622,12 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
     if (ssize_t r = reader.fetch(toSigSet(state.sigVector)); r <= 0) {
       if (r == -1) {
         if (errno == EINTR) {
-          if (auto ret = this->handleSignals(state)) {
-            if (ret.asOk()) {
-              this->refreshLine(state, ctx);
-              continue;
-            }
-            if (state.hasError()) {
-              errno = EAGAIN;
-              return -1;
-            }
-          } else {
-            errno = ret.asErr();
+          if (this->handleSignals(state)) {
+            this->refreshLine(state, ctx);
+            continue;
+          }
+          if (state.hasError()) {
+            errno = EAGAIN;
             return -1;
           }
         }
@@ -966,16 +956,12 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
         }
       } else if (r == -1) {
         if (errno == EINTR) {
-          if (auto ret = this->handleSignals(state)) {
-            if (ret.asOk()) {
-              this->refreshLine(state, ctx);
-              goto REDO_INSERT_KEYCODE;
-            }
-            if (state.hasError()) {
-              errno = EAGAIN;
-            }
-          } else {
-            errno = ret.asErr();
+          if (this->handleSignals(state)) {
+            this->refreshLine(state, ctx);
+            goto REDO_INSERT_KEYCODE;
+          }
+          if (state.hasError()) {
+            errno = EAGAIN;
           }
         }
         return -1;
@@ -1076,15 +1062,9 @@ ssize_t LineEditorObject::readline(ARState &state, StringRef prompt, char *buf, 
   if (this->promptCallback) {
     auto args = makeArgs(Value::createStr(prompt));
     Value callback = this->promptCallback;
-    auto ret = this->kickCallback(state, std::move(callback), std::move(args));
+    promptVal = this->kickCallback(state, std::move(callback), std::move(args));
     if (state.hasError()) {
       errno = EAGAIN;
-      return -1;
-    }
-    if (ret) {
-      promptVal = std::move(ret).take();
-    } else {
-      errno = ret.asErr();
       return -1;
     }
   }
@@ -1133,18 +1113,12 @@ EditActionStatus LineEditorObject::completeLine(ARState &state, RenderingContext
                                                 KeyCodeReader &reader, const bool backward) {
   reader.clear();
 
-  ObjPtr<CandidatesObject> candidates;
-  if (auto ret = this->kickCompletionCallback(state, ctx.buf.getToCursor())) {
-    candidates = std::move(ret).take();
-    if (!candidates || candidates->size() <= 1) {
-      this->refreshLine(state, ctx);
-    }
-    if (!candidates) {
-      return EditActionStatus::CANCEL;
-    }
-  } else {
-    errno = ret.asErr();
-    return EditActionStatus::ERROR;
+  ObjPtr<CandidatesObject> candidates = this->kickCompletionCallback(state, ctx.buf.getToCursor());
+  if (!candidates || candidates->size() <= 1) {
+    this->refreshLine(state, ctx);
+  }
+  if (!candidates) {
+    return EditActionStatus::CANCEL;
   }
 
   const auto watchSigSet = toSigSet(state.sigVector);
@@ -1194,18 +1168,14 @@ EditActionStatus LineEditorObject::completeLine(ARState &state, RenderingContext
   FIRST_DRAW:
     this->refreshLine(state, ctx, true, makeObserver(pager));
   FETCH:
-    if (ssize_t r = reader.fetch(watchSigSet); r <= 0) {
+    if (const ssize_t r = reader.fetch(watchSigSet); r <= 0) {
       if (r == -1 && errno == EINTR) {
-        if (auto ret = this->handleSignals(state)) {
-          if (ret.asOk()) {
-            goto FIRST_DRAW;
-          }
-          if (state.hasError()) {
-            status = EditActionStatus::CANCEL;
-            goto END;
-          }
-        } else {
-          errno = ret.asErr();
+        if (this->handleSignals(state)) {
+          goto FIRST_DRAW;
+        }
+        if (state.hasError()) {
+          status = EditActionStatus::CANCEL;
+          goto END;
         }
       }
       status = EditActionStatus::ERROR;
@@ -1273,15 +1243,10 @@ ROTATE:
       goto END;
     }
     if (status == EditActionStatus::CANCEL && errno == EINTR) {
-      if (auto ret = this->handleSignals(state)) {
-        if (ret.asOk()) {
-          status = EditActionStatus::CONTINUE;
-        }
-        if (state.hasError()) {
-          break;
-        }
-      } else {
-        errno = ret.asErr();
+      if (this->handleSignals(state)) {
+        status = EditActionStatus::CONTINUE;
+      }
+      if (state.hasError()) {
         break;
       }
     }
@@ -1294,8 +1259,7 @@ END:
   return status;
 }
 
-Result<Value, int> LineEditorObject::kickCallback(ARState &state, Value &&callback,
-                                                  CallArgs &&callArgs) {
+Value LineEditorObject::kickCallback(ARState &state, Value &&callback, CallArgs &&callArgs) {
   const int old = errno;
   auto oldStatus = state.getGlobal(BuiltinVarOffset::EXIT_STATUS);
   auto oldIFS = state.getGlobal(BuiltinVarOffset::IFS);
@@ -1324,14 +1288,14 @@ END:
   state.setGlobal(BuiltinVarOffset::REPLY_VAR, std::move(oldReply));
   state.setGlobal(BuiltinVarOffset::PIPESTATUS, std::move(oldPipe));
   errno = old;
-  if (errNum && !state.hasError()) { // not ignore exception
-    return Err(errNum);
+  if (errNum && !state.hasError()) { // report internal io error (but not ignore previous error)
+    raiseSystemError(state, errNum,
+                     "cannot change termios setting before and after line editor callback");
   }
-  return Ok(std::move(ret));
+  return ret;
 }
 
-Result<ObjPtr<CandidatesObject>, int> LineEditorObject::kickCompletionCallback(ARState &state,
-                                                                               StringRef line) {
+ObjPtr<CandidatesObject> LineEditorObject::kickCompletionCallback(ARState &state, StringRef line) {
   assert(this->completionCallback);
 
   const auto &modType = getCurRuntimeModule(state);
@@ -1340,26 +1304,20 @@ Result<ObjPtr<CandidatesObject>, int> LineEditorObject::kickCompletionCallback(A
   Value callback = this->completionCallback;
   const auto ret = this->kickCallback(state, std::move(callback), std::move(args));
   if (state.hasError()) {
-    return Ok(nullptr);
+    return nullptr;
   }
-  if (!ret) {
-    return Err(ret.asErr());
-  }
-  return Ok(toObjPtr<CandidatesObject>(ret.asOk()));
+  return toObjPtr<CandidatesObject>(ret);
 }
 
-Result<bool, int> LineEditorObject::kickAcceptorCallback(ARState &state, const LineBuffer &buf) {
+bool LineEditorObject::kickAcceptorCallback(ARState &state, const LineBuffer &buf) {
   if (this->acceptorCallback) {
-    if (auto ret =
-            this->kickCallback(state, this->acceptorCallback,
-                               makeArgs(Value::createStr(buf.get()),
-                                        this->history ? this->history : Value::createInvalid()))) {
-      return Ok(!state.hasError());
-    } else {
-      return Err(ret.asErr());
-    }
+    auto ret = this->kickCallback(state, this->acceptorCallback,
+                                  makeArgs(Value::createStr(buf.get()),
+                                           this->history ? this->history : Value::createInvalid()));
+    static_cast<void>(ret); // always ignore result
+    return !state.hasError();
   }
-  return Ok(!this->history || this->history->append(state, Value::createStr(buf.get())));
+  return !this->history || this->history->append(state, Value::createStr(buf.get()));
 }
 
 static ObjPtr<ArrayObject> toObj(const TypePool &pool, const KillRing &killRing) {
@@ -1412,14 +1370,10 @@ bool LineEditorObject::kickCustomCallback(ARState &state, LineBuffer &buf, Custo
   if (state.hasError()) {
     return false;
   }
-  if (!ret) {
-    errno = ret.asErr();
+  if (ret.isInvalid()) {
     return false;
   }
-  if (ret.asOk().isInvalid()) {
-    return false;
-  }
-  assert(ret.asOk().hasStrRef());
+  assert(ret.hasStrRef());
   switch (type) {
   case CustomActionType::REPLACE_WHOLE:
   case CustomActionType::REPLACE_WHOLE_ACCEPT:
@@ -1433,16 +1387,16 @@ bool LineEditorObject::kickCustomCallback(ARState &state, LineBuffer &buf, Custo
   case CustomActionType::KILL_RING_SELECT:
     break;
   }
-  return buf.insertToCursor(ret.asOk().asStrRef());
+  return buf.insertToCursor(ret.asStrRef());
 }
 
-Result<bool, int> LineEditorObject::handleSignals(ARState &state) {
+bool LineEditorObject::handleSignals(ARState &state) {
   errno = 0; // clear EINTR
   if (ARState::hasSignal(SIGWINCH)) {
     if (!state.sigVector.lookup(SIGWINCH)) {
       ARState::clearPendingSignal(SIGWINCH);
       if (!ARState::hasSignals()) { // if received signal is only SIGWINCH, just refresh.
-        return Ok(true);
+        return true;
       }
     }
   }
@@ -1451,12 +1405,10 @@ Result<bool, int> LineEditorObject::handleSignals(ARState &state) {
   auto args = makeArgs(Value::createSig(SIGHUP));   // dummy
   /**
    * implicitly call signal handler via dummy function call
+   * always ignore result
    */
-  if (auto ret = this->kickCallback(state, std::move(func), std::move(args))) {
-    return Ok(!state.hasError());
-  } else {
-    return Err(ret.asErr());
-  }
+  static_cast<void>(this->kickCallback(state, std::move(func), std::move(args)));
+  return !state.hasError();
 }
 
 Value LineEditorObject::getkey(ARState &state) {

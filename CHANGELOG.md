@@ -18,14 +18,15 @@
 
 - **Breaking Change**: change termios setting in ``LineEditor``
     - like other shells, inherit original termios setting due to reflect ``stty``
-    - disable ``IXOFF`` if disabled flow control
+    - disable ``IXOFF`` by default
+        - if ``flow-control`` is enabled, set ``IXON|IXOFF``
     - disable ``OPOST`` (post-processing) due to manually emit ``\r\n``
     - disable ``PARENB``/``CSTOPB``
 - improve token-aware line edit op within the following tokens
     - string literal ``'string'``, ``$'string'``
     - regex literal
 - improve internal io error reporting of ``LineEditor``
-    - now correctly report `tcsetattr` error during user-specified callback
+    - now correctly report `tcsetattr` error before and after user-specified callback
 
 ### Fixed
 

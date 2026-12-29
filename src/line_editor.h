@@ -207,15 +207,14 @@ private:
    * @param callback
    * @param callArgs
    * @return
-   * if internal error (during restore tty setting), return errno
+   * if internal error (change tty setting), report as SystemError
    * otherwise, return callback result
    */
-  [[nodiscard]] Result<Value, int> kickCallback(ARState &state, Value &&callback,
-                                                CallArgs &&callArgs);
+  [[nodiscard]] Value kickCallback(ARState &state, Value &&callback, CallArgs &&callArgs);
 
-  Result<ObjPtr<CandidatesObject>, int> kickCompletionCallback(ARState &state, StringRef line);
+  ObjPtr<CandidatesObject> kickCompletionCallback(ARState &state, StringRef line);
 
-  Result<bool, int> kickAcceptorCallback(ARState &state, const LineBuffer &buf);
+  bool kickAcceptorCallback(ARState &state, const LineBuffer &buf);
 
   /**
    *
@@ -224,7 +223,7 @@ private:
    * @param type
    * @param index
    * @return
-   * if has error or does not insert, return false
+   * if error or not insert, return false (if not insert, set errno)
    */
   bool kickCustomCallback(ARState &state, LineBuffer &buf, CustomActionType type,
                           unsigned int index);
@@ -232,10 +231,9 @@ private:
   /**
    * @param state
    * @return
-   * if internal error, return errno
    * if need refresh, return true. otherwise, return false (always has exception)
    */
-  Result<bool, int> handleSignals(ARState &state);
+  bool handleSignals(ARState &state);
 };
 
 } // namespace arsh
