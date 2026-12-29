@@ -4,6 +4,9 @@ on:
   push:
     branches: [ master, ]
 
+permissions:
+  contents: read
+
 jobs:
   build_on_linux_coverage:
     runs-on: ubuntu-24.04
