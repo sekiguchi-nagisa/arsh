@@ -1255,8 +1255,11 @@ TEST(DSRTest, parse) {
   ASSERT_EQ(9, ret.cols);
   ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[012;o9R"));
   ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9R "));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9RR"));
   ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[0;9R"));
   ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[1;0R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[111111111111111111111111111;8R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[11;999999999999999999999999999999R"));
   ret = CursorPos::fromDSRCursorPosEscape("\x1b[012;009R");
   ASSERT_TRUE(ret);
   ASSERT_EQ(12, ret.rows);
