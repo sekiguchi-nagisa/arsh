@@ -32,6 +32,11 @@ struct Pipe {
   int getReadPipe() const { return this->fds[0]; }
 
   int getWritePipe() const { return this->fds[1]; }
+
+  void closeReadPipe() {
+    close(this->fds[0]);
+    this->fds[0] = -1;
+  }
 };
 
 TEST(KeyCodeReaderTest, base) {
@@ -1232,6 +1237,175 @@ TEST_F(KeyCodeTest, InvalidkeyName) {
                         : is<std::string>(p.eventOrErr) ? get<std::string>(p.eventOrErr).c_str()
                                                         : ""));
     ASSERT_NO_FATAL_FAILURE(checkName(p.keyName, p.eventOrErr));
+  }
+}
+
+TEST(DSRTest, parse) {
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape(""));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("1"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1bw"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b["));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[)"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[1"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12U"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;Y"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9@"));
+  auto ret = CursorPos::fromDSRCursorPosEscape("\x1b[12;9R");
+  ASSERT_TRUE(ret);
+  ASSERT_EQ(12, ret.rows);
+  ASSERT_EQ(9, ret.cols);
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[012;o9R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9R "));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9RR"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[0;9R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[1;0R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[111111111111111111111111111;8R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[11;999999999999999999999999999999R"));
+  ret = CursorPos::fromDSRCursorPosEscape("\x1b[012;009R");
+  ASSERT_TRUE(ret);
+  ASSERT_EQ(12, ret.rows);
+  ASSERT_EQ(9, ret.cols);
+}
+
+TEST(DSRTest, base) {
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(-1, pos);
+    ASSERT_EQ(DSRStatus::OK, s);
+    ASSERT_FALSE(reader.hasUnread());
+    ASSERT_EQ(12, pos.rows);
+    ASSERT_EQ(9, pos.cols);
+  }
+
+  {
+    Pipe pipe;
+    pipe.write(";0999R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    reader.appendToUnread("う\x1b[56");
+    CursorPos pos;
+    auto s = reader.readDSRResponse(-1, pos);
+    ASSERT_EQ(DSRStatus::OK, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("う", reader.getUnread());
+    ASSERT_EQ(56, pos.rows);
+    ASSERT_EQ(999, pos.cols);
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9SA@\x1b[12;20R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    reader.appendToUnread("あい");
+    CursorPos pos;
+    auto s = reader.readDSRResponse(-1, pos);
+    ASSERT_EQ(DSRStatus::OK, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("あい\x1b[12;9SA@", reader.getUnread());
+    ASSERT_EQ(12, pos.rows);
+    ASSERT_EQ(20, pos.cols);
+  }
+}
+
+TEST(DSRTest, timeout) {
+  {
+    Pipe pipe;
+    pipe.write("");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_FALSE(reader.hasUnread());
+    ASSERT_EQ("", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("あいう");
+    KeyCodeReader reader(pipe.getReadPipe());
+    reader.appendToUnread("@12");
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("@12あいう", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9S"); // broken format
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("\x1b[12;9S", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9"); // broken format
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("\x1b[12;9", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9\x1b[12;20R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("\x1b[12;9\x1b[12;20R", reader.getUnread());
+  }
+}
+
+static void emptySignalHandler(int) {}
+
+TEST(DSRTest, error) {
+  {
+    Pipe pipe;
+    pipe.write("\x1b[123;20R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    pipe.closeReadPipe();
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::ERROR, s);
+    ASSERT_EQ(EBADF, errno);
+    ASSERT_FALSE(reader.hasUnread());
+  }
+
+  {
+    // sigaction(SIGALRM, )
+    struct sigaction action{};
+    struct sigaction oldAction;
+    sigfillset(&action.sa_mask);
+    action.sa_handler = emptySignalHandler;
+    sigaction(SIGALRM, &action, &oldAction);
+    auto cleanup = finally([&oldAction] { sigaction(SIGALRM, &oldAction, nullptr); });
+
+    Pipe pipe;
+    pipe.write("");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    AtomicSigSet set;
+    set.add(SIGALRM); // watch SIGALRM
+    alarm(1);
+    auto s = reader.readDSRResponse(set, -1, pos);
+    ASSERT_EQ(DSRStatus::CANCEL, s);
+    ASSERT_EQ(EINTR, errno);
+    ASSERT_FALSE(reader.hasUnread());
   }
 }
 

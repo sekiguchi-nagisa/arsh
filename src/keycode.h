@@ -176,6 +176,27 @@ private:
   unsigned int asCode() const { return (this->value >> 8u) & CODE_MASK; }
 };
 
+struct CursorPos { // normally 1-based index
+  unsigned int rows{0};
+  unsigned int cols{0};
+
+  explicit operator bool() const { return this->rows > 0 && this->cols > 0; }
+
+  /**
+   * parse `ESC [ rows ; cols R` style escape sequence
+   * @param ref
+   * @return
+   */
+  static CursorPos fromDSRCursorPosEscape(StringRef ref);
+};
+
+enum class DSRStatus : unsigned char {
+  OK,       // successfully read DSR reply
+  NO_REPLY, // no reply (timeout or not supported)
+  CANCEL,   // cancel by signal
+  ERROR,    // io error
+};
+
 class ReadDeadline;
 
 class KeyCodeReader {
@@ -213,6 +234,8 @@ public:
   bool hasEscapeSeq() const { return !this->empty() && isEscapeChar(this->keycode[0]); }
 
   bool hasUnread() const { return this->unreadOffset < this->unread.size(); }
+
+  const auto &getUnread() const { return this->unread; }
 
   void appendToUnread(const StringRef ref) { this->unread += ref; }
 
@@ -260,6 +283,14 @@ public:
 
   bool intoBracketedPasteMode(FunctionRef<bool(StringRef)> func);
 
+  DSRStatus readDSRResponse(const AtomicSigSet &watchSigSet, int timeoutMSec, CursorPos &cursorPos);
+
+  DSRStatus readDSRResponse(const int timeoutMSec, CursorPos &cursorPos) {
+    AtomicSigSet set;
+    set.add(SIGWINCH);
+    return this->readDSRResponse(set, timeoutMSec, cursorPos);
+  }
+
 private:
   ssize_t readByte(char &ch, int timeoutMSec);
 
@@ -274,9 +305,16 @@ private:
     return r;
   }
 
+  /**
+   *
+   * @param watchSigSet
+   * @param timeoutMSec
+   * @return
+   * if io error, return -1
+   * if timeout, return -2
+   * otherwise, return read size
+   */
   ssize_t readRawKeyCode(const AtomicSigSet &watchSigSet, int timeoutMSec);
-
-  void prependToUnread(StringRef ref);
 };
 
 } // namespace arsh
