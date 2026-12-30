@@ -1235,6 +1235,34 @@ TEST_F(KeyCodeTest, InvalidkeyName) {
   }
 }
 
+TEST(DSRTest, parse) {
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape(""));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("1"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1bw"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b["));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[)"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[1"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12U"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;Y"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9@"));
+  auto ret = CursorPos::fromDSRCursorPosEscape("\x1b[12;9R");
+  ASSERT_TRUE(ret);
+  ASSERT_EQ(12, ret.rows);
+  ASSERT_EQ(9, ret.cols);
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[012;o9R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[12;9R "));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[0;9R"));
+  ASSERT_FALSE(CursorPos::fromDSRCursorPosEscape("\x1b[1;0R"));
+  ret = CursorPos::fromDSRCursorPosEscape("\x1b[012;009R");
+  ASSERT_TRUE(ret);
+  ASSERT_EQ(12, ret.rows);
+  ASSERT_EQ(9, ret.cols);
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
