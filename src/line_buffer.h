@@ -262,6 +262,24 @@ public:
     this->deleteToCursor(this->getUsedSize());
   }
 
+  /**
+   * swap current char and previous
+   * ex. CAB -> CBA
+   * @return /
+   */
+  bool transposeChar() {
+    if (this->getCursor() == 0) { //  does not swap
+      return false;
+    }
+    if (this->getCursor() == this->getUsedSize()) {
+      this->moveCursorToLeftByChar();
+    }
+    return this->intoAtomicEdit([](LineBuffer &b) {
+      std::string cutStr;
+      return b.deletePrevChar(&cutStr) && b.moveCursorToRightByChar() && b.insertToCursor(cutStr);
+    });
+  }
+
   bool moveCursorToLeftByChar() {
     if (this->getCursor() > 0) {
       this->cursor -= this->prevCharBytes();
