@@ -1371,6 +1371,8 @@ TEST(DSRTest, timeout) {
   }
 }
 
+static void emptySignalHandler(int) {}
+
 TEST(DSRTest, error) {
   {
     Pipe pipe;
@@ -1385,6 +1387,14 @@ TEST(DSRTest, error) {
   }
 
   {
+    // sigaction(SIGALRM, )
+    struct sigaction action{};
+    struct sigaction oldAction;
+    sigfillset(&action.sa_mask);
+    action.sa_handler = emptySignalHandler;
+    sigaction(SIGALRM, &action, &oldAction);
+    auto cleanup = finally([&oldAction] { sigaction(SIGALRM, &oldAction, nullptr); });
+
     Pipe pipe;
     pipe.write("");
     KeyCodeReader reader(pipe.getReadPipe());
