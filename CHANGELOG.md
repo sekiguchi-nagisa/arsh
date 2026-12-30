@@ -22,6 +22,7 @@
         - if ``flow-control`` is enabled, set ``IXON|IXOFF``
     - disable ``OPOST`` (post-processing) due to manually emit ``\r\n``
     - disable ``PARENB``/``CSTOPB``
+- **Breaking Change**: rename ``LineEditor#getkey`` with ``LineEditor#getKey`` for naming consistency
 - improve token-aware line edit op within the following tokens
     - string literal ``'string'``, ``$'string'``
     - regex literal
@@ -50,7 +51,7 @@
     - not clear tokenize cache after token edit
     - fix undo count in completion
     - correctly check out of memory error after custom edit op
-    - fix io error handling of ``getkey`` method
+    - fix io error handling of ``getKey`` method
 - fix custom action lookup from sparse entries
 
 ## [0.43.0] - 2026-09-30

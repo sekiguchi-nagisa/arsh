@@ -391,7 +391,7 @@ type LineEditor()
 
 function readLine(prompt: String?): String? for LineEditor
 
-function getkey(): (String, String) for LineEditor
+function getKey(): (String, String) for LineEditor
 
 function setCompleter(comp: ((Module, String) -> Candidates)?): Void for LineEditor
 

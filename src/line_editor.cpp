@@ -1392,7 +1392,7 @@ bool LineEditorObject::handleSignals(ARState &state) {
   return !state.hasError();
 }
 
-Value LineEditorObject::getkey(ARState &state) {
+Value LineEditorObject::getKey(ARState &state) {
   int errNum = 0;
   Value ret;
 
