@@ -1006,21 +1006,6 @@ END:
   return static_cast<ssize_t>(this->keycode.size());
 }
 
-void KeyCodeReader::prependToUnread(const StringRef ref) {
-  if (ref.empty()) {
-    return;
-  }
-  if (this->hasUnread()) {
-    std::string buf = ref.toString();
-    buf.append(this->unread.begin() + static_cast<ssize_t>(this->unreadOffset), this->unread.end());
-    this->unread = std::move(buf);
-  } else {
-    this->unread.clear();
-    this->unread += ref;
-  }
-  this->unreadOffset = 0;
-}
-
 ssize_t KeyCodeReader::fetch(const AtomicSigSet &watchSigSet) {
   const auto readSize = this->readRawKeyCode(watchSigSet, -1);
   if (readSize <= 0) {
@@ -1093,6 +1078,83 @@ END:
     return false;
   }
   return true;
+}
+
+#define TRY(E)                                                                                     \
+  do {                                                                                             \
+    if (!(E)) {                                                                                    \
+      return {};                                                                                   \
+    }                                                                                              \
+  } while (false)
+
+// ESC [ rows ; cols R
+CursorPos CursorPos::fromDSRCursorPosEscape(StringRef ref) {
+  TRY(!ref.empty() && isEscapeChar(ref[0]));
+  ref.removePrefix(1);
+  TRY(!ref.empty() && ref[0] == '[');
+  ref.removePrefix(1);
+  CursorPos cursorPos;
+  if (const int r = parseNum(ref, 0); r > 0) {
+    cursorPos.rows = static_cast<unsigned int>(r);
+  } else {
+    return {};
+  }
+  TRY(!ref.empty() && ref[0] == ';');
+  ref.removePrefix(1);
+  if (const int r = parseNum(ref, 0); r > 0) {
+    cursorPos.cols = static_cast<unsigned int>(r);
+  } else {
+    return {};
+  }
+  TRY(!ref.empty() && ref[0] == 'R');
+  ref.removePrefix(1);
+  TRY(ref.empty());
+  return cursorPos;
+}
+
+DSRStatus KeyCodeReader::readDSRResponse(const AtomicSigSet &watchSigSet, int timeoutMSec,
+                                         CursorPos &cursorPos) {
+  const ReadDeadline dl(timeoutMSec);
+  std::string unrecognized;
+  DSRStatus status;
+  while (true) {
+    const auto remain = dl.remainMSec();
+    if (remain == 0) {
+      status = DSRStatus::NO_REPLY;
+      break;
+    }
+    if (const ssize_t readSize = this->readRawKeyCode(watchSigSet, remain); readSize <= 0) {
+      if (readSize == -2 || readSize == 0) {
+        status = DSRStatus::NO_REPLY;
+      } else if (errno == EINTR) {
+        status = DSRStatus::CANCEL;
+      } else {
+        assert(errno != 0);
+        status = DSRStatus::ERROR;
+      }
+      break;
+    }
+    // check response format
+    if (const auto ret = CursorPos::fromDSRCursorPosEscape(this->keycode)) {
+      cursorPos = ret;
+      status = DSRStatus::OK;
+      break;
+    }
+    unrecognized += this->keycode;
+  }
+
+  // prepend unrecognized buffer to unread
+  const int old = errno;
+  if (!unrecognized.empty()) {
+    if (this->hasUnread()) {
+      unrecognized.append(this->unread.begin() + static_cast<ssize_t>(this->unreadOffset),
+                          this->unread.end());
+    }
+    this->unread = std::move(unrecognized);
+    this->unreadOffset = 0;
+  }
+  errno = old;
+  return status;
 }
 
 } // namespace arsh
