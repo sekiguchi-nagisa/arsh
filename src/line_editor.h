@@ -164,7 +164,7 @@ public:
    * (keycode, event): (String, String).
    * if throw error, return empty
    */
-  Value getkey(ARState &state);
+  Value getKey(ARState &state);
 
 private:
   void setFeature(LineEditorFeature f, bool set) {
