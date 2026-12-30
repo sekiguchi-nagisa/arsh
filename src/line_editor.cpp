@@ -257,6 +257,29 @@ namespace arsh {
 // ##     LineEditorObject     ##
 // ##############################
 
+static constexpr int DSR_RESPONSE_TIMEOUT_MSEC = 1000;
+
+static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader,
+                                const AtomicSigSet &watchSigSet, CursorPos &pos) {
+  constexpr char DSR[] = "\x1b[6n";
+  if (!writeAll(ttyFd, DSR, sizeof(DSR) - 1)) {
+    return DSRStatus::ERROR;
+  }
+  return reader.readDSRResponse(watchSigSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
+}
+
+/*
+static int preparePrompt(int ttyFd) {
+  if (getCursorPosition(ttyFd, true) > 1) {
+    constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
+    if (!writeAll(ttyFd, s, std::size(s) - 1)) {
+      return -1;
+    }
+  }
+  return 0;
+}
+ */
+
 LineEditorObject::LineEditorObject(ARState &state)
     : ObjectWithRtti(TYPE::LineEditor), ttyFd(state.getTTYFd()) {}
 
@@ -589,7 +612,7 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
     dprintf(this->ttyFd, "\x1b]133;D;%d\x1b\\" OSC133_("A"), state.getMaskedExitStatus());
   }
   checkProperty(ctx.ps, this->ttyFd);
-  if (this->eaw != 0) { // force set east asin width
+  if (this->eaw != 0) { // force set east-asian width
     ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
   }
   state.setGlobal(BuiltinVarOffset::EAW,
