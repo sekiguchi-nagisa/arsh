@@ -32,6 +32,11 @@ struct Pipe {
   int getReadPipe() const { return this->fds[0]; }
 
   int getWritePipe() const { return this->fds[1]; }
+
+  void closeReadPipe() {
+    close(this->fds[0]);
+    this->fds[0] = -1;
+  }
 };
 
 TEST(KeyCodeReaderTest, base) {
@@ -1363,6 +1368,34 @@ TEST(DSRTest, timeout) {
     ASSERT_EQ(DSRStatus::NO_REPLY, s);
     ASSERT_TRUE(reader.hasUnread());
     ASSERT_EQ("\x1b[12;9\x1b[12;20R", reader.getUnread());
+  }
+}
+
+TEST(DSRTest, error) {
+  {
+    Pipe pipe;
+    pipe.write("\x1b[123;20R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    pipe.closeReadPipe();
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::ERROR, s);
+    ASSERT_EQ(EBADF, errno);
+    ASSERT_FALSE(reader.hasUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    AtomicSigSet set;
+    set.add(SIGALRM); // watch SIGALRM
+    alarm(1);
+    auto s = reader.readDSRResponse(set, -1, pos);
+    ASSERT_EQ(DSRStatus::CANCEL, s);
+    ASSERT_EQ(EINTR, errno);
+    ASSERT_FALSE(reader.hasUnread());
   }
 }
 
