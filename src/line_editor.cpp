@@ -109,9 +109,7 @@
  */
 
 #include <cerrno>
-#include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <unistd.h>
 
 #include "io.h"
@@ -207,10 +205,8 @@ static void linenoiseBeep(const int fd) {
  * @return
  */
 static bool underMultiplexer() {
-  if (const char *v = getenv("TERM")) {
-    if (StringRef(v).contains("screen")) {
-      return true;
-    }
+  if (const char *v = getenv("TERM"); v && StringRef(v).contains("screen")) {
+    return true;
   }
   if (getenv("TMUX")) {
     return true;
@@ -251,22 +247,6 @@ static void checkProperty(CharWidthProperties &ps, const int ttyFd) {
     }
     ps.setProperty(p, len);
   }
-}
-
-/* =========================== Line editing ================================= */
-
-static bool linenoiseEditSwapChars(LineBuffer &buf) {
-  if (buf.getCursor() == 0) { //  does not swap
-    return false;
-  }
-  if (buf.getCursor() == buf.getUsedSize()) {
-    buf.moveCursorToLeftByChar();
-  }
-
-  return buf.intoAtomicEdit([](LineBuffer &b) {
-    std::string cutStr;
-    return b.deletePrevChar(&cutStr) && b.moveCursorToRightByChar() && b.insertToCursor(cutStr);
-  });
 }
 
 // +++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -751,7 +731,7 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
       }
       continue;
     case EditActionType::TRANSPOSE_CHAR: /* swaps current character with previous */
-      if (linenoiseEditSwapChars(ctx.buf)) {
+      if (ctx.buf.transposeChar()) {
         this->refreshLine(state, ctx);
       }
       continue;
