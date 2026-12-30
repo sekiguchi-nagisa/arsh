@@ -17,7 +17,7 @@
 #### Builtin
 
 - **Breaking Change**: change termios setting in ``LineEditor``
-    - like other shells, inherit original termios setting due to reflect ``stty``
+    - like other shells, inherit original termios setting due to reflect ``stty`` result
     - disable ``IXOFF`` by default
         - if ``flow-control`` is enabled, set ``IXON|IXOFF``
     - disable ``OPOST`` (post-processing) due to manually emit ``\r\n``
@@ -33,7 +33,7 @@
 
 - fix some regex features
     - bugfix ``RGIEmoji`` matching
-    - bugfix capture groups in positive lookaround
+    - bugfix capture groups within positive lookaround
 - fix ``Regex#matchAll``, ``Regex#replace``, ``Regex#split`` and same internal regex api
     - if empty match, advance input position
 - fix ``forward-token``, ``kill-token`` within last token
@@ -43,16 +43,16 @@
     - ``[]`` is now syntax error
     - correctly unescape ``a/b\/*`` (backslash before path separator)
     - error message of invalid char class name
-- fix operand stack depth calculation. now report code gen error
+- fix operand stack depth calculation. now report as code gen error
 - fix internal hash value calculation of tuple object
-- fix graphem/word break property lookup
+- fix grapheme/word break property lookup
 - fix internal line editor functions
     - fix terminal property checking of emoji zwj sequence
-    - not clear tokenize cache after token edit
-    - fix undo count in completion
+    - not clear tokenize cache after token edit op
+    - fix undo count of completion
     - correctly check out of memory error after custom edit op
     - fix io error handling of ``getKey`` method
-- fix custom action lookup from sparse entries
+- fix custom action lookup after custom action deletion
 
 ## [0.43.0] - 2026-09-30
 
