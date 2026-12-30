@@ -235,6 +235,8 @@ public:
 
   bool hasUnread() const { return this->unreadOffset < this->unread.size(); }
 
+  const auto &getUnread() const { return this->unread; }
+
   void appendToUnread(const StringRef ref) { this->unread += ref; }
 
   /**
@@ -283,7 +285,7 @@ public:
 
   DSRStatus readDSRResponse(const AtomicSigSet &watchSigSet, int timeoutMSec, CursorPos &cursorPos);
 
-  DSRStatus readDSRResponse(int timeoutMSec, CursorPos &cursorPos) {
+  DSRStatus readDSRResponse(const int timeoutMSec, CursorPos &cursorPos) {
     AtomicSigSet set;
     set.add(SIGWINCH);
     return this->readDSRResponse(set, timeoutMSec, cursorPos);

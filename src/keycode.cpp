@@ -1112,7 +1112,7 @@ CursorPos CursorPos::fromDSRCursorPosEscape(StringRef ref) {
   return cursorPos;
 }
 
-DSRStatus KeyCodeReader::readDSRResponse(const AtomicSigSet &watchSigSet, int timeoutMSec,
+DSRStatus KeyCodeReader::readDSRResponse(const AtomicSigSet &watchSigSet, const int timeoutMSec,
                                          CursorPos &cursorPos) {
   const ReadDeadline dl(timeoutMSec);
   std::string unrecognized;

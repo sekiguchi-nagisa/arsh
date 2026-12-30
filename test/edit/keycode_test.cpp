@@ -1266,6 +1266,106 @@ TEST(DSRTest, parse) {
   ASSERT_EQ(9, ret.cols);
 }
 
+TEST(DSRTest, base) {
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(-1, pos);
+    ASSERT_EQ(DSRStatus::OK, s);
+    ASSERT_FALSE(reader.hasUnread());
+    ASSERT_EQ(12, pos.rows);
+    ASSERT_EQ(9, pos.cols);
+  }
+
+  {
+    Pipe pipe;
+    pipe.write(";0999R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    reader.appendToUnread("う\x1b[56");
+    CursorPos pos;
+    auto s = reader.readDSRResponse(-1, pos);
+    ASSERT_EQ(DSRStatus::OK, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("う", reader.getUnread());
+    ASSERT_EQ(56, pos.rows);
+    ASSERT_EQ(999, pos.cols);
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9SA@\x1b[12;20R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    reader.appendToUnread("あい");
+    CursorPos pos;
+    auto s = reader.readDSRResponse(-1, pos);
+    ASSERT_EQ(DSRStatus::OK, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("あい\x1b[12;9SA@", reader.getUnread());
+    ASSERT_EQ(12, pos.rows);
+    ASSERT_EQ(20, pos.cols);
+  }
+}
+
+TEST(DSRTest, timeout) {
+  {
+    Pipe pipe;
+    pipe.write("");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_FALSE(reader.hasUnread());
+    ASSERT_EQ("", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("あいう");
+    KeyCodeReader reader(pipe.getReadPipe());
+    reader.appendToUnread("@12");
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("@12あいう", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9S"); // broken format
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("\x1b[12;9S", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9"); // broken format
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("\x1b[12;9", reader.getUnread());
+  }
+
+  {
+    Pipe pipe;
+    pipe.write("\x1b[12;9\x1b[12;20R");
+    KeyCodeReader reader(pipe.getReadPipe());
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::NO_REPLY, s);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("\x1b[12;9\x1b[12;20R", reader.getUnread());
+  }
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
