@@ -184,6 +184,7 @@ static DSRStatus preparePrompt(const int ttyFd, KeyCodeReader &reader,
                                const AtomicSigSet &watchSigSet) {
   DSRStatus status;
   do {
+    errno = 0;
     CursorPos pos;
     status = queryCursorPos(ttyFd, reader, watchSigSet, pos);
     if (status == DSRStatus::OK && pos.cols > 1) {
@@ -232,6 +233,7 @@ static DSRStatus checkProperty(const int ttyFd, KeyCodeReader &reader,
     CursorPos pos;
     DSRStatus status;
     do {
+      errno = 0;
       status = reader.readDSRResponse(watchSigSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
     } while (status == DSRStatus::CANCEL);
     if (status != DSRStatus::OK) {
