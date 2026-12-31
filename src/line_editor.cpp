@@ -571,7 +571,29 @@ static AtomicSigSet toSigSet(const SignalVector &sigVector) {
     sigSet.add(e.first);
   }
   sigSet.add(SIGWINCH);
+  assert(!sigSet.has(SIGCHLD)); // not watch SIGCHLD
   return sigSet;
+}
+
+ssize_t LineEditorObject::waitKeyEvent(ARState &state, RenderingContext &ctx, KeyCodeReader &reader,
+                                       const ObserverPtr<ArrayPager> pager) {
+REDO:
+  if (ARState::hasSignalsExceptFor(SIGCHLD)) { // check pending signals before read
+    errno = EINTR;
+  } else if (const ssize_t r = reader.fetch(toSigSet(state.sigVector)); r >= 0) {
+    return r;
+  }
+  if (errno == EINTR) {
+    if (this->handleSignals(state)) {
+      this->refreshLine(state, ctx, true, pager);
+      goto REDO;
+    }
+    if (state.hasError()) {
+      errno = EAGAIN;
+      return -1;
+    }
+  }
+  return -1;
 }
 
 ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
@@ -600,21 +622,11 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
   unsigned int yankedSize = 0;
   KeyCodeReader reader(this->ttyFd);
   while (true) {
-    if (ssize_t r = reader.fetch(toSigSet(state.sigVector)); r <= 0) {
+    if (ssize_t r = this->waitKeyEvent(state, ctx, reader); r <= 0) {
       if (r == -1) {
-        if (errno == EINTR) {
-          if (this->handleSignals(state)) {
-            this->refreshLine(state, ctx);
-            continue;
-          }
-          if (state.hasError()) {
-            errno = EAGAIN;
-            return -1;
-          }
-        }
         return -1;
       }
-      return static_cast<ssize_t>(ctx.buf.getUsedSize());
+      return static_cast<ssize_t>(ctx.buf.getUsedSize()); // unreach end of stream
     }
 
   NO_FETCH:
@@ -924,8 +936,7 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
       }
       continue;
     case EditActionType::INSERT_KEYCODE:
-    REDO_INSERT_KEYCODE:
-      if (ssize_t r = reader.fetch(toSigSet(state.sigVector)); r > 0) {
+      if (ssize_t r = this->waitKeyEvent(state, ctx, reader); r > 0) {
         if (reader.hasBracketedPasteStart()) {
           goto NO_FETCH; // not insert bracket start bytes
         }
@@ -936,18 +947,9 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
           return -1;
         }
       } else if (r == -1) {
-        if (errno == EINTR) {
-          if (this->handleSignals(state)) {
-            this->refreshLine(state, ctx);
-            goto REDO_INSERT_KEYCODE;
-          }
-          if (state.hasError()) {
-            errno = EAGAIN;
-          }
-        }
         return -1;
       }
-      continue;
+      continue; // continue editing regardless of end-of-stream
     case EditActionType::CUSTOM: {
       const bool r = this->kickCustomCallback(state, ctx.buf, action->customActionType,
                                               action->customActionIndex);
@@ -1102,7 +1104,6 @@ EditActionStatus LineEditorObject::completeLine(ARState &state, RenderingContext
     return EditActionStatus::CANCEL;
   }
 
-  const auto watchSigSet = toSigSet(state.sigVector);
   unsigned int undoCount = 0;
   StringRef inserting = candidates->resolveCommonPrefixStr();
   ctx.buf.commitLastChange();
@@ -1145,19 +1146,12 @@ EditActionStatus LineEditorObject::completeLine(ARState &state, RenderingContext
      * if next action is not completion action, break paging
      */
     pager.setShowCursor(false);
-
-  FIRST_DRAW:
     this->refreshLine(state, ctx, true, makeObserver(pager));
   FETCH:
-    if (const ssize_t r = reader.fetch(watchSigSet); r <= 0) {
-      if (r == -1 && errno == EINTR) {
-        if (this->handleSignals(state)) {
-          goto FIRST_DRAW;
-        }
-        if (state.hasError()) {
-          status = EditActionStatus::CANCEL;
-          goto END;
-        }
+    if (const ssize_t r = this->waitKeyEvent(state, ctx, reader, makeObserver(pager)); r <= 0) {
+      if (state.hasError()) {
+        status = EditActionStatus::CANCEL;
+        goto END;
       }
       status = EditActionStatus::ERROR;
       goto END;
@@ -1214,7 +1208,12 @@ ROTATE:
         this->refreshLine(state, ctx, true, makeObserver(pager));
       }
     }
-    status = waitPagerAction(pager, this->keyBindings, reader, watchSigSet);
+    if (ARState::hasSignalsExceptFor(SIGCHLD)) { // check pending signals before read
+      status = EditActionStatus::CANCEL;
+      errno = EINTR;
+    } else {
+      status = waitPagerAction(pager, this->keyBindings, reader, toSigSet(state.sigVector));
+    }
     if (status == EditActionStatus::REVERT) {
       status = EditActionStatus::OK;
       while (undoCount > 0) {

@@ -121,8 +121,10 @@ private:
 
   L64X128MixRNG rng;
 
-public:
   static AtomicSigSet pendingSigSet;
+
+public:
+  static void addPendingSignal(const int sigNum) { pendingSigSet.add(sigNum); }
 
   static int popPendingSignal() { return pendingSigSet.popPendingSig(); }
 
@@ -131,7 +133,7 @@ public:
    * @param sigNum
    * if 0, clear all pending signals
    */
-  static void clearPendingSignal(int sigNum = 0) {
+  static void clearPendingSignal(const int sigNum = 0) {
     if (sigNum > 0) {
       pendingSigSet.del(sigNum);
     } else {
@@ -139,11 +141,15 @@ public:
     }
   }
 
-  static bool hasSignal(int sigNum) { return pendingSigSet.has(sigNum); }
+  static bool hasSignal(const int sigNum) { return pendingSigSet.has(sigNum); }
 
   static bool isInterrupted() { return hasSignal(SIGINT); }
 
   static bool hasSignals() { return !pendingSigSet.empty(); }
+
+  static bool hasSignalsExceptFor(const int sigNum) {
+    return pendingSigSet.value() & ~AtomicSigSet::toFlag(sigNum);
+  }
 
   NON_COPYABLE(ARState);
 

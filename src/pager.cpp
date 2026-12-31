@@ -17,7 +17,6 @@
 #include "pager.h"
 #include "line_renderer.h"
 #include "misc/format.hpp"
-#include "vm.h"
 
 namespace arsh {
 
