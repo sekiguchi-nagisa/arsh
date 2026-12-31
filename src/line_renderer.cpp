@@ -123,14 +123,13 @@ static StringRef::size_type startsWithAnsiEscape(StringRef ref) {
 
 void LineRenderer::renderWithANSI(StringRef prompt) {
   for (StringRef::size_type pos = 0; pos != StringRef::npos;) {
-    auto r = prompt.find('\x1b', pos);
-    auto sub = prompt.slice(pos, r);
-    if (!this->render(sub, HighlightTokenClass::NONE_)) {
+    const auto r = prompt.find('\x1b', pos);
+    if (!this->render(prompt.slice(pos, r), HighlightTokenClass::NONE_)) {
       return;
     }
     if (r != StringRef::npos) {
       auto remain = prompt.substr(r);
-      if (auto len = startsWithAnsiEscape(remain)) {
+      if (const auto len = startsWithAnsiEscape(remain)) {
         if (this->output) {
           this->line() += remain.substr(0, len);
         }
@@ -170,11 +169,10 @@ bool LineRenderer::renderScript(const StringRef source,
     const StringRef ref = source.substr(token.pos, token.size);
     HighlightTokenClass tokenClass = toTokenClass(ret.tokens[i].first);
     if (supportErrorHighlight && tokenClass == HighlightTokenClass::COMMAND &&
-        !isUDCDeclTokenAt(ret.tokens, i)) {
-      if (!errorCmdChecker.unwrap()(ref)) {
-        tokenClass = HighlightTokenClass::ERROR_;
-      }
+        !isUDCDeclTokenAt(ret.tokens, i) && !errorCmdChecker.unwrap()(ref)) {
+      tokenClass = HighlightTokenClass::ERROR_;
     }
+
     if (!this->render(ref, tokenClass)) {
       next = false;
       break;
@@ -182,7 +180,7 @@ bool LineRenderer::renderScript(const StringRef source,
   }
   // render remaining lines
   if (next && curPos < source.size()) {
-    auto remain = source.substr(curPos);
+    const auto remain = source.substr(curPos);
     this->render(remain, HighlightTokenClass::NONE_);
   }
 
@@ -192,14 +190,14 @@ bool LineRenderer::renderScript(const StringRef source,
     if (ret.error->getTokenKind() == TokenKind::EOS) {
       isCompleteLine = false;
     } else {
-      auto kind = ret.error->getTokenKind();
-      if (isUnclosedToken(kind) && kind != TokenKind::UNCLOSED_REGEX_LITERAL) {
+      if (const auto kind = ret.error->getTokenKind();
+          isUnclosedToken(kind) && kind != TokenKind::UNCLOSED_REGEX_LITERAL) {
         isCompleteLine = false;
       }
     }
   } else if (!ret.tokens.empty()) {
-    auto token = ret.tokens.back().second;
-    auto last = lex->toStrRef(token);
+    const auto token = ret.tokens.back().second;
+    const auto last = lex->toStrRef(token);
     switch (toTokenClass(ret.tokens.back().first)) {
     case HighlightTokenClass::NONE_:
       if (last.size() == 2 && last == "\\\n") {
@@ -224,9 +222,9 @@ bool LineRenderer::renderScript(const StringRef source,
 
 const std::string *LineRenderer::findColorCode(HighlightTokenClass tokenClass) const {
   if (this->escapeSeqMap && tokenClass != HighlightTokenClass::NONE_) {
-    auto iter = this->escapeSeqMap->getValues().find(tokenClass);
+    const auto iter = this->escapeSeqMap->getValues().find(tokenClass);
     if (iter != this->escapeSeqMap->getValues().end()) {
-      return &(iter->second);
+      return &iter->second;
     }
   }
   return nullptr;
@@ -250,7 +248,7 @@ static size_t getNewlineOffset(const GraphemeCluster &grapheme) {
   return 0;
 }
 
-bool LineRenderer::render(StringRef ref, HighlightTokenClass tokenClass) {
+bool LineRenderer::render(const StringRef ref, const HighlightTokenClass tokenClass) {
   if (ref.empty()) {
     return true; // skip rendering
   }
@@ -260,10 +258,9 @@ bool LineRenderer::render(StringRef ref, HighlightTokenClass tokenClass) {
   }
   bool status = true;
   iterateGrapheme(ref, [&](const GraphemeCluster &grapheme) {
-    if (auto offset = getNewlineOffset(grapheme)) {
+    if (const auto offset = getNewlineOffset(grapheme)) {
       if (offset == 2) { // \r\n
-        bool r = this->renderControlChar('\r', colorCode);
-        (void)r; // ignore return value
+        static_cast<void>(this->renderControlChar('\r', colorCode));
       }
       if (colorCode && this->output) {
         this->line() += "\x1b[0m";
@@ -285,7 +282,7 @@ bool LineRenderer::render(StringRef ref, HighlightTokenClass tokenClass) {
     } else if (isControlChar(grapheme)) {
       return this->renderControlChar(grapheme.getRef()[0], colorCode);
     } else {
-      unsigned int width = getGraphemeWidth(this->ps, grapheme);
+      const unsigned int width = getGraphemeWidth(this->ps, grapheme);
       if (static_cast<uint64_t>(this->totalCols) + width > this->colLimit) { // line break
         switch (this->breakOp) {
         case LineBreakOp::SOFT_WRAP:
