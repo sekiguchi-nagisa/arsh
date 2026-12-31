@@ -208,16 +208,21 @@ class InteractiveShellBase : public InteractiveBase {
 protected:
   std::string prompt{"> "};
   bool resetBeforeRead{true};
+  bool supportDSR{true};
   Screen screen;
 
 public:
   InteractiveShellBase(const char *binPath, const char *dir)
       : InteractiveBase(binPath, dir), screen({.row = DEFAULT_WIN_ROW, .col = DEFAULT_WIN_COL}) {
     this->screen.setEAW(arsh::AmbiguousCharWidth::FULL);
-    this->screen.setReporter([&](std::string &&m) { this->send(m.c_str()); });
+    this->screen.setReporter([&](std::string &&m) {
+      if (this->supportDSR) {
+        this->send(m.c_str());
+      }
+    });
   }
 
-  void setPrompt(const std::string &p) { this->prompt = p; }
+  void enableDSR(const bool set) { this->supportDSR = set; }
 
   std::pair<std::string, std::string> readAll() override;
 

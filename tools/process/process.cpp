@@ -556,7 +556,6 @@ void Screen::reportPos() {
     str += ';';
     str += std::to_string(pos.col);
     str += 'R';
-
     this->reporter(std::move(str));
   }
 }
