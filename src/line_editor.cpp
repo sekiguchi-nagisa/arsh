@@ -268,17 +268,21 @@ static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader,
   return reader.readDSRResponse(watchSigSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
 }
 
-/*
-static int preparePrompt(int ttyFd) {
-  if (getCursorPosition(ttyFd, true) > 1) {
-    constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
-    if (!writeAll(ttyFd, s, std::size(s) - 1)) {
-      return -1;
+static int preparePrompt(const int ttyFd, KeyCodeReader &reader, const AtomicSigSet &watchSigSet) {
+  DSRStatus status;
+  do {
+    CursorPos pos;
+    status = queryCursorPos(ttyFd, reader, watchSigSet, pos);
+    if (status == DSRStatus::OK && pos.cols > 1) {
+      constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
+      if (!writeAll(ttyFd, s, std::size(s) - 1)) {
+        return -1;
+      }
+      return 1;
     }
-  }
-  return 0;
+  } while (status == DSRStatus::CANCEL);
+  return -1;
 }
- */
 
 LineEditorObject::LineEditorObject(ARState &state)
     : ObjectWithRtti(TYPE::LineEditor), ttyFd(state.getTTYFd()) {}
@@ -379,20 +383,6 @@ bool LineEditorObject::disableRawMode() {
     this->rawMode = false;
   }
   return true;
-}
-
-/**
- * if the current cursor is not head of line. write % symbol like zsh
- * @param ttyFd
- */
-static int preparePrompt(int ttyFd) {
-  if (getCursorPosition(ttyFd, true) > 1) {
-    constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
-    if (!writeAll(ttyFd, s, std::size(s) - 1)) {
-      return -1;
-    }
-  }
-  return 0;
 }
 
 /* Multi-line low-level line refresh.
@@ -627,23 +617,34 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
     return -1;
   }
   HistRotator histRotate(this->history);
+  KeyCodeReader reader(this->ttyFd);
 
-  preparePrompt(this->ttyFd);
-  if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
-    // emit OSC133 before property check due to workaround for iTerm2
-    dprintf(this->ttyFd, "\x1b]133;D;%d\x1b\\" OSC133_("A"), state.getMaskedExitStatus());
+  // prepare
+  {
+    const auto watchSet = toSigSet(state.sigVector);
+    if (this->checkDSR) {
+      if (int r = preparePrompt(this->ttyFd, reader, watchSet); r <= 0) {
+        this->checkDSR = r;
+        if (r < 0) {
+          return -1;
+        }
+      }
+    }
+    if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
+      // emit OSC133 before property check due to workaround for iTerm2
+      dprintf(this->ttyFd, "\x1b]133;D;%d\x1b\\" OSC133_("A"), state.getMaskedExitStatus());
+    }
+    checkProperty(ctx.ps, this->ttyFd);
+    if (this->eaw != 0) { // force set east-asian width
+      ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
+    }
+    state.setGlobal(BuiltinVarOffset::EAW,
+                    Value::createInt(ctx.ps.eaw == AmbiguousCharWidth::HALF ? 1 : 2));
   }
-  checkProperty(ctx.ps, this->ttyFd);
-  if (this->eaw != 0) { // force set east-asian width
-    ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
-  }
-  state.setGlobal(BuiltinVarOffset::EAW,
-                  Value::createInt(ctx.ps.eaw == AmbiguousCharWidth::HALF ? 1 : 2));
   this->refreshLine(state, ctx);
 
   bool rotating = false;
   unsigned int yankedSize = 0;
-  KeyCodeReader reader(this->ttyFd);
   while (true) {
     if (ssize_t r = this->waitKeyEvent(state, ctx, reader); r <= 0) {
       if (r == -1) {

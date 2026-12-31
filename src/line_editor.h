@@ -48,6 +48,8 @@ private:
 
   bool continueLine{false};
 
+  bool checkDSR{true}; // if false, not check device status report (maybe unsupported)
+
   unsigned char eaw{0}; // must be 0-2. if 0, auto-detect East Asian width
 
   LineEditorFeature features{LineEditorFeature::BRACKETED_PASTE};
