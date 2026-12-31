@@ -217,6 +217,8 @@ public:
     this->screen.setReporter([&](std::string &&m) { this->send(m.c_str()); });
   }
 
+  void setPrompt(const std::string &p) { this->prompt = p; }
+
   std::pair<std::string, std::string> readAll() override;
 
   void sendLine(const char *line) {

@@ -68,7 +68,7 @@ inline std::string initPrompt() {
 struct InteractiveTest : public InteractiveShellBase {
   InteractiveTest() : InteractiveShellBase(BIN_PATH, INTERACTIVE_TEST_WORK_DIR) {
     this->timeoutMSec = 120;
-    this->prompt = initPrompt();
+    this->setPrompt(initPrompt());
   }
 
   void changePrompt(const char *newPrompt) {
