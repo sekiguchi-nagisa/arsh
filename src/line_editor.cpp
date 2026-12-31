@@ -169,7 +169,7 @@ namespace arsh {
 // ##     LineEditorObject     ##
 // ##############################
 
-static constexpr int DSR_RESPONSE_TIMEOUT_MSEC = 1000;
+static constexpr int DSR_RESPONSE_TIMEOUT_MSEC = 500;
 
 static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader,
                                 const AtomicSigSet &watchSigSet, CursorPos &pos) {

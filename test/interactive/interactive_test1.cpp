@@ -1097,6 +1097,38 @@ TEST_F(InteractiveTest, fallback) {
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED));
 }
 
+TEST_F(InteractiveTest, noDSRResponse1) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  this->screen.setReporter([&](std::string &&) {}); // disable
+  {
+    auto cleanup = this->withTimeout(800);
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("12", ": Int = 12"));
+  }
+  this->send(CTRL_D);
+  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
+}
+
+TEST_F(InteractiveTest, noDSRResponse2) {
+  this->invoke("--quiet", "--norc");
+
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  unsigned int c = 0;
+  this->screen.setReporter([&](std::string &&res) {
+    if (c++ > 2) {
+      return;
+    }
+    this->send(res);
+  }); // disable
+  {
+    auto cleanup = this->withTimeout(800);
+    ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("12", ": Int = 12"));
+  }
+  this->send(CTRL_D);
+  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
