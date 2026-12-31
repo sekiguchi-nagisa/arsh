@@ -145,45 +145,6 @@ static bool isUnsupportedTerm(const int fd) {
   return false;
 }
 
-/* Use the ESC [6n escape sequence to query the horizontal cursor position
- * and return it. On error -1 is returned, on success the position of the
- * cursor. */
-static int getCursorPosition(const int ttyFd, const bool queryCursor) {
-  char buf[32];
-  int cols, rows;
-
-  /* Report cursor location */
-  if (queryCursor) {
-    constexpr char data[] = "\x1b[6n";
-    if (constexpr auto size = std::size(data) - 1; !writeAll(ttyFd, data, size)) {
-      return -1;
-    }
-  }
-
-  /* Read the response: ESC [ rows ; cols R */
-  unsigned int i = 0;
-  for (; i < sizeof(buf) - 1; i++) {
-    if (readRetryWithTimeout(ttyFd, buf + i, 1, 2000) != 1) {
-      break;
-    }
-    if (buf[i] == 'R') {
-      break;
-    }
-  }
-  buf[i] = '\0';
-  LOG(TRACE_EDIT, "i=%d, buf:[%02x %02x %02x %02x %02x %02x %02x]", i, buf[0], buf[1], buf[2],
-      buf[3], buf[4], buf[5], buf[6]);
-
-  /* Parse it. */
-  if (constexpr int ESC = 27; buf[0] != ESC || buf[1] != '[') {
-    return -1;
-  }
-  if (sscanf(buf + 2, "%d;%d", &rows, &cols) != 2) {
-    return -1;
-  }
-  return cols;
-}
-
 /* Clear the screen. Used to handle ctrl+l */
 static void linenoiseClearScreen(const int fd) {
   if (constexpr char data[] = "\x1b[H\x1b[2J"; !writeAll(fd, data, std::size(data) - 1)) {
@@ -198,55 +159,6 @@ static void linenoiseBeep(const int fd) {
   auto r = writeAll(fd, data, std::size(data) - 1);
   static_cast<void>(r);
   fsync(fd);
-}
-
-/**
- * workaround for screen/tmux
- * @return
- */
-static bool underMultiplexer() {
-  if (const char *v = getenv("TERM"); v && StringRef(v).contains("screen")) {
-    return true;
-  }
-  if (getenv("TMUX")) {
-    return true;
-  }
-  return false;
-}
-
-/**
- * must call before initial line refresh
- * @param ps
- * @param ttyFd
- */
-static void checkProperty(CharWidthProperties &ps, const int ttyFd) {
-  if (underMultiplexer()) {
-    /**
-     * if run under terminal multiplexer (screen/tmux), disable character width checking
-     */
-    return;
-  }
-
-  for (auto &[p, str] : getCharWidthPropertyChecks()) {
-    char buf[64];
-    /**
-     * hide cursor and clear line immediately (due to suppress cursor flicker)
-     */
-    const int s = snprintf(buf, std::size(buf), "\x1b[?25l<%s>\x1b[1K\x1b[6n\r", str);
-    assert(s > 0);
-    assert(static_cast<size_t>(s) < std::size(buf));
-    tcflush(ttyFd, TCIFLUSH); // force clear inbound data
-    if (!writeAll(ttyFd, buf, s)) {
-      break;
-    }
-    const int pos = getCursorPosition(ttyFd, false);
-    const int len = pos - 3;
-    LOG(TRACE_EDIT, "char:<%s>, pos:%d, len:%d", str, pos, len);
-    if (len <= 0) {
-      continue; // skip unresolved property
-    }
-    ps.setProperty(p, len);
-  }
 }
 
 // +++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -268,7 +180,8 @@ static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader,
   return reader.readDSRResponse(watchSigSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
 }
 
-static int preparePrompt(const int ttyFd, KeyCodeReader &reader, const AtomicSigSet &watchSigSet) {
+static DSRStatus preparePrompt(const int ttyFd, KeyCodeReader &reader,
+                               const AtomicSigSet &watchSigSet) {
   DSRStatus status;
   do {
     CursorPos pos;
@@ -276,12 +189,62 @@ static int preparePrompt(const int ttyFd, KeyCodeReader &reader, const AtomicSig
     if (status == DSRStatus::OK && pos.cols > 1) {
       constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
       if (!writeAll(ttyFd, s, std::size(s) - 1)) {
-        return -1;
+        return DSRStatus::ERROR;
       }
-      return 1;
     }
   } while (status == DSRStatus::CANCEL);
-  return -1;
+  return status;
+}
+
+/**
+ * workaround for screen/tmux
+ * @return
+ */
+static bool underMultiplexer() {
+  if (const char *v = getenv("TERM"); v && StringRef(v).contains("screen")) {
+    return true;
+  }
+  if (getenv("TMUX")) {
+    return true;
+  }
+  return false;
+}
+
+static DSRStatus checkProperty(const int ttyFd, KeyCodeReader &reader,
+                               const AtomicSigSet &watchSigSet, CharWidthProperties &ps) {
+  if (underMultiplexer()) {
+    /**
+     * if run under terminal multiplexer (screen/tmux), disable character width checking
+     */
+    return DSRStatus::OK;
+  }
+  for (auto &[p, str] : getCharWidthPropertyChecks()) {
+    char buf[64];
+    /**
+     * hide cursor and clear line immediately (due to suppress cursor flicker)
+     */
+    const int s = snprintf(buf, std::size(buf), "\x1b[?25l<%s>\x1b[1K\x1b[6n\r", str);
+    assert(s > 0);
+    assert(static_cast<size_t>(s) < std::size(buf));
+    if (!writeAll(ttyFd, buf, s)) {
+      return DSRStatus::ERROR;
+    }
+    CursorPos pos;
+    DSRStatus status;
+    do {
+      status = reader.readDSRResponse(watchSigSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
+    } while (status == DSRStatus::CANCEL);
+    if (status != DSRStatus::OK) {
+      return status;
+    }
+    const int len = static_cast<int>(pos.cols) - 3;
+    LOG(TRACE_EDIT, "char:<%s>, pos:%d, len:%d", str, pos.cols, len);
+    if (len <= 0) {
+      continue; // skip unresolved property
+    }
+    ps.setProperty(p, len);
+  }
+  return DSRStatus::OK;
 }
 
 LineEditorObject::LineEditorObject(ARState &state)
@@ -622,25 +585,30 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
   // prepare
   {
     const auto watchSet = toSigSet(state.sigVector);
-    if (this->checkDSR) {
-      if (int r = preparePrompt(this->ttyFd, reader, watchSet); r <= 0) {
-        this->checkDSR = r;
-        if (r < 0) {
-          return -1;
-        }
-      }
+    DSRStatus status = this->checkDSR ? DSRStatus::OK : DSRStatus::NO_REPLY;
+    if (status == DSRStatus::OK) {
+      status = preparePrompt(this->ttyFd, reader, watchSet);
     }
     if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
       // emit OSC133 before property check due to workaround for iTerm2
+      const int old = errno;
       dprintf(this->ttyFd, "\x1b]133;D;%d\x1b\\" OSC133_("A"), state.getMaskedExitStatus());
+      errno = old;
     }
-    checkProperty(ctx.ps, this->ttyFd);
-    if (this->eaw != 0) { // force set east-asian width
-      ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
+    if (status == DSRStatus::OK) {
+      status = checkProperty(this->ttyFd, reader, watchSet, ctx.ps);
     }
-    state.setGlobal(BuiltinVarOffset::EAW,
-                    Value::createInt(ctx.ps.eaw == AmbiguousCharWidth::HALF ? 1 : 2));
+    if (status == DSRStatus::NO_REPLY) {
+      this->checkDSR = false;
+    } else if (status == DSRStatus::ERROR) {
+      return -1;
+    }
   }
+  if (this->eaw != 0) { // force set east-asian width
+    ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
+  }
+  state.setGlobal(BuiltinVarOffset::EAW,
+                  Value::createInt(ctx.ps.eaw == AmbiguousCharWidth::HALF ? 1 : 2));
   this->refreshLine(state, ctx);
 
   bool rotating = false;
