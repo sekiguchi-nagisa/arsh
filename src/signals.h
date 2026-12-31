@@ -85,7 +85,7 @@ private:
   volatile std::atomic_uint64_t set{0};
   int pendingIndex{1};
 
-  using underlying_t = uint64_t;
+  using underlying_t = decltype(set)::value_type;
 
   static_assert(NSIG - 1 <= sizeof(set) * 8, "huge signal number");
   static_assert(decltype(set)::is_always_lock_free);
@@ -95,20 +95,15 @@ public:
 
   AtomicSigSet(AtomicSigSet &&o) noexcept : set(o.value()), pendingIndex(o.pendingIndex) {}
 
-  void add(int sigNum) {
-    const underlying_t v = static_cast<underlying_t>(1) << static_cast<underlying_t>(sigNum - 1);
-    this->set.fetch_or(v, std::memory_order_release);
+  static underlying_t toFlag(const int sigNum) {
+    return static_cast<underlying_t>(1) << static_cast<underlying_t>(sigNum - 1);
   }
 
-  void del(int sigNum) {
-    const underlying_t v = static_cast<underlying_t>(1) << static_cast<underlying_t>(sigNum - 1);
-    this->set.fetch_and(~v, std::memory_order_release);
-  }
+  void add(const int sigNum) { this->set.fetch_or(toFlag(sigNum), std::memory_order_release); }
 
-  bool has(int sigNum) const {
-    const underlying_t v = static_cast<underlying_t>(1) << static_cast<underlying_t>(sigNum - 1);
-    return this->value() & v;
-  }
+  void del(const int sigNum) { this->set.fetch_and(~toFlag(sigNum), std::memory_order_release); }
+
+  bool has(const int sigNum) const { return this->value() & toFlag(sigNum); }
 
   underlying_t value() const { return this->set.load(std::memory_order_acquire); }
 

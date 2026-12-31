@@ -181,6 +181,9 @@ private:
 
   [[nodiscard]] bool disableRawMode();
 
+  ssize_t waitKeyEvent(ARState &state, RenderingContext &ctx, KeyCodeReader &reader,
+                       ObserverPtr<ArrayPager> pager = nullptr);
+
   void refreshLine(ARState &state, RenderingContext &ctx, bool syncNewline = true,
                    ObserverPtr<ArrayPager> pager = nullptr);
 

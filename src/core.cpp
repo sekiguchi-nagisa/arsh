@@ -235,7 +235,7 @@ static bool isUnhandledSignal(const int sigNum) {
 }
 
 // when called this handler, all signals are blocked due to signal mask
-static void signalHandler(const int sigNum) { ARState::pendingSigSet.add(sigNum); }
+static void signalHandler(const int sigNum) { ARState::addPendingSignal(sigNum); }
 
 static struct sigaction newSigaction(const int sigNum) {
   struct sigaction action{};
