@@ -51,17 +51,12 @@ RenderingResult doRendering(const RenderingContext &ctx, ObserverPtr<const Array
     // render prompt and compute prompt row/column length
     LineRenderer renderer(ctx.ps, 0, result.renderedLines, escapeSeqMap);
     renderer.setColLimit(maxCols);
-    if (ctx.semanticPrompt == SemanticPrompt::FRESH) {
-      result.renderedLines.back() += OSC133_("A"); // mark prompt start
-    }
     renderer.renderWithANSI(ctx.prompt);
     promptRows = renderer.getTotalRows();
     promptCols = renderer.getTotalCols();
+    result.promptEndPos = result.renderedLines.back().size(); // offset of prompt end
 
     // render lines and compute lines row/columns length
-    if (ctx.semanticPrompt == SemanticPrompt::FRESH) {
-      result.renderedLines.back() += OSC133_("B"); // mark prompt end
-    }
     renderer.setInitCols(promptCols);
     renderer.setTokenizeResult(makeObserver(ctx.tokenizeCache));
     result.continueLine = renderLines(ctx.buf, pager, renderer, ctx.errorCmdChecker);
@@ -84,6 +79,23 @@ RenderingResult doRendering(const RenderingContext &ctx, ObserverPtr<const Array
     result.originalCursorRows = result.cursorRows;
   }
   return result;
+}
+
+void RenderingResult::appendRow(std::string &out, const unsigned int index,
+                                const bool markPrompt) const {
+  const unsigned int promptEndRow = this->promptRows ? this->promptRows - 1 : 0;
+  const std::string &row = this->renderedLines[index];
+  if (markPrompt && index == 0) {
+    out += OSC133_("A"); // mark prompt start (or top of the visible rows)
+  }
+  if (markPrompt && index == promptEndRow && !this->promptEndTrimmed) {
+    const size_t pos = std::min(this->promptEndPos, row.size());
+    out.append(row, 0, pos);
+    out += OSC133_("B"); // mark prompt end
+    out.append(row, pos, std::string::npos);
+  } else {
+    out += row;
+  }
 }
 
 void RenderingResult::fitToWinSize(const RenderingResult &prev, const bool showPager,
@@ -142,10 +154,14 @@ void RenderingResult::fitToWinSize(const RenderingResult &prev, const bool showP
     }
   }
   this->cursorRows = scrollRows;
-  if (eraseRows >= this->promptRows) {
+  this->promptTrimmed = eraseRows > 0;
+  if (eraseRows >= this->promptRows) { // prompt is fully trimmed
     this->promptRows = 1;
+    this->promptEndPos = 0;
+    this->promptEndTrimmed = this->renderedRows() == 0; // normally true
   } else {
     this->promptRows -= eraseRows;
+    this->promptEndTrimmed = false;
   }
   this->scrolling = true;
 }

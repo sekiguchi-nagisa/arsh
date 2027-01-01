@@ -1442,6 +1442,63 @@ TEST_F(InteractiveTest, semanticPrompt2) {
   ASSERT_EQ(codes("\x1b]133;D;56", "\x1b]133;A", "\x1b]133;B", "\x1b]133;C"), values);
 }
 
+TEST_F(InteractiveTest, semanticPrompt3) { // scrolling
+  this->invoke("--quiet", "--norc");
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));
+  ASSERT_NO_FATAL_FAILURE(this->changePrompt("> "));
+
+  std::vector<std::string> values;
+  this->screen.setFTCSListener(
+      [&values](StringRef seq, Screen::FTCS, StringRef) { values.emplace_back(seq.toString()); });
+
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("$LINE_EDIT.config('semantic-prompt', true)"));
+  ASSERT_EQ(codes("\x1b]133;D;0", "\x1b]133;A", "\x1b]133;B"), values);
+  values.clear();
+
+  // incremental draw does not re-emit OSC133-A/B
+  this->send("abc");
+  ASSERT_NO_FATAL_FAILURE(this->expect("> abc"));
+  ASSERT_EQ(0, values.size());
+  this->send(CTRL_U);
+  ASSERT_NO_FATAL_FAILURE(this->expect("> "));
+  ASSERT_EQ(0, values.size());
+
+  this->paste("11111\n22222\n33333\n44444\n55555\n66666\n77777\n88888\n99999");
+  ASSERT_NO_FATAL_FAILURE(this->expect("> 11111\n  22222\n  33333\n  44444\n  55555\n"
+                                       "  66666\n  77777\n  88888\n  99999"));
+  ASSERT_EQ(0, values.size());
+
+  {
+    auto cleanup = this->reuseScreen();
+    // trim prompt by scrolling
+    this->changeWinSize({.rows = 5, .cols = 40});
+    ASSERT_NO_FATAL_FAILURE(this->expect("  55555\n  66666\n  77777\n  88888\n  99999"));
+    ASSERT_EQ(codes("\x1b]133;A", "\x1b]133;B"), values);
+    values.clear();
+
+    // prompt is visible again, so re-emit OSC133-A/B at the prompt position
+    this->send(ESC_("<"));
+    ASSERT_NO_FATAL_FAILURE(this->expect("> 11111\n  22222\n  33333\n  44444\n  55555"));
+    ASSERT_EQ(codes("\x1b]133;A", "\x1b]133;B"), values);
+    values.clear();
+
+    // trim prompt again
+    this->send(ESC_(">"));
+    ASSERT_NO_FATAL_FAILURE(this->expect("  55555\n  66666\n  77777\n  88888\n  99999"));
+    ASSERT_EQ(codes("\x1b]133;A", "\x1b]133;B"), values);
+    values.clear();
+
+    this->send(CTRL_C);
+    ASSERT_NO_FATAL_FAILURE(this->expect("> "));
+    ASSERT_EQ(codes("\x1b]133;D;0", "\x1b]133;A", "\x1b]133;B"), values);
+    values.clear();
+  }
+
+  this->send(CTRL_D);
+  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
+  ASSERT_EQ(0, values.size());
+}
+
 TEST_F(InteractiveTest, tokenEdit1) { // lang-extension=false
   this->invoke("--quiet", "--norc");
   ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT));

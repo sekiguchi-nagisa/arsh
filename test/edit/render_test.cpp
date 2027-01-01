@@ -437,7 +437,6 @@ TEST(RendererTest, semanticPrompt) {
   std::string str;
   str.resize(1024);
   RenderingContext ctx(str.data(), str.size(), "1>\n2>\n>> ", nullptr);
-  ctx.semanticPrompt = SemanticPrompt::FRESH;
   ctx.buf.insertToCursor("1111\n2222\n3333");
 
   {
@@ -447,10 +446,9 @@ TEST(RendererTest, semanticPrompt) {
                          ">> \x1b]133;B\x1b\\1111\r\n"
                          "   2222\r\n"
                          "   3333";
-    ASSERT_EQ(expect, ret.join());
+    ASSERT_EQ(expect, ret.join(true));
   }
 
-  ctx.semanticPrompt = SemanticPrompt::MARKED;
   {
     auto ret = doRendering(ctx, nullptr, nullptr, 80);
     std::string expect = "1>\r\n"
@@ -458,7 +456,7 @@ TEST(RendererTest, semanticPrompt) {
                          ">> 1111\r\n"
                          "   2222\r\n"
                          "   3333";
-    ASSERT_EQ(expect, ret.join());
+    ASSERT_EQ(expect, ret.join()); // OSC133 not emitted
   }
 }
 
@@ -874,7 +872,6 @@ TEST_F(ScrollTest, semanticPrompt1) {
   lineBuf.syncNewlinePosList();
   this->setRows(5);
   this->setCols(10);
-  this->ctx.semanticPrompt = SemanticPrompt::FRESH;
 
   // remove lower rows
   {
@@ -887,24 +884,26 @@ TEST_F(ScrollTest, semanticPrompt1) {
               "  033333\r\n"
               "  044444\r\n"
               "  055555",
-              ret.join());
+              ret.join(true));
   }
 
   // remove upper rows
+  // (also trim prompt, so OSC133-A/OSC133-B are emitted at the top of the visible rows)
   {
     lineBuf.moveCursorToEndOfBuf();
     auto ret = render();
     this->fit(ret, false);
     ASSERT_EQ(1, ret.promptRows);
-    ASSERT_EQ("  066666\r\n"
+    ASSERT_EQ("\x1b]133;A\x1b\\\x1b]133;B\x1b\\  066666\r\n"
               "  077777\r\n"
               "  088888\r\n"
               "  099999\r\n"
               "  100000",
-              ret.join());
+              ret.join(true));
   }
 
   // remove upper and lower rows
+  // (also trim prompt, so OSC133-A/OSC133-B are emitted at the top of the visible rows)
   {
     for (unsigned int i = 0; i < 7; i++) {
       lineBuf.moveCursorUpDown(true);
@@ -912,12 +911,12 @@ TEST_F(ScrollTest, semanticPrompt1) {
     auto ret = render();
     this->fit(ret, false);
     ASSERT_EQ(1, ret.promptRows);
-    ASSERT_EQ("  033333\r\n"
+    ASSERT_EQ("\x1b]133;A\x1b\\\x1b]133;B\x1b\\  033333\r\n"
               "  044444\r\n"
               "  055555\r\n"
               "  066666\r\n"
               "  077777",
-              ret.join());
+              ret.join(true));
   }
 }
 
@@ -929,7 +928,6 @@ TEST_F(ScrollTest, semanticPrompt2) {
   lineBuf.syncNewlinePosList();
   this->setRows(5);
   this->setCols(10);
-  this->ctx.semanticPrompt = SemanticPrompt::FRESH;
   const_cast<StringRef &>(this->ctx.prompt) = "1>\n2>\n3>\n> ";
 
   // remove upper rows (trim prompt)
@@ -942,12 +940,36 @@ TEST_F(ScrollTest, semanticPrompt2) {
     ASSERT_EQ(6, ret.cursorRows);
     this->fit(ret, false);
     ASSERT_EQ(3, ret.promptRows);
-    ASSERT_EQ("2>\r\n"
+    ASSERT_EQ("\x1b]133;A\x1b\\2>\r\n"
               "3>\r\n"
               "> \x1b]133;B\x1b\\011111\r\n"
               "  022222\r\n"
               "  033333",
-              ret.join());
+              ret.join(true));
+  }
+}
+
+TEST_F(ScrollTest, semanticPrompt3) {
+  const char *lines = "011111\n022222\n033333";
+  auto &lineBuf = getLineBuffer();
+  lineBuf.insertToCursor(lines);
+  lineBuf.syncNewlinePosList();
+  this->setCols(10);
+
+  // zero height window (all rows are trimmed, so OSC133-A/OSC133-B are not emitted)
+  {
+    this->setRows(0);
+    auto ret = render();
+    ASSERT_EQ(3, ret.renderedRows());
+    ASSERT_EQ(1, ret.promptRows);
+    ASSERT_EQ(3, ret.cursorRows);
+    ASSERT_TRUE(this->fit(ret, false));
+    ASSERT_EQ(0, ret.renderedRows());
+    ASSERT_EQ(0, ret.cursorRows);
+    ASSERT_EQ(1, ret.promptRows);
+    ASSERT_TRUE(ret.promptTrimmed);
+    ASSERT_TRUE(ret.promptEndTrimmed);
+    ASSERT_EQ("", ret.join(true));
   }
 }
 

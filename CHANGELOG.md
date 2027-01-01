@@ -54,9 +54,11 @@
     - fix io error handling of ``getKey`` method
 - fix custom action lookup after custom action deletion
 - fix OSC133 (semantic prompt) support
-    - emit OSC133-A/OSC133-B only when the prompt is fully redrawn (previously, OSC133-B was emitted on every
-      refresh)
+    - emit OSC133-A/OSC133-B only when the prompt is fully redrawn
+      (previously, OSC133-A was emitted once at the beginning of line editing and OSC133-B was emitted
+       on the final redraw when the line was accepted or canceled)
     - emit OSC133-A just before the prompt text
+    - emit OSC133-A/OSC133-B at the top of the visible rows if the prompt is trimmed by scrolling
     - not emit OSC133-C if the line is canceled (Ctrl-C) or ends with Ctrl-D
 
 ## [0.43.0] - 2026-09-30
