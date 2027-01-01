@@ -601,7 +601,7 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
   KeyCodeReader reader(this->ttyFd);
 
   // prepare
-  if (!this->dsrUnsupported) {
+  if (this->dsrSupported) {
     preparePrompt(this->ttyFd, reader);
   }
   if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
@@ -614,8 +614,8 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
      */
     dprintf(this->ttyFd, OSC133HEAD "D;%d" OSC133TAIL, state.getMaskedExitStatus());
   }
-  if (!this->dsrUnsupported) {
-    this->dsrUnsupported = !checkProperty(this->ttyFd, reader, ctx.ps);
+  if (this->dsrSupported) {
+    this->dsrSupported = checkProperty(this->ttyFd, reader, ctx.ps);
   }
   if (this->eaw != 0) { // force set east-asian width
     ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;

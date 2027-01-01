@@ -48,7 +48,7 @@ private:
 
   bool continueLine{false};
 
-  bool dsrUnsupported{false};
+  bool dsrSupported{true};
 
   bool accepted{false}; // if true, successfully accept lines
 
