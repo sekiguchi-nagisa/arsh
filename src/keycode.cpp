@@ -860,36 +860,6 @@ std::string KeyEvent::toString() const {
 // ##     KeyCodeReader     ##
 // ###########################
 
-class ReadDeadline {
-private:
-  using timepoint = std::chrono::time_point<std::chrono::steady_clock>;
-
-  static auto now() { return timepoint::clock::now(); }
-
-  bool enabled{false};
-  timepoint deadline;
-
-public:
-  explicit ReadDeadline(int timeoutMSec)
-      : enabled(timeoutMSec > -1), deadline(now() + std::chrono::milliseconds(timeoutMSec)) {}
-
-  int remainMSec() const {
-    if (!this->enabled) {
-      return -1;
-    }
-    const auto d = std::chrono::ceil<std::chrono::milliseconds>(this->deadline - now()).count();
-    return d < 0 ? 0 : static_cast<int>(d);
-  }
-
-  int cap(const int timeoutMSec) const {
-    if (!this->enabled) {
-      return timeoutMSec;
-    }
-    const int remain = this->remainMSec();
-    return timeoutMSec < 0 ? remain : std::min(remain, timeoutMSec);
-  }
-};
-
 #define READ_AND_APPEND_BYTE()                                                                     \
   do {                                                                                             \
     ssize_t r = this->readAndAppendByte(dl.cap(this->timeout));                                    \

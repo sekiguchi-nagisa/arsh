@@ -48,7 +48,7 @@ private:
 
   bool continueLine{false};
 
-  bool checkDSR{true}; // if false, not check device status report (maybe unsupported)
+  bool dsrUnsupported{false};
 
   bool accepted{false}; // if true, successfully accept lines
 
@@ -110,7 +110,7 @@ private:
   RenderingResult prevRendered;
 
 public:
-  explicit LineEditorObject(ARState &state);
+  explicit LineEditorObject(const ARState &state);
 
   ~LineEditorObject() = default;
 

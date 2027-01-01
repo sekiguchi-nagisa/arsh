@@ -17,7 +17,7 @@
 #ifndef ARSH_KEYCODE_H
 #define ARSH_KEYCODE_H
 
-#include <cstdint>
+#include <chrono>
 
 #include "misc/enum_util.hpp"
 #include "misc/flag_util.hpp"
@@ -197,7 +197,35 @@ enum class DSRStatus : unsigned char {
   ERROR,    // io error
 };
 
-class ReadDeadline;
+class ReadDeadline {
+private:
+  using timepoint = std::chrono::time_point<std::chrono::steady_clock>;
+
+  static auto now() { return timepoint::clock::now(); }
+
+  bool enabled{false};
+  timepoint deadline;
+
+public:
+  explicit ReadDeadline(const int timeoutMSec)
+      : enabled(timeoutMSec > -1), deadline(now() + std::chrono::milliseconds(timeoutMSec)) {}
+
+  [[nodiscard]] int remainMSec() const {
+    if (!this->enabled) {
+      return -1;
+    }
+    const auto d = std::chrono::ceil<std::chrono::milliseconds>(this->deadline - now()).count();
+    return d < 0 ? 0 : static_cast<int>(d);
+  }
+
+  [[nodiscard]] int cap(const int timeoutMSec) const {
+    if (!this->enabled) {
+      return timeoutMSec;
+    }
+    const int remain = this->remainMSec();
+    return timeoutMSec < 0 ? remain : std::min(remain, timeoutMSec);
+  }
+};
 
 class KeyCodeReader {
 public:

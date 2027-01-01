@@ -171,30 +171,33 @@ namespace arsh {
 
 static constexpr int DSR_RESPONSE_TIMEOUT_MSEC = 500;
 
-static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader,
-                                const AtomicSigSet &watchSigSet, CursorPos &pos) {
-  constexpr char DSR[] = "\x1b[6n";
-  if (!writeAll(ttyFd, DSR, sizeof(DSR) - 1)) {
-    return DSRStatus::ERROR;
-  }
-  return reader.readDSRResponse(watchSigSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
-}
-
-static DSRStatus preparePrompt(const int ttyFd, KeyCodeReader &reader,
-                               const AtomicSigSet &watchSigSet) {
+static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader, const int timeoutMSec, CursorPos &pos) {
+  const ReadDeadline dl(timeoutMSec);
   DSRStatus status;
   do {
+    constexpr char DSR[] = "\x1b[6n";
     errno = 0;
-    CursorPos pos;
-    status = queryCursorPos(ttyFd, reader, watchSigSet, pos);
-    if (status == DSRStatus::OK && pos.cols > 1) {
-      constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
-      if (!writeAll(ttyFd, s, std::size(s) - 1)) {
-        return DSRStatus::ERROR;
-      }
+    if (!writeAll(ttyFd, DSR, sizeof(DSR) - 1)) {
+      return DSRStatus::ERROR;
     }
+    status = reader.readDSRResponse(AtomicSigSet(), dl.remainMSec(), pos);
   } while (status == DSRStatus::CANCEL);
   return status;
+}
+
+static void preparePrompt(const int ttyFd, KeyCodeReader &reader) {
+  switch (  CursorPos pos;queryCursorPos(ttyFd, reader, DSR_RESPONSE_TIMEOUT_MSEC, pos)) {
+  case DSRStatus::OK:
+    if (pos.cols > 1) {
+      constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
+      static_cast<void>(writeAll(ttyFd, s, std::size(s) - 1));  // ignore error
+    }
+    break;
+  case DSRStatus::NO_REPLY:
+  case DSRStatus::CANCEL:
+  case DSRStatus::ERROR:
+    break;  // ignore error
+  }
 }
 
 /**
@@ -211,14 +214,15 @@ static bool underMultiplexer() {
   return false;
 }
 
-static DSRStatus checkProperty(const int ttyFd, KeyCodeReader &reader,
-                               const AtomicSigSet &watchSigSet, CharWidthProperties &ps) {
+static bool checkProperty(const int ttyFd, KeyCodeReader &reader,
+                               CharWidthProperties &ps) {
   if (underMultiplexer()) {
     /**
      * if run under terminal multiplexer (screen/tmux), disable character width checking
      */
-    return DSRStatus::OK;
+    return true;
   }
+  unsigned int checkCount = 0;
   for (auto &[p, str] : getCharWidthPropertyChecks()) {
     char buf[64];
     /**
@@ -228,16 +232,17 @@ static DSRStatus checkProperty(const int ttyFd, KeyCodeReader &reader,
     assert(s > 0);
     assert(static_cast<size_t>(s) < std::size(buf));
     if (!writeAll(ttyFd, buf, s)) {
-      return DSRStatus::ERROR;
+      continue; // ignore error
     }
+    ReadDeadline dl(DSR_RESPONSE_TIMEOUT_MSEC);
     CursorPos pos;
     DSRStatus status;
     do {
       errno = 0;
-      status = reader.readDSRResponse(watchSigSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
+      status = reader.readDSRResponse(AtomicSigSet(), dl.remainMSec(), pos);
     } while (status == DSRStatus::CANCEL);
     if (status != DSRStatus::OK) {
-      return status;
+      continue;
     }
     const int len = static_cast<int>(pos.cols) - 3;
     LOG(TRACE_EDIT, "char:<%s>, pos:%d, len:%d", str, pos.cols, len);
@@ -245,11 +250,12 @@ static DSRStatus checkProperty(const int ttyFd, KeyCodeReader &reader,
       continue; // skip unresolved property
     }
     ps.setProperty(p, len);
+    checkCount++;
   }
-  return DSRStatus::OK;
+  return checkCount > 0;
 }
 
-LineEditorObject::LineEditorObject(ARState &state)
+LineEditorObject::LineEditorObject(const ARState &state)
     : ObjectWithRtti(TYPE::LineEditor), ttyFd(state.getTTYFd()) {}
 
 static void enableTermFeatures(const int fd, const LineEditorFeature features) {
@@ -595,30 +601,21 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
   KeyCodeReader reader(this->ttyFd);
 
   // prepare
-  {
-    const auto watchSet = toSigSet(state.sigVector);
-    DSRStatus status = this->checkDSR ? DSRStatus::OK : DSRStatus::NO_REPLY;
-    if (status == DSRStatus::OK) {
-      status = preparePrompt(this->ttyFd, reader, watchSet);
-    }
-    if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
-      /*
-       * emit OSC133-D at once unlike OSC133-A/B
-       * `CSI 0 J` or `CSI 2 J` => clear A/B, but not clear C/D
-       * (A/B indicate marker, but C/D indicate status change.
-       * so not clear C/D regardless of clear screen)
-       * emit before property check due to workaround for iTerm2
-       */
-      dprintf(this->ttyFd, OSC133HEAD "D;%d" OSC133TAIL, state.getMaskedExitStatus());
-    }
-    if (status == DSRStatus::OK) {
-      status = checkProperty(this->ttyFd, reader, watchSet, ctx.ps);
-    }
-    if (status == DSRStatus::NO_REPLY) {
-      this->checkDSR = false;
-    } else if (status == DSRStatus::ERROR) {
-      return -1;
-    }
+  if (!this->dsrUnsupported) {
+    preparePrompt(this->ttyFd, reader);
+  }
+  if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
+    /*
+     * emit OSC133-D at once unlike OSC133-A/B
+     * `CSI 0 J` or `CSI 2 J` => clear A/B, but not clear C/D
+     * (A/B indicate marker, but C/D indicate status change.
+     * so not clear C/D regardless of clear screen)
+     * emit before property check due to workaround for iTerm2
+     */
+    dprintf(this->ttyFd, OSC133HEAD "D;%d" OSC133TAIL, state.getMaskedExitStatus());
+  }
+  if (!this->dsrUnsupported){
+    this->dsrUnsupported = !checkProperty(this->ttyFd, reader, ctx.ps);
   }
   if (this->eaw != 0) { // force set east-asian width
     ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
