@@ -1406,13 +1406,15 @@ TEST_F(InteractiveTest, semanticPrompt1) {
   ASSERT_EQ(0, values.size());
   ASSERT_NO_FATAL_FAILURE(
       this->sendLineAndExpect("$LINE_EDIT.config('semantic-prompt', true); $? = 56"));
-  ASSERT_EQ(codes("\x1b]133;D;56", "\x1b]133;A"), values);
+  ASSERT_EQ(codes("\x1b]133;D;56", "\x1b]133;A", "\x1b]133;B"), values);
+  values.clear();
+  ASSERT_NO_FATAL_FAILURE(this->sendLineAndExpect("true"));
+  ASSERT_EQ(codes("\x1b]133;C", "\x1b]133;D;0", "\x1b]133;A", "\x1b]133;B"), values);
 
+  values.clear();
   this->send(CTRL_D);
-  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + "\n"));
-
-  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(56, WaitStatus::EXITED));
-  ASSERT_EQ(codes("\x1b]133;D;56", "\x1b]133;A", "\x1b]133;B", "\x1b]133;C"), values);
+  ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(0, WaitStatus::EXITED, "\n"));
+  ASSERT_EQ(0, values.size());
 }
 
 TEST_F(InteractiveTest, semanticPrompt2) {
@@ -1428,7 +1430,12 @@ TEST_F(InteractiveTest, semanticPrompt2) {
   ASSERT_EQ(0, values.size());
   ASSERT_NO_FATAL_FAILURE(
       this->sendLineAndExpect("$LINE_EDIT.config('semantic-prompt', true); $? = 56"));
-  ASSERT_EQ(codes("\x1b]133;D;56", "\x1b]133;A"), values);
+  ASSERT_EQ(codes("\x1b]133;D;56", "\x1b]133;A", "\x1b]133;B"), values);
+  values.clear();
+  this->send("12" CTRL_C);
+  ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + "12\n" + PROMPT));
+  ASSERT_EQ(codes("\x1b]133;D;56", "\x1b]133;A", "\x1b]133;B"), values);
+
   this->send("exit 67\r");
   ASSERT_NO_FATAL_FAILURE(this->expect(PROMPT + "exit 67\n"));
   ASSERT_NO_FATAL_FAILURE(this->waitAndExpect(67, WaitStatus::EXITED));

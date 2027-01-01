@@ -48,6 +48,8 @@ private:
 
   bool continueLine{false};
 
+  bool accepted{false}; // if true, successfully accept lines
+
   unsigned char eaw{0}; // must be 0-2. if 0, auto-detect East Asian width
 
   LineEditorFeature features{LineEditorFeature::BRACKETED_PASTE};
@@ -80,21 +82,21 @@ private:
   ObjPtr<Object> completionCallback;
 
   /**
-   * must be `[String]' type
+   * must be `[String]` type
    * may be null
    */
   ObjPtr<ArrayObject> history;
 
   /**
    * for history synchronization and pre-exec hook
-   * must be `(String, [String]?) -> Void' type
+   * must be `(String, [String]?) -> Void` type
    * may be null
    */
   ObjPtr<Object> acceptorCallback;
 
   /**
    * for custom actions (custom action index to callback mapping)
-   * must be `(String, [String]?) -> String?' type
+   * must be `(String, [String]?) -> String?` type
    */
   std::unordered_map<unsigned int, ObjPtr<Object>> customCallbacks;
 

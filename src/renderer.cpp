@@ -41,8 +41,6 @@ static bool renderLines(const LineBuffer &buf, ObserverPtr<const ArrayPager> pag
   return continueLine;
 }
 
-#define OSC133_(O) "\x1b]133;" O "\x1b\\"
-
 RenderingResult doRendering(const RenderingContext &ctx, ObserverPtr<const ArrayPager> pager,
                             ObserverPtr<const ANSIEscapeSeqMap> escapeSeqMap,
                             unsigned int maxCols) {
@@ -53,13 +51,16 @@ RenderingResult doRendering(const RenderingContext &ctx, ObserverPtr<const Array
     // render prompt and compute prompt row/column length
     LineRenderer renderer(ctx.ps, 0, result.renderedLines, escapeSeqMap);
     renderer.setColLimit(maxCols);
+    if (ctx.semanticPrompt == SemanticPrompt::FRESH) {
+      result.renderedLines.back() += OSC133_("A"); // mark prompt start
+    }
     renderer.renderWithANSI(ctx.prompt);
     promptRows = renderer.getTotalRows();
     promptCols = renderer.getTotalCols();
 
     // render lines and compute lines row/columns length
-    if (ctx.semanticPrompt) {
-      result.renderedLines.back() += OSC133_("B");
+    if (ctx.semanticPrompt == SemanticPrompt::FRESH) {
+      result.renderedLines.back() += OSC133_("B"); // mark prompt end
     }
     renderer.setInitCols(promptCols);
     renderer.setTokenizeResult(makeObserver(ctx.tokenizeCache));

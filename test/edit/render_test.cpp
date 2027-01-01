@@ -437,12 +437,12 @@ TEST(RendererTest, semanticPrompt) {
   std::string str;
   str.resize(1024);
   RenderingContext ctx(str.data(), str.size(), "1>\n2>\n>> ", nullptr);
-  ctx.semanticPrompt = true;
+  ctx.semanticPrompt = SemanticPrompt::FRESH;
   ctx.buf.insertToCursor("1111\n2222\n3333");
 
   {
     auto ret = doRendering(ctx, nullptr, nullptr, 80);
-    std::string expect = "1>\r\n"
+    std::string expect = "\x1b]133;A\x1b\\1>\r\n"
                          "2>\r\n"
                          ">> \x1b]133;B\x1b\\1111\r\n"
                          "   2222\r\n"
@@ -450,11 +450,12 @@ TEST(RendererTest, semanticPrompt) {
     ASSERT_EQ(expect, ret.join());
   }
 
+  ctx.semanticPrompt = SemanticPrompt::MARKED;
   {
     auto ret = doRendering(ctx, nullptr, nullptr, 80);
     std::string expect = "1>\r\n"
                          "2>\r\n"
-                         ">> \x1b]133;B\x1b\\1111\r\n"
+                         ">> 1111\r\n"
                          "   2222\r\n"
                          "   3333";
     ASSERT_EQ(expect, ret.join());
@@ -873,7 +874,7 @@ TEST_F(ScrollTest, semanticPrompt1) {
   lineBuf.syncNewlinePosList();
   this->setRows(5);
   this->setCols(10);
-  this->ctx.semanticPrompt = true;
+  this->ctx.semanticPrompt = SemanticPrompt::FRESH;
 
   // remove lower rows
   {
@@ -881,7 +882,7 @@ TEST_F(ScrollTest, semanticPrompt1) {
     auto ret = render();
     this->fit(ret, false);
     ASSERT_EQ(1, ret.promptRows);
-    ASSERT_EQ("> \x1b]133;B\x1b\\011111\r\n"
+    ASSERT_EQ("\x1b]133;A\x1b\\> \x1b]133;B\x1b\\011111\r\n"
               "  022222\r\n"
               "  033333\r\n"
               "  044444\r\n"
@@ -928,7 +929,7 @@ TEST_F(ScrollTest, semanticPrompt2) {
   lineBuf.syncNewlinePosList();
   this->setRows(5);
   this->setCols(10);
-  this->ctx.semanticPrompt = true;
+  this->ctx.semanticPrompt = SemanticPrompt::FRESH;
   const_cast<StringRef &>(this->ctx.prompt) = "1>\n2>\n3>\n> ";
 
   // remove upper rows (trim prompt)
