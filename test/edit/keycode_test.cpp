@@ -1387,6 +1387,20 @@ TEST(DSRTest, error) {
   }
 
   {
+    // partially read response is kept as unread buffer
+    Pipe pipe;
+    KeyCodeReader reader(pipe.getReadPipe());
+    pipe.closeReadPipe();
+    reader.appendToUnread("\x1b[12;");
+    CursorPos pos;
+    auto s = reader.readDSRResponse(10, pos);
+    ASSERT_EQ(DSRStatus::ERROR, s);
+    ASSERT_EQ(EBADF, errno);
+    ASSERT_TRUE(reader.hasUnread());
+    ASSERT_EQ("\x1b[12;", reader.getUnread());
+  }
+
+  {
     // sigaction(SIGALRM, )
     struct sigaction action{};
     struct sigaction oldAction;
