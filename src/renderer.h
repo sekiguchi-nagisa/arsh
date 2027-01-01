@@ -21,6 +21,9 @@
 #include "line_renderer.h"
 
 namespace arsh {
+#define OSC133HEAD "\x1b]133;"
+#define OSC133TAIL "\x1b\\"
+#define OSC133_(O) OSC133HEAD O OSC133TAIL
 
 class ArrayPager;
 
@@ -53,11 +56,17 @@ struct RenderingResult {
   void fitToWinSize(const RenderingResult &prev, bool showPager, unsigned int winRows);
 };
 
+enum class SemanticPrompt : unsigned char {
+  DISABLED, // not emit
+  FRESH,
+  MARKED, // already emit
+};
+
 struct RenderingContext {
   LineBuffer buf;
   const StringRef prompt;
   CharWidthProperties ps;
-  bool semanticPrompt{false};
+  SemanticPrompt semanticPrompt{SemanticPrompt::DISABLED};
   OptionalFuncRef<bool(StringRef)> errorCmdChecker;
   mutable TokenizerResult tokenizeCache; // previously tokenized result
 

@@ -366,6 +366,19 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
     ctx.buf.syncNewlinePosList();
   }
 
+  const bool fullDraw = this->prevRendered.renderedRows() == 0 || this->winSize != prevWinSize;
+  LOG(TRACE_EDIT, "fullDraw=%s", fullDraw ? "true" : "false");
+  ctx.semanticPrompt = SemanticPrompt::DISABLED;
+  if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
+    /*
+     * only emit OSC133 A/B at full-draw
+     *
+     * at full-draw, emit `CSI 0 J` or `CSI 2 J` => clear OSC133 marker (iTerm2/Kitty)
+     * at partial-draw, emit `CSI 0 K` => not clear OSC133 marker (iTerm2/Kitty)
+     */
+    ctx.semanticPrompt = fullDraw ? SemanticPrompt::FRESH : SemanticPrompt::MARKED;
+  }
+
   auto ret = doRendering(ctx, pager,
                          this->hasFeature(LineEditorFeature::LANG_EXTENSION)
                              ? makeObserver(this->escapeSeqMap)
@@ -383,9 +396,6 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
   LOG(TRACE_EDIT, "scrolling: %s", this->prevRendered.scrolling ? "true" : "false");
   ret.fitToWinSize(this->prevRendered, static_cast<bool>(pager), this->winSize.rows);
   LOG(TRACE_EDIT, "adjust renderedRows: %u. cursorRows: %u", ret.renderedRows(), ret.cursorRows);
-
-  const bool fullDraw = this->prevRendered.renderedRows() == 0 || this->winSize != prevWinSize;
-  LOG(TRACE_EDIT, "fullDraw=%s", fullDraw ? "true" : "false");
 
   /*
    * hide cursor during rendering due to suppress potential cursor flicker
@@ -424,7 +434,7 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
           ab += "\r\n"; // not change (just down cursor)
         }
       } else {
-        ab += "\r\x1b[0K";
+        ab += "\r\x1b[0K"; // clear modified line and redraw
         ab += ret.renderedLines[i];
       }
     }
@@ -457,8 +467,7 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
 }
 
 ssize_t LineEditorObject::accept(ARState &state, RenderingContext &ctx, bool expandAbbr) {
-  if (ctx.buf.moveCursorToEndOfBuf() || this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
-    ctx.semanticPrompt = this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT);
+  if (ctx.buf.moveCursorToEndOfBuf()) {
     this->refreshLine(state, ctx, false);
   }
   if (expandAbbr && tryToExpandAbbreviation(ctx.buf, this->abbrMap, ctx.tokenizeCache)) {
@@ -468,6 +477,7 @@ ssize_t LineEditorObject::accept(ARState &state, RenderingContext &ctx, bool exp
     errno = EAGAIN;
     return -1;
   }
+  this->accepted = true;
   return static_cast<ssize_t>(ctx.buf.getUsedSize());
 }
 
@@ -504,8 +514,6 @@ static bool rotateHistoryOrUpDown(HistRotator &histRotate, LineBuffer &buf, bool
   }
 }
 
-#define OSC133_(O) "\x1b]133;" O "\x1b\\"
-
 /* This function is the core of the line editing capability of linenoise.
  * It expects 'fd' to be already in "raw mode" so that every key pressed
  * will be returned ASAP to read().
@@ -519,6 +527,7 @@ ssize_t LineEditorObject::editLine(ARState &state, RenderingContext &ctx) {
     return -1;
   }
 
+  this->accepted = false;
   const ssize_t count = this->editInRawMode(state, ctx);
   int errNum = errno;
   bool putNewline = true;
@@ -526,9 +535,7 @@ ssize_t LineEditorObject::editLine(ARState &state, RenderingContext &ctx) {
     if (this->prevRendered.scrolling) {
       linenoiseClearScreen(this->ttyFd);
       putNewline = false;
-    } else if (ctx.buf.moveCursorToEndOfBuf() ||
-               this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
-      ctx.semanticPrompt = this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT);
+    } else if (ctx.buf.moveCursorToEndOfBuf()) {
       this->refreshLine(state, ctx, false);
     }
   }
@@ -536,8 +543,11 @@ ssize_t LineEditorObject::editLine(ARState &state, RenderingContext &ctx) {
     errNum = errno;
   }
   if (putNewline) {
-    dprintf(this->ttyFd, "\n%s",
-            this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT) ? OSC133_("C") : "");
+    /*
+     * OSC133-C indicate command begin execute, so only emit at successful line edit
+     */
+    const bool emitOSC133C = this->accepted && this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT);
+    dprintf(this->ttyFd, "\n%s", emitOSC133C ? OSC133_("C") : "");
   }
   errno = errNum;
   return count;
@@ -592,10 +602,14 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
       status = preparePrompt(this->ttyFd, reader, watchSet);
     }
     if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
-      // emit OSC133 before property check due to workaround for iTerm2
-      const int old = errno;
-      dprintf(this->ttyFd, "\x1b]133;D;%d\x1b\\" OSC133_("A"), state.getMaskedExitStatus());
-      errno = old;
+      /*
+       * emit OSC133-D at once unlike OSC133-A/B
+       * `CSI 0 J` or `CSI 2 J` => clear A/B, but not clear C/D
+       * (A/B indicate marker, but C/D indicate status change.
+       * so not clear C/D regardless of clear screen)
+       * emit before property check due to workaround for iTerm2
+       */
+      dprintf(this->ttyFd, OSC133HEAD "D;%d" OSC133TAIL, state.getMaskedExitStatus());
     }
     if (status == DSRStatus::OK) {
       status = checkProperty(this->ttyFd, reader, watchSet, ctx.ps);
