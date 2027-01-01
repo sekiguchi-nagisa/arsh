@@ -445,11 +445,11 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
     }
     ab += '\r';
     /*
-     * re-emit OSC133 A/B only if the prompt rows are trimmed by scrolling
-     * (otherwise the existing markers remain on the terminal)
+     * re-emit OSC133 A/B if the prompt rows are trimmed by scrolling, or if the
+     * previous draw was trimmed and the prompt is now visible again
      */
-    const bool markPrompt =
-        ret.promptTrimmed && this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT);
+    const bool markPrompt = (ret.promptTrimmed || this->prevRendered.promptTrimmed) &&
+                            this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT);
     const unsigned int renderedRows = ret.renderedRows();
     for (unsigned int i = 0; i < renderedRows; i++) {
       if (StringRef line(ret.renderedLines[i]);
