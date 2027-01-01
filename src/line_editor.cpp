@@ -171,7 +171,8 @@ namespace arsh {
 
 static constexpr int DSR_RESPONSE_TIMEOUT_MSEC = 500;
 
-static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader, const int timeoutMSec, CursorPos &pos) {
+static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader, const int timeoutMSec,
+                                CursorPos &pos) {
   const ReadDeadline dl(timeoutMSec);
   DSRStatus status;
   do {
@@ -186,17 +187,17 @@ static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader, const in
 }
 
 static void preparePrompt(const int ttyFd, KeyCodeReader &reader) {
-  switch (  CursorPos pos;queryCursorPos(ttyFd, reader, DSR_RESPONSE_TIMEOUT_MSEC, pos)) {
+  switch (CursorPos pos; queryCursorPos(ttyFd, reader, DSR_RESPONSE_TIMEOUT_MSEC, pos)) {
   case DSRStatus::OK:
     if (pos.cols > 1) {
       constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
-      static_cast<void>(writeAll(ttyFd, s, std::size(s) - 1));  // ignore error
+      static_cast<void>(writeAll(ttyFd, s, std::size(s) - 1)); // ignore error
     }
     break;
   case DSRStatus::NO_REPLY:
   case DSRStatus::CANCEL:
   case DSRStatus::ERROR:
-    break;  // ignore error
+    break; // ignore error
   }
 }
 
@@ -214,8 +215,7 @@ static bool underMultiplexer() {
   return false;
 }
 
-static bool checkProperty(const int ttyFd, KeyCodeReader &reader,
-                               CharWidthProperties &ps) {
+static bool checkProperty(const int ttyFd, KeyCodeReader &reader, CharWidthProperties &ps) {
   if (underMultiplexer()) {
     /**
      * if run under terminal multiplexer (screen/tmux), disable character width checking
@@ -614,7 +614,7 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
      */
     dprintf(this->ttyFd, OSC133HEAD "D;%d" OSC133TAIL, state.getMaskedExitStatus());
   }
-  if (!this->dsrUnsupported){
+  if (!this->dsrUnsupported) {
     this->dsrUnsupported = !checkProperty(this->ttyFd, reader, ctx.ps);
   }
   if (this->eaw != 0) { // force set east-asian width
