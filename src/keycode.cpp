@@ -1124,14 +1124,18 @@ DSRStatus KeyCodeReader::readDSRResponse(const AtomicSigSet &watchSigSet, const 
       break;
     }
     if (const ssize_t readSize = this->readRawKeyCode(watchSigSet, remain); readSize <= 0) {
+      const int errNum = errno;
       if (readSize == -2 || readSize == 0) {
         status = DSRStatus::NO_REPLY;
-      } else if (errno == EINTR) {
+      } else if (errNum == EINTR) {
         status = DSRStatus::CANCEL;
       } else {
-        assert(errno != 0);
+        assert(errNum != 0);
         status = DSRStatus::ERROR;
       }
+      // keep partially read response as unrecognized buffer
+      unrecognized += this->keycode;
+      errno = errNum;
       break;
     }
     // check response format
