@@ -36,16 +36,21 @@ struct RenderingResult {
   unsigned int originalCursorRows{0};
   bool continueLine{false};
   bool scrolling{false};
+  bool promptTrimmed{false};    // prompt rows are trimmed by scrolling
+  bool promptEndTrimmed{false}; // prompt end row is not visible by scrolling
+  size_t promptEndPos{0};       // offset of prompt end within the last prompt row
 
-  void appendTo(std::string &out) const {
-    for (auto &e : this->renderedLines) {
-      out += e;
+  void appendRow(std::string &out, unsigned int index, bool markPrompt = false) const;
+
+  void appendTo(std::string &out, const bool markPrompt = false) const {
+    for (unsigned int i = 0; i < this->renderedRows(); i++) {
+      this->appendRow(out, i, markPrompt);
     }
   }
 
-  std::string join() const {
+  std::string join(const bool markPrompt = false) const {
     std::string ret;
-    this->appendTo(ret);
+    this->appendTo(ret, markPrompt);
     return ret;
   }
 
@@ -56,17 +61,10 @@ struct RenderingResult {
   void fitToWinSize(const RenderingResult &prev, bool showPager, unsigned int winRows);
 };
 
-enum class SemanticPrompt : unsigned char {
-  DISABLED, // not emit
-  FRESH,
-  MARKED, // already emit
-};
-
 struct RenderingContext {
   LineBuffer buf;
   const StringRef prompt;
   CharWidthProperties ps;
-  SemanticPrompt semanticPrompt{SemanticPrompt::DISABLED};
   OptionalFuncRef<bool(StringRef)> errorCmdChecker;
   mutable TokenizerResult tokenizeCache; // previously tokenized result
 

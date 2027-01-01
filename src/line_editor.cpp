@@ -390,16 +390,6 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
 
   const bool fullDraw = this->prevRendered.renderedRows() == 0 || this->winSize != prevWinSize;
   LOG(TRACE_EDIT, "fullDraw=%s", fullDraw ? "true" : "false");
-  ctx.semanticPrompt = SemanticPrompt::DISABLED;
-  if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
-    /*
-     * only emit OSC133 A/B at full-draw
-     *
-     * at full-draw, emit `CSI 0 J` or `CSI 2 J` => clear OSC133 marker (iTerm2/Kitty)
-     * at partial-draw, emit `CSI 0 K` => not clear OSC133 marker (iTerm2/Kitty)
-     */
-    ctx.semanticPrompt = fullDraw ? SemanticPrompt::FRESH : SemanticPrompt::MARKED;
-  }
 
   auto ret = doRendering(ctx, pager,
                          this->hasFeature(LineEditorFeature::LANG_EXTENSION)
@@ -439,7 +429,13 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
       LOG(TRACE_EDIT, "clear");
       ab += "\r\x1b[0J";
     }
-    ret.appendTo(ab);
+    /*
+     * emit OSC133 A/B at full-draw
+     *
+     * at full-draw, emit `CSI 0 J` or `CSI 2 J` => clear OSC133 marker (iTerm2/Kitty)
+     * at partial-draw, emit `CSI 0 K` => not clear OSC133 marker (iTerm2/Kitty)
+     */
+    ret.appendTo(ab, this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT));
   } else {
     if (this->prevRendered.cursorRows > 1) { // set cursor original row position
       const auto diff = this->prevRendered.cursorRows - 1;
@@ -448,6 +444,12 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
       ab += seq;
     }
     ab += '\r';
+    /*
+     * re-emit OSC133 A/B only if the prompt rows are trimmed by scrolling
+     * (otherwise the existing markers remain on the terminal)
+     */
+    const bool markPrompt =
+        ret.promptTrimmed && this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT);
     const unsigned int renderedRows = ret.renderedRows();
     for (unsigned int i = 0; i < renderedRows; i++) {
       if (StringRef line(ret.renderedLines[i]);
@@ -457,7 +459,7 @@ void LineEditorObject::refreshLine(ARState &state, RenderingContext &ctx, const 
         }
       } else {
         ab += "\r\x1b[0K"; // clear modified line and redraw
-        ab += ret.renderedLines[i];
+        ret.appendRow(ab, i, markPrompt);
       }
     }
     if (renderedRows < this->prevRendered.renderedRows()) {
