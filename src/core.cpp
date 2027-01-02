@@ -938,39 +938,38 @@ bool PathLikeChecker::operator()(const StringRef literal) {
 }
 
 static bool merge(ARState &state, ArrayObject &arrayObj, Value *buf, const Value &compFunc,
-                  size_t left, size_t mid, size_t right) {
-  size_t i = left;
+                  const size_t left, const size_t mid, const size_t right) {
+  const size_t leftSize = mid - left;
+  assert(leftSize <= arrayObj.size() / 2);
+  for (size_t i = 0; i < leftSize; i++) {
+    buf[i] = arrayObj[left + i];
+  }
+  size_t i = 0;
   size_t j = mid;
-  size_t k = 0;
-
-  while (i < mid && j < right) {
-    auto &x = arrayObj[i];
+  size_t k = left;
+  while (i < leftSize && j < right) {
+    auto &x = buf[i];
     auto &y = arrayObj[j];
     auto v = VM::callFunction(state, Value(compFunc), makeArgs(x, y));
     if (state.hasError()) {
+      while (i < leftSize) { // restore remaining left elements, right tail stays in place
+        arrayObj[k++] = std::move(buf[i++]);
+      }
       return false;
     }
     assert(v.hasType(TYPE::Int));
-    const int64_t ret = v.asInt();
-    if (ret <= 0) {
-      buf[k++] = x;
+    if (const int64_t ret = v.asInt(); ret <= 0) {
+      arrayObj[k] = std::move(buf[i]);
+      k++;
       i++;
     } else {
-      buf[k++] = y;
+      arrayObj[k] = arrayObj[j];
+      k++;
       j++;
     }
   }
-  if (i == mid) {
-    while (j < right) {
-      buf[k++] = arrayObj[j++];
-    }
-  } else {
-    while (i < mid) {
-      buf[k++] = arrayObj[i++];
-    }
-  }
-  for (size_t l = 0; l < k; l++) {
-    arrayObj[left + l] = std::move(buf[l]);
+  while (i < leftSize) {
+    arrayObj[k++] = std::move(buf[i++]);
   }
   return true;
 }
@@ -1000,7 +999,10 @@ bool mergeSort(ARState &state, ArrayObject &arrayObj, const Value &compFunc) {
   if (unlikely(!arrayObj.checkIteratorInvalidation(state))) {
     return false;
   }
-  const auto buf = std::unique_ptr<Value[]>(new (std::nothrow) Value[arrayObj.size()]);
+  if (arrayObj.size() < 2) {
+    return true;
+  }
+  const auto buf = std::unique_ptr<Value[]>(new (std::nothrow) Value[arrayObj.size() / 2]);
   if (unlikely(!buf)) {
     raiseSystemError(state, ENOMEM, "failed to allocate sort buffer");
     return false;

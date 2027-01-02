@@ -30,6 +30,7 @@
     - now correctly report `tcsetattr` error before and after user-specified callback
 - improve ``Array#sortBy`` method
     - now report sort buffer allocation failure as ``SystemError``
+    - reduce sort buffer size (N -> N/2)
 
 ### Fixed
 

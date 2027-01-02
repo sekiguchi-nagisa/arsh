@@ -68,4 +68,111 @@ try { $aa.sortBy(function(x,y)=> { $aa.add("ws"); $x.compare($y); }); }
 catch e { $ex = $e;  }
 assert ($ex as InvalidOperationError).message() == "cannot modify array object during sortBy method"
 
+# 0/1 element, comparator is not called
+var sortCalls = 0
+function countComp($x : Int, $y : Int) : Int {
+    $sortCalls += 1
+    return $x.compare($y)
+}
+var empty : [Int]
+$empty.sortBy($countComp)
+assert $empty.size() == 0
+assert $sortCalls == 0
+var single = [7]
+$single.sortBy($countComp)
+assert $single.size() == 1 && $single[0] == 7
+assert $sortCalls == 0
+# check sort order
+var base = [9, 3, 7, 1, 5, 2, 8, 4, 6, 0]
+for (var n = 0; $n <= $base.size(); $n++) {
+    var target = $base.slice(0, $n)
+    var expected = $target.copy()
+    $target.sortBy($countComp)
+    $expected.sort()
+    assert $target == $expected
+}
+# raise erro during merge (consume left 1 element, right 1 element)
+function failComp($x : Int, $y : Int) : Int {
+    if $x == 4 && $y == 2 {
+        throw new InvalidOperationError("stop")
+    }
+    return $x.compare($y)
+}
+var broken = [1, 4, 2, 3]
+$ex = 34 as Any
+try { $broken.sortBy($failComp); assert $false; } catch e { $ex = $e; }
+assert $ex is InvalidOperationError
+assert $broken.size() == 4
+# re-sort
+$broken.sort()
+assert $broken == [1, 2, 3, 4]
+# raise at first compare
+function firstFail($x : Int, $y : Int) : Int {
+    throw new InvalidOperationError("first")
+}
+var broken2 = [5, 1, 4, 2, 3]
+$ex = 34 as Any
+try { $broken2.sortBy($firstFail); assert $false; } catch e { $ex = $e; }
+assert $ex is InvalidOperationError
+$broken2.sort()
+assert $broken2 == [1, 2, 3, 4, 5]
+
+function failComp2($x : Int, $y : Int) : Int {
+    if $x == 4 && $y == 3 { throw new InvalidOperationError("stop") }
+    return $x.compare($y)
+}
+var broken4 = [1, 4, 2, 3]
+$ex = 34 as Any
+try { $broken4.sortBy($failComp2); assert $false; } catch e { $ex = $e; }
+assert $ex is InvalidOperationError
+var b4 = $broken4.copy()
+$b4.sort()
+assert $b4 == [1, 2, 3, 4]
+
+function failComp3($x : Int, $y : Int) : Int {
+    if $x == 3 && $y == 4 { throw new InvalidOperationError("stop") }
+    return $x.compare($y)
+}
+var broken5 = [1, 3, 5, 7, 2, 4, 6, 8]
+$ex = 34 as Any
+try { $broken5.sortBy($failComp3); assert $false; } catch e { $ex = $e; }
+assert $ex is InvalidOperationError
+assert $broken5 == [1, 2, 3, 5, 7, 4, 6, 8]
+
+# sort random
+var random: [Int]
+for (var i = 0; $i < 4096; $i++) {
+    $random.add($i)
+}
+$random.shuffle(12345)
+$random.sortBy(function(x,y)=> $x.compare($y))
+var last = 0;
+for(var i = 0; $i < $random.size(); $i++) {
+    assert $random[$last] <= $random[$i]
+    $last = $i
+}
+
+# sort by broken comparator
+var broken3 = [1,2,3,4,5,6,7,8,9]
+$broken3.sortBy(function(x,y)=> $RANDOM - $RANDOM)
+$broken3.sort()
+assert $broken3 == [1,2,3,4,5,6,7,8,9]
+
+# observe array contents during sortBy
+# merge writes elements back into the array before all comparisons finish,
+# so comparator may observe missing (and duplicated) elements
+var observed = [9, 1, 8, 2, 7, 3, 6, 4, 5]
+var missingCount = 0
+function observeComp($x : Int, $y : Int) : Int {
+    if $observed.indexOf($x) < 0 || $observed.indexOf($y) < 0 {
+        $missingCount += 1
+    }
+    return $x.compare($y)
+}
+$observed.sortBy($observeComp)
+assert $missingCount > 0
+# all elements are restored after sort
+assert $observed.size() == 9
+assert $observed == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
 true
