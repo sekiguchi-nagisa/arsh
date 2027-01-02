@@ -171,23 +171,19 @@ namespace arsh {
 
 static constexpr int DSR_RESPONSE_TIMEOUT_MSEC = 500;
 
-static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader, const int timeoutMSec,
+static DSRStatus queryCursorPos(const int ttyFd, KeyCodeReader &reader,
+                                const AtomicSigSet &watchSet, const int timeoutMSec,
                                 CursorPos &pos) {
-  const ReadDeadline dl(timeoutMSec);
-  DSRStatus status;
-  do {
-    constexpr char DSR[] = "\x1b[6n";
-    errno = 0;
-    if (!writeAll(ttyFd, DSR, sizeof(DSR) - 1)) {
-      return DSRStatus::ERROR;
-    }
-    status = reader.readDSRResponse(AtomicSigSet(), dl.remainMSec(), pos);
-  } while (status == DSRStatus::CANCEL);
-  return status;
+  constexpr char DSR[] = "\x1b[6n";
+  errno = 0;
+  if (!writeAll(ttyFd, DSR, sizeof(DSR) - 1)) {
+    return DSRStatus::ERROR;
+  }
+  return reader.readDSRResponse(watchSet, timeoutMSec, pos);
 }
 
-static void preparePrompt(const int ttyFd, KeyCodeReader &reader) {
-  switch (CursorPos pos; queryCursorPos(ttyFd, reader, DSR_RESPONSE_TIMEOUT_MSEC, pos)) {
+static void preparePrompt(const int ttyFd, KeyCodeReader &reader, const AtomicSigSet &watchSet) {
+  switch (CursorPos pos; queryCursorPos(ttyFd, reader, watchSet, DSR_RESPONSE_TIMEOUT_MSEC, pos)) {
   case DSRStatus::OK:
     if (pos.cols > 1) {
       constexpr char s[] = "\x1b[7m%\x1b[0m\r\n";
@@ -215,7 +211,7 @@ static bool underMultiplexer() {
   return false;
 }
 
-static bool checkProperty(const int ttyFd, KeyCodeReader &reader, CharWidthProperties &ps) {
+static bool checkProperty(const int ttyFd, KeyCodeReader &reader, const AtomicSigSet &watchSet, CharWidthProperties &ps) {
   if (underMultiplexer()) {
     /**
      * if run under terminal multiplexer (screen/tmux), disable character width checking
@@ -232,17 +228,15 @@ static bool checkProperty(const int ttyFd, KeyCodeReader &reader, CharWidthPrope
     assert(s > 0);
     assert(static_cast<size_t>(s) < std::size(buf));
     if (!writeAll(ttyFd, buf, s)) {
-      continue; // ignore error
+      return false;
     }
-    ReadDeadline dl(DSR_RESPONSE_TIMEOUT_MSEC);
     CursorPos pos;
-    DSRStatus status;
-    do {
-      errno = 0;
-      status = reader.readDSRResponse(AtomicSigSet(), dl.remainMSec(), pos);
-    } while (status == DSRStatus::CANCEL);
+    const DSRStatus status = reader.readDSRResponse(watchSet, DSR_RESPONSE_TIMEOUT_MSEC, pos);
+    if (status == DSRStatus::CANCEL) {
+      return true;
+    }
     if (status != DSRStatus::OK) {
-      continue;
+      return false;
     }
     const int len = static_cast<int>(pos.cols) - 3;
     LOG(TRACE_EDIT, "char:<%s>, pos:%d, len:%d", str, pos.cols, len);
@@ -603,27 +597,30 @@ ssize_t LineEditorObject::editInRawMode(ARState &state, RenderingContext &ctx) {
   KeyCodeReader reader(this->ttyFd);
 
   // prepare
-  if (this->dsrSupported) {
-    preparePrompt(this->ttyFd, reader);
+  {
+    const AtomicSigSet watchSet = toSigSet(state.sigVector);
+    if (this->dsrSupported) {
+      preparePrompt(this->ttyFd, reader, watchSet);
+    }
+    if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
+      /*
+       * emit OSC133-D at once unlike OSC133-A/B
+       * `CSI 0 J` or `CSI 2 J` => clear A/B, but not clear C/D
+       * (A/B indicate marker, but C/D indicate status change.
+       * so not clear C/D regardless of clear screen)
+       * emit before property check due to workaround for iTerm2
+       */
+      dprintf(this->ttyFd, OSC133HEAD "D;%d" OSC133TAIL, state.getMaskedExitStatus());
+    }
+    if (this->dsrSupported) {
+      this->dsrSupported = checkProperty(this->ttyFd, reader, watchSet, ctx.ps);
+    }
+    if (this->eaw != 0) { // force set east-asian width
+      ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
+    }
+    state.setGlobal(BuiltinVarOffset::EAW,
+                    Value::createInt(ctx.ps.eaw == AmbiguousCharWidth::HALF ? 1 : 2));
   }
-  if (this->hasFeature(LineEditorFeature::SEMANTIC_PROMPT)) {
-    /*
-     * emit OSC133-D at once unlike OSC133-A/B
-     * `CSI 0 J` or `CSI 2 J` => clear A/B, but not clear C/D
-     * (A/B indicate marker, but C/D indicate status change.
-     * so not clear C/D regardless of clear screen)
-     * emit before property check due to workaround for iTerm2
-     */
-    dprintf(this->ttyFd, OSC133HEAD "D;%d" OSC133TAIL, state.getMaskedExitStatus());
-  }
-  if (this->dsrSupported) {
-    this->dsrSupported = checkProperty(this->ttyFd, reader, ctx.ps);
-  }
-  if (this->eaw != 0) { // force set east-asian width
-    ctx.ps.eaw = this->eaw == 1 ? AmbiguousCharWidth::HALF : AmbiguousCharWidth::FULL;
-  }
-  state.setGlobal(BuiltinVarOffset::EAW,
-                  Value::createInt(ctx.ps.eaw == AmbiguousCharWidth::HALF ? 1 : 2));
   this->refreshLine(state, ctx);
 
   bool rotating = false;
