@@ -2151,7 +2151,7 @@ ARSH_METHOD map_get(RuntimeContext &ctx) {
 ARSH_METHOD map_set(RuntimeContext &ctx) {
   SUPPRESS_WARNING(map_set);
   auto &obj = typeAs<OrderedMapObject>(LOCAL(0));
-  CHECK_ITER_INVALIDATION(obj);
+  // check iterator invalidation internally
   TRY(obj.put(ctx, EXTRACT_LOCAL(1), EXTRACT_LOCAL(2)));
   RET_VOID;
 }
@@ -2160,7 +2160,7 @@ ARSH_METHOD map_set(RuntimeContext &ctx) {
 ARSH_METHOD map_put(RuntimeContext &ctx) {
   SUPPRESS_WARNING(map_put);
   auto &obj = typeAs<OrderedMapObject>(LOCAL(0));
-  CHECK_ITER_INVALIDATION(obj);
+  // check iterator invalidation internally
   auto v = TRY(obj.put(ctx, EXTRACT_LOCAL(1), EXTRACT_LOCAL(2)));
   RET(v);
 }
@@ -2236,8 +2236,8 @@ ARSH_METHOD map_putAll(RuntimeContext &ctx) {
   auto &obj = typeAs<OrderedMapObject>(LOCAL(0));
   auto &value = typeAs<OrderedMapObject>(LOCAL(1));
   if (&obj != &value) {
-    CHECK_ITER_INVALIDATION(obj);
     for (auto &e : value.getEntries()) {
+      // check iterator invalidation internally
       TRY(obj.put(ctx, Value(e.getKey()), Value(e.getValue())));
     }
   }

@@ -324,6 +324,9 @@ bool OrderedMapObject::checkIteratorInvalidation(ARState &state, bool isReplyVar
 }
 
 Value OrderedMapObject::put(ARState &st, Value &&key, Value &&value) {
+  if (unlikely(!this->checkIteratorInvalidation(st))) {
+    return {};
+  }
   switch (auto [index, s] = this->insert(std::move(key), Value(value)); s) {
   case InsertStatus::OK:
   case InsertStatus::EMPTY_KEY:
