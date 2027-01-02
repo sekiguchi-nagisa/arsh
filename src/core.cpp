@@ -997,8 +997,14 @@ struct MergeSortFrame {
 };
 
 bool mergeSort(ARState &state, ArrayObject &arrayObj, const Value &compFunc) {
-  auto buf = std::make_unique<Value[]>(arrayObj.size());
-  assert(!arrayObj.locking());
+  if (unlikely(!arrayObj.checkIteratorInvalidation(state))) {
+    return false;
+  }
+  const auto buf = std::unique_ptr<Value[]>(new (std::nothrow) Value[arrayObj.size()]);
+  if (unlikely(!buf)) {
+    raiseSystemError(state, ENOMEM, "failed to allocate sort buffer");
+    return false;
+  }
   arrayObj.lock(ArrayObject::LockType::SORT_BY);
   auto cleanup = finally([&arrayObj] { arrayObj.unlock(); });
 

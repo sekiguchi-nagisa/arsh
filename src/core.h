@@ -268,6 +268,7 @@ public:
  *
  * @param state
  * @param arrayObj
+ * must be unlocked (if locked, raise error)
  * @param compFunc
  * must be (T,T) -> Int
  * @return

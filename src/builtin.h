@@ -1927,9 +1927,8 @@ ARSH_METHOD array_sort(RuntimeContext &ctx) {
 ARSH_METHOD array_sortBy(RuntimeContext &ctx) {
   SUPPRESS_WARNING(array_sortBy);
   auto &obj = typeAs<ArrayObject>(LOCAL(0));
-  CHECK_ITER_INVALIDATION(obj);
   auto &comp = LOCAL(1);
-  if (mergeSort(ctx, obj, comp)) {
+  if (mergeSort(ctx, obj, comp)) { // check iterator invalidation internally
     RET(LOCAL(0));
   }
   RET_ERROR;

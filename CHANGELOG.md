@@ -28,6 +28,8 @@
     - regex literal
 - improve internal io error reporting of ``LineEditor``
     - now correctly report `tcsetattr` error before and after user-specified callback
+- improve ``Array#sortBy`` method
+    - now report sort buffer allocation failure as ``SystemError``
 
 ### Fixed
 
