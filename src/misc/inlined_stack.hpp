@@ -61,6 +61,8 @@ public:
 
   size_type size() const { return this->usedSize; }
 
+  bool empty() const { return this->usedSize == 0; }
+
   size_type capacity() const { return this->isStackAlloc() ? N : this->cap; }
 
   void reserve(size_type newCap) {

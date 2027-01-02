@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <memory>
 
 #include "candidates.h"
 #include "compiler.h"
@@ -969,19 +970,20 @@ static bool merge(ARState &state, ArrayObject &arrayObj, Value *buf, const Value
     }
   }
   for (size_t l = 0; l < k; l++) {
-    arrayObj[left + l] = buf[l];
+    arrayObj[left + l] = std::move(buf[l]);
   }
   return true;
 }
 
-static unsigned int getStackDepth(unsigned int size) {
+static unsigned int getMergeSortStackDepth(const size_t size) {
+  assert(size <= ArrayObject::MAX_SIZE);
   unsigned int depth = 0;
   for (; depth < 32; depth++) {
-    if (size <= (1u << depth)) {
+    if (size <= (static_cast<size_t>(1) << depth)) {
       break;
     }
   }
-  return depth;
+  return depth + 1; // ceil(log2(size)) + 1 (root frame)
 }
 
 struct MergeSortFrame {
@@ -1002,32 +1004,32 @@ bool mergeSort(ARState &state, ArrayObject &arrayObj, const Value &compFunc) {
 
   InlinedStack<MergeSortFrame, 9> frames;
   static_assert(sizeof(frames) <= 128);
-  frames.reserve(getStackDepth(arrayObj.size()));
-  for (frames.push(MergeSortFrame::create(0, arrayObj.size())); frames.size(); frames.pop()) {
-  NEXT:
-    {
-      auto &frame = frames.back();
-      if (frame.left + 1 >= frame.right) {
-        continue;
+  frames.reserve(getMergeSortStackDepth(arrayObj.size()));
+  frames.push(MergeSortFrame::create(0, arrayObj.size()));
+  while (!frames.empty()) {
+    auto &frame = frames.back();
+    if (frame.left + 1 >= frame.right) {
+      frames.pop();
+      continue;
+    }
+    const unsigned int mid = frame.left + ((frame.right - frame.left) / 2);
+    if (frame.count < 2) {
+      unsigned int left;
+      unsigned int right;
+      if (frame.count == 0) {
+        left = frame.left;
+        right = mid;
+      } else {
+        left = mid;
+        right = frame.right;
       }
-      const unsigned int mid = (frame.left + frame.right) / 2;
-      if (frame.count < 2) {
-        unsigned int left;
-        unsigned int right;
-        if (frame.count == 0) {
-          left = frame.left;
-          right = mid;
-        } else {
-          left = mid;
-          right = frame.right;
-        }
-        frame.count++;
-        frames.push(MergeSortFrame::create(left, right));
-        goto NEXT;
-      }
-      if (!merge(state, arrayObj, buf.get(), compFunc, frame.left, mid, frame.right)) {
-        return false;
-      }
+      frame.count++;
+      frames.push(MergeSortFrame::create(left, right));
+      continue;
+    }
+    frames.pop();
+    if (!merge(state, arrayObj, buf.get(), compFunc, frame.left, mid, frame.right)) {
+      return false;
     }
   }
   return true;
